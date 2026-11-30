@@ -2,30 +2,36 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['password', 'id_rayon', 'id_rombel', 'username', 'role'])]
+#[Fillable([
+    'name',
+    'email',
+    'nis',
+    'nip',
+    'password',
+    'role',
+    'phone',
+    'avatar_path',
+    'rayon_id',
+    'rombel_id',
+    'is_active',
+    'must_change_password',
+    'show_on_leaderboard',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
-
-    /**
-     * The primary key associated with the table.
-     *
-     * @var string
-     */
-    protected $primaryKey = 'id_user';
+    use HasFactory, Notifiable, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.
@@ -35,40 +41,92 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'show_on_leaderboard' => 'boolean',
         ];
     }
 
-    /**
-     * Get the rayon associated with the user.
-     */
     public function rayon(): BelongsTo
     {
-        return $this->belongsTo(Rayon::class, 'id_rayon', 'id_rayon');
+        return $this->belongsTo(Rayon::class, 'rayon_id');
     }
 
-    /**
-     * Get the rombel associated with the user.
-     */
     public function rombel(): BelongsTo
     {
-        return $this->belongsTo(Rombel::class, 'id_rombel', 'id_rombel');
+        return $this->belongsTo(Rombel::class, 'rombel_id');
     }
 
-    /**
-     * Get the pemasukan records recorded by the user.
-     */
-    public function pemasukan(): HasMany
+    public function submittedCollections(): HasMany
     {
-        return $this->hasMany(Pemasukan::class, 'id_user', 'id_user');
+        return $this->hasMany(CollectionSubmission::class, 'submitted_by');
     }
 
-    /**
-     * Get the pengeluaran records recorded by the user.
-     */
-    public function pengeluaran(): HasMany
+    public function verifiedCollections(): HasMany
     {
-        return $this->hasMany(Pengeluaran::class, 'id_user', 'id_user');
+        return $this->hasMany(CollectionSubmission::class, 'verified_by');
+    }
+
+    public function contributions(): HasMany
+    {
+        return $this->hasMany(Contribution::class, 'user_id');
+    }
+
+    public function createdFunds(): HasMany
+    {
+        return $this->hasMany(Fund::class, 'created_by');
+    }
+
+    public function approvedFunds(): HasMany
+    {
+        return $this->hasMany(Fund::class, 'approved_by');
+    }
+
+    public function donationRequests(): HasMany
+    {
+        return $this->hasMany(DonationRequest::class, 'requester_user_id');
+    }
+
+    public function reviewedDonationRequests(): HasMany
+    {
+        return $this->hasMany(DonationRequest::class, 'reviewed_by');
+    }
+
+    public function approvedDonationRequests(): HasMany
+    {
+        return $this->hasMany(DonationRequest::class, 'approved_by');
+    }
+
+    public function createdExpenses(): HasMany
+    {
+        return $this->hasMany(Expense::class, 'created_by');
+    }
+
+    public function approvedExpenses(): HasMany
+    {
+        return $this->hasMany(Expense::class, 'approved_by');
+    }
+
+    public function dashboardRouteName(): string
+    {
+        return match ($this->role) {
+            'siswa' => 'siswa.profil.index',
+            'sekretaris' => 'sekretaris.setoran.index',
+            'guru_pj' => 'guru-pj.verifikasi.index',
+            'kepala_sekolah' => 'kepala-sekolah.persetujuan.index',
+            default => 'home',
+        };
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            'siswa' => 'Siswa',
+            'sekretaris' => 'Sekretaris Rombel',
+            'guru_pj' => 'Guru PJ',
+            'kepala_sekolah' => 'Kepala Sekolah',
+            default => ucfirst($this->role),
+        };
     }
 }

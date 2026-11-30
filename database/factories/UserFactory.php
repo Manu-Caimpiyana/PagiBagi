@@ -25,20 +25,56 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'username' => fake()->unique()->userName(),
-            'password' => static::$password ??= Hash::make('password'),
-            'role' => 'user',
+            'name' => fake()->name(),
+            'email' => null,
+            'nis' => fake()->unique()->numerify('12######'),
+            'nip' => null,
+            'password' => static::$password ??= Hash::make('password123'),
+            'role' => 'siswa',
+            'phone' => fake()->numerify('08##########'),
+            'avatar_path' => null,
+            'rayon_id' => null,
+            'rombel_id' => null,
+            'is_active' => true,
+            'must_change_password' => true,
+            'show_on_leaderboard' => true,
             'remember_token' => Str::random(10),
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
+    public function sekretaris(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'role' => 'sekretaris',
+        ]);
+    }
+
+    public function guruPj(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => fake()->unique()->safeEmail(),
+            'nis' => null,
+            'nip' => fake()->unique()->numerify('198#############'),
+            'role' => 'guru_pj',
+            'must_change_password' => false,
+        ]);
+    }
+
+    public function kepalaSekolah(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => fake()->unique()->safeEmail(),
+            'nis' => null,
+            'nip' => fake()->unique()->numerify('197#############'),
+            'role' => 'kepala_sekolah',
+            'must_change_password' => false,
+        ]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
         ]);
     }
 }

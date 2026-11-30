@@ -11,16 +11,43 @@ return new class extends Migration
      */
     public function up(): void
     {
+        Schema::create('rayons', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('code', 50)->unique();
+            $table->string('mentor_name');
+            $table->timestamps();
+        });
+
+        Schema::create('rombels', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('academic_year', 20);
+            $table->integer('grade_level');
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+
+            $table->unique(['name', 'academic_year']);
+        });
+
         Schema::create('users', function (Blueprint $table) {
-            $table->id('id_user');
-            $table->foreignId('id_rayon')->nullable()->index();
-            $table->foreignId('id_rombel')->nullable()->index();
-            $table->string('username')->unique();
-            $table->timestamp('email_verified_at')->nullable();
+            $table->id();
+            $table->string('name');
+            $table->string('email')->nullable()->unique();
+            $table->string('nis', 50)->nullable()->unique();
+            $table->string('nip', 50)->nullable()->unique();
             $table->string('password');
-            $table->enum('role', ['admin', 'guru', 'sekretaris', 'user'])->default('user');
+            $table->enum('role', ['siswa', 'sekretaris', 'guru_pj', 'kepala_sekolah'])->default('siswa');
+            $table->string('phone', 30)->nullable();
+            $table->string('avatar_path')->nullable();
+            $table->foreignId('rayon_id')->nullable()->constrained('rayons')->nullOnDelete();
+            $table->foreignId('rombel_id')->nullable()->constrained('rombels')->nullOnDelete();
+            $table->boolean('is_active')->default(true);
+            $table->boolean('must_change_password')->default(true);
+            $table->boolean('show_on_leaderboard')->default(true);
             $table->rememberToken();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
@@ -44,8 +71,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('users');
-        Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('users');
+        Schema::dropIfExists('rombels');
+        Schema::dropIfExists('rayons');
     }
 };

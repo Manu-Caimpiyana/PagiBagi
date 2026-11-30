@@ -1,251 +1,284 @@
-<x-layouts.app 
-    title="Masuk - PagiBagi"
-    description="Masuk ke portal sekretaris dan guru PagiBagi untuk pencatatan infaq rombel dan verifikasi penyaluran dana."
-    class="bg-[#FAF7F2] text-[#132521] font-sans antialiased selection:bg-[#153F36] selection:text-white min-h-screen flex items-center justify-center relative overflow-x-hidden p-4 sm:p-6 lg:p-8"
->
-    <!-- Background Ambient Lighting & Glow Gradients -->
-    <div class="fixed inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
-        <!-- Top-Left Mint Glow -->
-        <div class="absolute -top-32 -left-32 w-96 sm:w-[500px] h-96 sm:h-[500px] bg-gradient-to-br from-[#D7E8DC]/80 via-[#E4EFE8]/50 to-transparent rounded-full blur-3xl opacity-80"></div>
-        <!-- Center-Right Warm Glow -->
-        <div class="absolute top-1/3 -right-24 w-80 sm:w-[450px] h-80 sm:h-[450px] bg-gradient-to-bl from-[#F6E9D6]/80 via-[#FDF5EB]/50 to-transparent rounded-full blur-3xl opacity-75"></div>
-        <!-- Bottom-Left Soft Peach/Sage Glow -->
-        <div class="absolute -bottom-28 left-1/4 w-80 sm:w-[400px] h-80 sm:h-[400px] bg-[#E9EFE8]/60 rounded-full blur-3xl opacity-60"></div>
-    </div>
+@extends('layouts.guest')
 
-    <!-- Main Dual-Column Card Container -->
-    <div class="w-full max-w-5xl bg-white rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_20px_50px_-12px_rgba(21,63,54,0.08)] border border-[#ECE5D9] overflow-hidden my-auto">
-        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
-            
-            <!-- Left Column: Branding, Context & Feature Highlights (Desktop/Tablet) -->
-            <div class="hidden lg:flex lg:col-span-6 bg-[#F5EFE7] p-10 xl:p-12 flex-col justify-between border-r border-[#ECE5D9]/80 relative">
-                <div>
-                    <!-- Brand Header -->
-                    <x-brand-logo 
-                        :href="route('home')"
-                        size="md" 
-                        :with-text="true" 
-                        tagline="Infaq & Pagi Berbagi" 
-                    />
+@section('title', 'Masuk Akun — Pagi Berbagi')
 
-                    <!-- Hero Slogan -->
-                    <h1 class="mt-6 text-3xl xl:text-[34px] font-extrabold text-[#11231F] tracking-tight leading-[1.2]">
-                        Satu Langkah Kecil,<br>
-                        Dampak Besar.
+@section('fullpage')
+    <div class="grid min-h-screen lg:grid-cols-2">
+        {{-- Left Panel: Morning Sky Editorial + Pastoral Landscape (mengikuti gambar Login) --}}
+        <section id="login-hero-panel" class="pb-sky-gradient relative hidden flex-col justify-between overflow-hidden px-7 py-8 text-white sm:px-12 sm:py-10 lg:flex lg:px-14">
+            <div class="relative z-10">
+                <a id="login-brand-link" href="{{ route('home') }}" class="inline-flex items-center">
+                    <x-brand-logo id-prefix="login-brand" size="md" text-class="text-[#1E252B]" />
+                </a>
+
+                <div class="mt-14 max-w-md lg:mt-20">
+                    <p id="login-hero-eyebrow" class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#E8F2FC]">
+                        PORTAL INFAK JUMAT &amp; TRANSPARANSI SEKOLAH
+                    </p>
+                    <h1 id="login-hero-heading" class="mt-3 text-4xl font-extrabold leading-[1.12] tracking-tight text-white xl:text-[46px]">
+                        Mulai Pagi dengan Kebaikan yang Terjaga.
                     </h1>
-
-                    <!-- Slogan Subtext -->
-                    <p class="mt-3.5 text-sm text-[#576963] leading-relaxed max-w-sm">
-                        Kelola pencatatan infaq harian per rombel dan rayon dengan transparan dan terukur tanpa repot.
+                    <p id="login-hero-description" class="mt-5 text-[15px] leading-relaxed text-[#E8F2FC]">
+                        Satu pintu masuk untuk Siswa, Sekretaris Rombel, Guru PJ, dan Kepala Sekolah. Anda akan langsung diarahkan ke halaman sesuai peran akun.
                     </p>
 
-                    <!-- Feature Cards -->
-                    <div class="mt-8 space-y-3.5 max-w-md">
-                        <!-- Feature 1: Rekap Otomatis -->
-                        <div class="bg-white/90 backdrop-blur-xs rounded-2xl p-4 border border-[#ECE5D9] shadow-xs flex items-start gap-3.5 transition-all hover:bg-white">
-                            <div class="w-10 h-10 rounded-full bg-[#EBE5DA] text-[#153F36] flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="trending-up" class="w-4 h-4 text-[#153F36]"></i>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-[#11231F] text-sm">Rekap otomatis tanpa spreadsheet</h3>
-                                <p class="text-xs text-[#5D6F69] mt-1 leading-normal">
-                                    Penghitungan otomatis saldo masuk, riwayat rombel harian, dan grafik kepatuhan waktu nyata.
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- Feature 2: Arsip Digital -->
-                        <div class="bg-white/90 backdrop-blur-xs rounded-2xl p-4 border border-[#ECE5D9] shadow-xs flex items-start gap-3.5 transition-all hover:bg-white">
-                            <div class="w-10 h-10 rounded-full bg-[#EBE5DA] text-[#153F36] flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="receipt" class="w-4 h-4 text-[#153F36]"></i>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-[#11231F] text-sm">Arsip digital bukti nota penyaluran</h3>
-                                <p class="text-xs text-[#5D6F69] mt-1 leading-normal">
-                                    Dokumentasi kuitansi dan foto logistik bantuan tersimpan aman dan siap diaudit oleh komite.
-                                </p>
-                            </div>
-                        </div>
+                    <div class="mt-8 border-t border-white/25 pt-5">
+                        <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-white/95">
+                            <li class="inline-flex items-center gap-1.5">
+                                <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                <span>Siswa</span>
+                            </li>
+                            <li class="inline-flex items-center gap-1.5">
+                                <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                <span>Sekretaris Rombel</span>
+                            </li>
+                            <li class="inline-flex items-center gap-1.5">
+                                <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                <span>Guru PJ</span>
+                            </li>
+                            <li class="inline-flex items-center gap-1.5">
+                                <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                <span>Kepala Sekolah</span>
+                            </li>
+                        </ul>
                     </div>
-                </div>
-
-                <!-- Left Footer Note -->
-                <div class="mt-10 pt-4 border-t border-[#E8E0D1]/60">
-                    <p class="text-[11px] text-[#7E8F89] leading-relaxed">
-                        &copy; 2025 PagiBagi Initiative. Inisiatif oleh Manu Caimpiyana Bhimasena.
-                    </p>
                 </div>
             </div>
 
-            <!-- Right Column: Login Form -->
-            <div class="col-span-1 lg:col-span-6 bg-white p-8 sm:p-10 xl:p-14 flex flex-col justify-center">
-                
-                <!-- Mobile Only Brand Header (shown when left panel is hidden on mobile) -->
-                <div class="lg:hidden mb-6 pb-6 border-b border-[#ECE5D9]">
-                    <x-brand-logo 
-                        :href="route('home')"
-                        size="md" 
-                        :with-text="true" 
-                        tagline="Infaq & Pagi Berbagi" 
-                    />
-                </div>
+            {{-- Pastoral Landscape Artwork at Bottom Left --}}
+            <div class="pointer-events-none relative -mx-7 -mb-8 mt-12 h-56 sm:-mx-12 sm:-mb-10 sm:h-64 lg:-mx-14" aria-hidden="true">
+                <svg class="h-full w-full" viewBox="0 0 720 260" preserveAspectRatio="none">
+                    {{-- Cream Clouds & Bird --}}
+                    <path d="M0,126 C55,98 115,112 162,136 C215,104 285,112 340,136 C420,90 540,94 610,124 C658,86 700,98 720,118 L720,260 L0,260 Z" fill="#FAF1E2"/>
+                    <path d="M40,92 C68,86 100,90 120,102 C94,106 60,104 40,92 Z" fill="#FAF1E2"/>
+                    <path d="M420,124 C446,118 468,94 494,68 C498,86 508,94 528,88 C508,108 480,128 446,132 Z" fill="#FAF1E2"/>
+                    {{-- Distant Blue Horizon Line --}}
+                    <path d="M0,164 C180,138 410,136 720,112 L720,126 C420,152 185,152 0,174 Z" fill="#6FA5D7" opacity="0.55"/>
+                    {{-- Terracotta Bushes --}}
+                    <path d="M0,214 C48,196 95,204 134,218 C178,196 238,200 282,216 C322,190 385,194 432,208 C478,176 555,176 610,196 C648,162 694,164 720,180 L720,224 L0,224 Z" fill="#E58565"/>
+                    <path d="M420,208 C465,184 520,188 560,204 C605,174 668,176 720,194 L720,226 L420,226 Z" fill="#D66A4A" opacity="0.7"/>
+                    {{-- Striped Olive-Sage Meadow --}}
+                    <path d="M0,224 C230,206 490,200 720,190 L720,260 L0,260 Z" fill="#ADB37E"/>
+                    <path d="M0,236 C250,218 500,212 720,204" stroke="#F4ECC8" stroke-width="2.5" fill="none" opacity="0.7"/>
+                    <path d="M0,249 C260,234 510,228 720,220" stroke="#F4ECC8" stroke-width="2" fill="none" opacity="0.6"/>
+                    <path d="M120,260 L340,214" stroke="#F4ECC8" stroke-width="2" fill="none" opacity="0.45"/>
+                    <path d="M350,260 L540,208" stroke="#F4ECC8" stroke-width="2" fill="none" opacity="0.45"/>
+                </svg>
+                <p id="login-hero-copyright" class="absolute bottom-4 left-7 text-[11px] font-semibold tracking-wide text-[#1E252B]/85 sm:left-12 lg:left-14">
+                    &copy; {{ date('Y') }} PAGI BERBAGI &middot; Kegiatan Infak Mingguan Sekolah
+                </p>
+            </div>
+        </section>
 
-                <!-- Form Header -->
-                <div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-[#11231F] tracking-tight">
-                        Selamat Datang
-                    </h2>
-                    <p class="mt-2 text-sm text-[#5D6F69] leading-relaxed">
-                        Masuk untuk mencatat infaq rombel atau verifikasi penyaluran dana.
-                    </p>
-                </div>
+        {{-- Right Panel: Warm Cream Login Form (mengikuti gambar Login) --}}
+        <section id="login-form-panel" class="relative flex flex-col justify-between overflow-hidden bg-[#FAF5EB] px-6 py-7 sm:px-12 sm:py-9 lg:px-16">
+            {{-- Subtle flying blue bird top right --}}
+            <svg class="pointer-events-none absolute right-8 top-20 hidden h-9 w-11 text-[#8BB6DF]/60 sm:block" viewBox="0 0 42 30" fill="currentColor" aria-hidden="true">
+                <path d="M2,25 C12,24 20,16 26,6 C29,11 33,13 39,10 C33,18 24,25 14,27 C9,28 5,27 2,25 Z"/>
+            </svg>
 
-                <!-- Inline Alert Notice (When Login or Validation Fails) -->
-                @if (session('error') || $errors->any())
-                    <div class="mt-6 p-4 rounded-2xl bg-rose-50/90 border border-rose-200/90 text-rose-800 text-sm flex items-start gap-3 shadow-2xs animate-in fade-in slide-in-from-top-2 duration-200" role="alert">
-                        <div class="w-7 h-7 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
-                            <svg class="w-4 h-4 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10" class="opacity-15" fill="currentColor"></circle>
-                                <line x1="15" y1="9" x2="9" y2="15"></line>
-                                <line x1="9" y1="9" x2="15" y2="15"></line>
-                            </svg>
-                        </div>
-                        <div class="flex-1">
-                            <p class="font-bold text-rose-900 text-xs sm:text-sm">Login failed</p>
-                            <p class="text-xs text-rose-700 mt-0.5 leading-relaxed">
-                                {{ session('error') ?? $errors->first() }}
-                            </p>
-                        </div>
+            {{-- Top Utility Bar --}}
+            <div class="relative z-10 flex items-center justify-between text-xs font-medium text-[#4E565E]">
+                <a id="login-back-home-link" href="{{ route('home') }}" class="inline-flex items-center gap-1.5 transition hover:text-[#1E252B]">
+                    <span aria-hidden="true">&larr;</span>
+                    <span>Kembali ke Beranda</span>
+                </a>
+                <span id="login-academic-year" class="font-semibold text-[#7C7A72]">Tahun Ajaran 2026/2027</span>
+            </div>
+
+            {{-- Centered Login Form --}}
+            <div class="relative z-10 mx-auto my-10 w-full max-w-[420px]">
+                <p id="login-form-eyebrow" class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#E87B5A]">
+                    MASUK AKUN
+                </p>
+                <h2 id="login-heading" class="mt-2 text-3xl font-extrabold tracking-tight text-[#1E252B]">
+                    Selamat Datang Kembali
+                </h2>
+                <p id="login-subtitle" class="mt-2.5 text-sm leading-relaxed text-[#4E565E]">
+                    Masukkan NIS (siswa &amp; sekretaris) atau NIP / email sekolah (guru PJ &amp; kepala sekolah) beserta kata sandi Anda.
+                </p>
+
+                {{-- Flash Messages --}}
+                @if (session('success'))
+                    <div id="login-alert-success" class="mt-5 rounded-xl border border-[#C5D6B0] bg-[#EDF3E4] px-4 py-3 text-sm font-medium text-[#4E6330]">
+                        {{ session('success') }}
                     </div>
                 @endif
 
-                <!-- Login Form -->
-                <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-5">
+                @if (session('error'))
+                    <div id="login-alert-error" class="mt-5 rounded-xl border border-[#F2C2B0] bg-[#FCEAE3] px-4 py-3 text-sm font-medium text-[#A84628]">
+                        {{ session('error') }}
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div id="login-alert-validation" class="mt-5 rounded-xl border border-[#F2C2B0] bg-[#FCEAE3] px-4 py-3 text-sm font-medium text-[#A84628]" role="alert">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
+
+                <form id="login-form" method="POST" action="{{ route('login.authenticate') }}" class="mt-6 space-y-5" novalidate>
                     @csrf
 
-                    <!-- Username Field -->
+                    {{-- Identifier --}}
                     <div>
-                        <label for="username" class="block text-xs font-semibold text-[#1F332E] mb-2">
-                            Username
+                        <label for="identifier" class="block text-xs font-bold text-[#1E252B]">
+                            NIS, NIP, atau Email
                         </label>
-                        <div class="relative flex items-center">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#7D8F89]">
-                                <i data-lucide="user" class="w-4 h-4"></i>
-                            </div>
-                            <input 
-                                type="text" 
-                                id="username" 
-                                name="username" 
-                                value="{{ old('username') }}"
-                                placeholder="Contoh: 1220xxxx"
-                                autocomplete="username"
+                        <div class="relative mt-2">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7C7A72]">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="12" cy="7" r="4"/>
+                                </svg>
+                            </span>
+                            <input
+                                id="identifier"
+                                name="identifier"
+                                type="text"
+                                value="{{ old('identifier') }}"
                                 required
-                                class="w-full bg-[#F7F4EE] hover:bg-[#F9F7F2] focus:bg-white border {{ (session('failed') || session('error') || $errors->has('username')) ? 'border-rose-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10' : 'border-[#E5DFD4] focus:border-[#153F36] focus:ring-4 focus:ring-[#153F36]/10' }} rounded-2xl pl-11 pr-4 py-3.5 text-sm text-[#11231F] placeholder-[#9EAEA8] transition-all outline-hidden shadow-2xs font-normal"
+                                autofocus
+                                autocomplete="username"
+                                placeholder="Contoh: 12345601 atau gurupj@pagibagi.sch.id"
+                                class="w-full rounded-xl border bg-white py-3 pl-10 pr-4 text-sm text-[#1E252B] placeholder-[#9B968C] transition focus:border-[#5A90C2] focus:outline-none focus:ring-2 focus:ring-[#74A8DA]/25 {{ $errors->has('identifier') ? 'border-[#E87B5A]' : 'border-[#DDD5C7]' }}"
                             >
                         </div>
                     </div>
 
-                    <!-- Password Field -->
+                    {{-- Password --}}
                     <div>
-                        <label for="password" class="block text-xs font-semibold text-[#1F332E] mb-2">
-                            Kata Sandi
-                        </label>
-                        <div class="relative flex items-center">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#7D8F89]">
-                                <i data-lucide="lock" class="w-4 h-4"></i>
-                            </div>
-                            <input 
-                                type="password" 
-                                id="password" 
-                                name="password" 
-                                placeholder="••••••••"
-                                autocomplete="current-password"
-                                required
-                                class="w-full bg-[#F7F4EE] hover:bg-[#F9F7F2] focus:bg-white border {{ (session('failed') || session('error') || $errors->has('password')) ? 'border-rose-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10' : 'border-[#E5DFD4] focus:border-[#153F36] focus:ring-4 focus:ring-[#153F36]/10' }} rounded-2xl pl-11 pr-12 py-3.5 text-sm text-[#11231F] placeholder-[#9EAEA8] transition-all outline-hidden shadow-2xs font-normal tracking-wider"
+                        <div class="flex items-center justify-between">
+                            <label for="password" class="block text-xs font-bold text-[#1E252B]">
+                                Kata Sandi
+                            </label>
+                            <button
+                                type="button"
+                                id="forgot-password-trigger"
+                                class="cursor-pointer text-xs font-semibold text-[#4A80B0] transition hover:text-[#232F3A]"
                             >
-                            <button 
-                                type="button" 
-                                id="togglePasswordBtn" 
-                                class="absolute inset-y-0 right-0 pr-4 flex items-center text-[#7D8F89] hover:text-[#11231F] transition-colors focus:outline-hidden cursor-pointer"
-                                aria-label="Tampilkan atau sembunyikan kata sandi"
-                                title="Tampilkan sandi"
-                            >
-                                <i data-lucide="eye" id="togglePasswordIcon" class="w-4 h-4"></i>
+                                Lupa kata sandi?
                             </button>
                         </div>
-                    </div>
-
-                    <!-- Remember Me & Forgot Password Link -->
-                    <div class="flex items-center justify-between text-xs pt-1">
-                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                            <input 
-                                type="checkbox" 
-                                name="remember" 
-                                id="remember"
-                                class="w-4 h-4 rounded border-[#D4CBBF] text-[#153F36] focus:ring-[#153F36]/30 accent-[#153F36] transition cursor-pointer"
+                        <div class="relative mt-2">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7C7A72]">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                </svg>
+                            </span>
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                required
+                                autocomplete="current-password"
+                                placeholder="Masukkan kata sandi Anda"
+                                class="w-full rounded-xl border bg-white py-3 pl-10 pr-11 text-sm text-[#1E252B] placeholder-[#9B968C] transition focus:border-[#5A90C2] focus:outline-none focus:ring-2 focus:ring-[#74A8DA]/25 {{ $errors->has('password') ? 'border-[#E87B5A]' : 'border-[#DDD5C7]' }}"
                             >
-                            <span class="text-[#556761] font-medium">Ingat saya</span>
-                        </label>
+                            <button
+                                id="login-toggle-password"
+                                type="button"
+                                data-toggle-password="password"
+                                class="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3.5 text-[#7C7A72] transition hover:text-[#1E252B]"
+                                aria-label="Tampilkan atau sembunyikan kata sandi"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                                    <line x1="1" y1="1" x2="23" y2="23"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <p id="forgot-password-note" class="mt-2 hidden rounded-lg border border-[#B9D4F1] bg-[#E7F1FC] px-3 py-2 text-xs text-[#346392]">
+                            Lupa kata sandi? Hubungi Guru PJ untuk reset kata sandi.
+                        </p>
                     </div>
 
-                    <!-- Submit Button -->
-                    <div class="pt-2">
-                        <button 
-                            type="submit" 
-                            class="w-full group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#153F36] hover:bg-[#0E2E27] active:scale-[0.99] text-white text-sm font-semibold shadow-md shadow-[#153F36]/25 hover:shadow-lg hover:shadow-[#153F36]/30 transition-all duration-200 cursor-pointer"
-                        >
-                            <span>Masuk ke Dashboard</span>
-                            <i data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"></i>
-                        </button>
+                    {{-- Session Idle Info Row (tanpa Remember Me sesuai US-01) --}}
+                    <div class="flex items-center justify-between text-xs text-[#7C7A72]">
+                        <span class="inline-flex items-center gap-1.5 text-[#4E565E]">
+                            <svg class="h-3.5 w-3.5 text-[#69A1D4]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                            <span>Sesi aman tanpa Remember Me</span>
+                        </span>
+                        <span class="tabular-nums">Sesi otomatis 2 jam</span>
                     </div>
 
-                    <!-- Back to Home Link -->
-                    <div class="text-center pt-2">
-                        <a 
-                            href="{{ route('home') }}" 
-                            class="group inline-flex items-center justify-center gap-2 text-xs font-semibold text-[#5D6F69] hover:text-[#11231F] transition-colors"
-                        >
-                            <i data-lucide="arrow-left" class="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1"></i>
-                            <span>Kembali ke Halaman Utama</span>
-                        </a>
-                    </div>
+                    <button
+                        id="login-submit-btn"
+                        type="submit"
+                        class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#E87B5A] px-6 py-3.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#D66A4A] focus:outline-none focus:ring-2 focus:ring-[#E87B5A]/40 focus:ring-offset-2 focus:ring-offset-[#FAF5EB]"
+                    >
+                        <span>Masuk ke Akun</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </button>
                 </form>
 
-                <!-- Mobile Only Footer Note -->
-                <div class="lg:hidden mt-8 pt-4 border-t border-[#ECE5D9] text-center">
-                    <p class="text-[11px] text-[#7E8F89]">
-                        &copy; 2025 PagiBagi Initiative.
+                {{-- Public Services Without Login --}}
+                <div class="mt-8 border-t border-[#DDD5C7] pt-6">
+                    <p id="login-public-services-label" class="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#7C7A72]">
+                        ATAU AKSES LAYANAN PUBLIK TANPA LOGIN
                     </p>
+                    <div class="mt-3.5 flex flex-wrap items-center gap-6 text-xs font-bold text-[#1E252B]">
+                        <a id="login-link-transparansi" href="{{ route('home') }}#transparansi" class="inline-flex items-center gap-2 transition hover:text-[#E87B5A]">
+                            <svg class="h-4 w-4 text-[#4A80B0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            <span>Transparansi Dana</span>
+                        </a>
+                        <a id="login-link-bantuan" href="{{ route('home') }}#bantuan" class="inline-flex items-center gap-2 transition hover:text-[#E87B5A]">
+                            <svg class="h-4 w-4 text-[#4A80B0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                            </svg>
+                            <span>Ajukan / Lacak Bantuan</span>
+                        </a>
+                    </div>
                 </div>
             </div>
 
-        </div>
+            {{-- Footer Information Note --}}
+            <div class="relative z-10 mx-auto flex w-full max-w-[420px] items-start gap-2.5 text-[11.5px] leading-relaxed text-[#7C7A72]">
+                <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#7C7A72]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <p>
+                    Akun siswa, sekretaris, dan guru dikelola oleh Guru PJ. Lupa kata sandi? Hubungi Guru PJ untuk reset kata sandi.
+                </p>
+            </div>
+
+            {{-- Subtle Terracotta Bushes Bottom Right --}}
+            <svg class="pointer-events-none absolute bottom-0 right-0 block h-14 w-56 text-[#E58565]/65" viewBox="0 0 240 60" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
+                <path d="M240,60 L240,14 C216,4 192,14 176,26 C158,18 138,24 122,36 C100,30 78,38 56,60 Z"/>
+                <path d="M240,60 L240,28 C218,22 198,28 182,40 C164,34 142,40 124,60 Z" fill="#E87B5A" opacity="0.6"/>
+            </svg>
+        </section>
     </div>
+@endsection
 
-    <!-- Toggle Password Script -->
-    @push('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const togglePasswordBtn = document.getElementById('togglePasswordBtn');
-            const passwordInput = document.getElementById('password');
-            const togglePasswordIcon = document.getElementById('togglePasswordIcon');
-
-            if (togglePasswordBtn && passwordInput && togglePasswordIcon) {
-                togglePasswordBtn.addEventListener('click', () => {
-                    const isPassword = passwordInput.getAttribute('type') === 'password';
-                    passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
-                    
-                    // Update lucide icon attribute
-                    togglePasswordIcon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
-                    togglePasswordBtn.setAttribute('title', isPassword ? 'Sembunyikan sandi' : 'Tampilkan sandi');
-                    
-                    // Re-render lucide icon
-                    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                        window.lucide.createIcons();
-                    }
-                });
-            }
+@push('scripts')
+<script>
+    document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.dataset.togglePassword);
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
         });
-    </script>
-    @endpush
-</x-layouts.app>
+    });
+
+    const forgotTrigger = document.getElementById('forgot-password-trigger');
+    const forgotNote = document.getElementById('forgot-password-note');
+    if (forgotTrigger && forgotNote) {
+        forgotTrigger.addEventListener('click', () => {
+            forgotNote.classList.toggle('hidden');
+        });
+    }
+</script>
+@endpush
