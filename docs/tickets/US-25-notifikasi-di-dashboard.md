@@ -5,7 +5,7 @@
 - **Priority:** `High`
 - **Progress:** `Start value: 100` / `End value: 100`
 - **Notion Ticket:** [US-25: Notifikasi di Dashboard](https://app.notion.com/p/424269c75b52813983d5fff0cdc342a8)
-- **Dependensi / Prasyarat:** [DB-01: Fondasi Database 11 Tabel ERD, Model Eloquent & Seeder Awal](DB-01-fondasi-database-erd-dan-seeder.md), [US-01: Masuk Sesuai Peran (Login, Logout & Proteksi Peran)](US-01-masuk-sesuai-peran.md), serta modul pemicu kejadian ([US-10](US-10-daftar-setoran-guru-pj.md), [US-11](US-11-memverifikasi-setoran.md), [US-15](US-15-menyetujui-pengajuan-bantuan.md), [US-16](US-16-membuat-laporan-pengeluaran.md), [US-17](US-17-menyetujui-pengeluaran.md), [US-20](US-20-menyetujui-campaign.md), serta `US-08`, `US-09`, `US-13`, `US-14`, `US-19`).
+- **Dependensi / Prasyarat:** [DB-01: Fondasi Database 11 Tabel ERD, Model Eloquent & Seeder Awal](DB-01-fondasi-database-erd-dan-seeder.md), [US-01: Masuk Sesuai Peran (Login, Logout & Proteksi Peran)](US-01-masuk-sesuai-peran.md), serta modul pemicu kejadian ([US-10](US-10-daftar-setoran-guru-pj.md), [US-11](US-11-memverifikasi-setoran.md), [US-15](US-15-menyetujui-pengajuan-bantuan.md), [US-16](US-16-membuat-laporan-pengeluaran.md), [US-17](US-17-menyetujui-pengeluaran.md), serta `US-08`, `US-09`, `US-13`, `US-14`).
 - **Acuan Desain:** `docs/design.md` (*Warm Editorial & Pastoral School*)
 - **Acuan Arsitektur:** `docs/arsitektur-dan-struktur-folder.md` & `docs/erd_PagiBagi.md`
 
@@ -38,7 +38,7 @@ Membangun pusat notifikasi dalam aplikasi (*in-app notifications*) di dashboard 
 - [x] Tersedia tombol **"Tandai semua dibaca"** (`POST /notifikasi/baca-semua`) baik di dropdown lonceng maupun di halaman `/notifikasi`, yang mengisi `read_at = now()` hanya untuk notifikasi belum dibaca milik user yang sedang login.
 - [x] Halaman `/notifikasi` (`notifikasi.index`) menampilkan daftar seluruh riwayat notifikasi dengan tab filter **Belum Dibaca** dan **Semua**, beserta pagination standar Laravel (`withQueryString()`).
 - [x] **Anti-duplikasi (`event_key`):** `NotificationDispatcherService::dispatchUnique()` memastikan satu kejadian (`event_key` yang sama untuk penerima yang sama) tidak membuat baris ganda di tabel `notifications`, sementara kejadian revisi/pengiriman ulang memiliki `event_key` baru (mis. memakai timestamp/versi `submitted_at` atau `updated_at`) sehingga tetap membuat notifikasi baru.
-- [x] Seluruh modul terkait (`US-08`, `US-09`, `US-11`, `US-13`, `US-14`, `US-15`, `US-16`, `US-17`, `US-19`, `US-20`) memakai struktur payload JSON `BaseAppNotification` dan `NotificationDispatcherService` yang seragam.
+- [x] Seluruh modul terkait (`US-08`, `US-09`, `US-11`, `US-13`, `US-14`, `US-15`, `US-16`, `US-17`) memakai struktur payload JSON `BaseAppNotification` dan `NotificationDispatcherService` yang seragam.
 - [x] Seluruh tampilan mematuhi `docs/design.md` (badge lonceng Terracotta `#E87B5A`, dropdown kartu *Tactile Notebook* `#FFFFFF` border `#2C343C` `shadow-[0_3px_0_#2C343C]`, highlight item belum dibaca Soft Sky Blue `#E7F1FC/60`, halaman `/notifikasi` berlatar `#FAF5EB` dan bergaris `#DDD5C7`, tanpa jQuery).
 
 ---
@@ -68,8 +68,6 @@ Membangun pusat notifikasi dalam aplikasi (*in-app notifications*) di dashboard 
 | Keputusan Kepsek atas Pengajuan Bantuan (`US-15`) | Semua `guru_pj` aktif | `/guru-pj/pengeluaran/tambah?donation_request_id={id}` (disetujui) / `/guru-pj/pengajuan-bantuan/{id}` | `donation_request.decided:{id}:{status}:{approved_at_ts}` |
 | Laporan pengeluaran diajukan (`US-16`) | Semua `kepala_sekolah` aktif | `/kepala-sekolah/persetujuan/pengeluaran/{id}` | `expense.submitted:{id}:{updated_at_ts}` |
 | Keputusan Kepsek atas Pengeluaran (`US-17`) | Pembuat laporan (`created_by`) | `/guru-pj/pengeluaran/{id}` | `expense.decided:{id}:{status}:{ts}` |
-| Campaign diajukan (`US-19`) | Semua `kepala_sekolah` aktif | `/kepala-sekolah/persetujuan/campaign/{id}` | `campaign.submitted:{id}:{updated_at_ts}` |
-| Keputusan Kepsek atas Campaign (`US-20`) | Pembuat campaign (`created_by`) | `/guru-pj/campaign/{id}` | `campaign.decided:{id}:{status}:{ts}` |
 | Setoran diverifikasi / diminta revisi (`US-11`) | Pengirim setoran (`submitted_by`) | `/sekretaris/setoran/{id}` | `submission.decided:{id}:{status}:{ts}` |
 
 ---
@@ -132,7 +130,7 @@ Di dalam grup `middleware(['isLoggedIn', 'role:guru_pj,kepala_sekolah,sekretaris
 
 ```mermaid
 flowchart TD
-    A["Kejadian terjadi di modul (US-08, US-11, US-13..17, US-19..20)"] --> B["Panggil NotificationDispatcherService::dispatchUnique(recipients, notification)"]
+    A["Kejadian terjadi di modul (US-08, US-11, US-13..17)"] --> B["Panggil NotificationDispatcherService::dispatchUnique(recipients, notification)"]
     B --> C{"event_key sudah ada untuk penerima ini?"}
     C -- "Ya" --> SKIP["Lewati (cegah notifikasi ganda)"]
     C -- "Tidak" --> SAVE["Simpan ke tabel notifications (read_at = null)"]
@@ -230,7 +228,7 @@ public function open(Request $request, string $notificationId): RedirectResponse
 | :--- | :--- |
 | Request pemicu terkirim dua kali bersamaan (*double-click* / *retry* jaringan) dengan `event_key` sama | `Cache::lock` + pengecekan `where('data->event_key', $eventKey)` pada `NotificationDispatcherService` mencegah terciptanya baris notifikasi ganda. |
 | Sekretaris mengirim revisi ulang setoran (`US-09`), atau Guru PJ mengajukan ulang pengeluaran yang sempat ditolak (`US-16`) | Timestamp baru menghasilkan `event_key` baru sehingga Guru PJ / Kepala Sekolah tetap menerima notifikasi baru. |
-| User membuka notifikasi lama yang entitasnya sudah selesai diproses di tab lain | `open()` tetap menandai `read_at = now()` lalu mengarahkan ke halaman detail (yang sudah menangani mode *read-only* pada `US-11`/`US-15`/`US-17`/`US-20`). |
+| User membuka notifikasi lama yang entitasnya sudah selesai diproses di tab lain | `open()` tetap menandai `read_at = now()` lalu mengarahkan ke halaman detail (yang sudah menangani mode *read-only* pada `US-11`/`US-15`/`US-17`). |
 | User mencoba menebak UUID notifikasi milik user lain (`/notifikasi/{uuid_orang}/buka`) | Query `$request->user()->notifications()->whereKey(...)` mengembalikan **404 Not Found** (aman dari IDOR). |
 | Payload `target_url` dimanipulasi menjadi URL eksternal (`https://evil.test`) | Validasi internal path menolak URL eksternal dan mengarahkan balik ke dashboard peran user. |
 | Sesi user habis saat tab dibiarkan terbuka dan polling 30 detik berjalan di background | Endpoint `/notifikasi/ringkasan` mengembalikan `302`/`401`/`419`; script Vanilla JS menghentikan `setInterval` agar tidak membanjiri server atau menampilkan error loop. |

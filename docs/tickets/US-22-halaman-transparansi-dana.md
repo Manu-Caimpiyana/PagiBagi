@@ -5,7 +5,7 @@
 - **Priority:** `High`
 - **Progress:** `Start value: 100` / `End value: 100`
 - **Notion Ticket:** [US-22: Melihat Transparansi Dana](https://app.notion.com/p/424269c75b52811e92f9d4557e5994e9)
-- **Dependensi / Prasyarat:** [DB-01: Fondasi Database 11 Tabel ERD, Model Eloquent & Seeder Awal](DB-01-fondasi-database-erd-dan-seeder.md), [US-01: Masuk Sesuai Peran (Login, Logout & Proteksi Peran)](US-01-masuk-sesuai-peran.md), [US-11: Memverifikasi Setoran Kelas](US-11-memverifikasi-setoran.md) (`verified`), [US-12: Rekap dan Ekspor ke Excel](US-12-rekap-dan-ekspor-excel.md) (kesamaan angka dengan rekap Guru PJ), [US-16: Membuat dan Mengelola Laporan Pengeluaran](US-16-membuat-laporan-pengeluaran.md), [US-17: Menyetujui Laporan Pengeluaran](US-17-menyetujui-pengeluaran.md) (`approved`), dan [US-20: Menyetujui Campaign Fundraising](US-20-menyetujui-campaign.md) harus selesai terlebih dahulu.
+- **Dependensi / Prasyarat:** [DB-01: Fondasi Database 11 Tabel ERD, Model Eloquent & Seeder Awal](DB-01-fondasi-database-erd-dan-seeder.md), [US-01: Masuk Sesuai Peran (Login, Logout & Proteksi Peran)](US-01-masuk-sesuai-peran.md), [US-11: Memverifikasi Setoran Kelas](US-11-memverifikasi-setoran.md) (`verified`), [US-12: Rekap dan Ekspor ke Excel](US-12-rekap-dan-ekspor-excel.md) (kesamaan angka dengan rekap Guru PJ), [US-16: Membuat dan Mengelola Laporan Pengeluaran](US-16-membuat-laporan-pengeluaran.md), dan [US-17: Menyetujui Laporan Pengeluaran](US-17-menyetujui-pengeluaran.md) (`approved`) harus selesai terlebih dahulu.
 - **Acuan Desain:** `docs/design.md` (*Warm Editorial & Pastoral School*)
 - **Acuan Arsitektur:** `docs/arsitektur-dan-struktur-folder.md` & `docs/erd_PagiBagi.md`
 
@@ -16,7 +16,7 @@
 Membangun **Zona Publik** tanpa login bagi siswa maupun warga sekitar untuk melihat transparansi dana masuk terverifikasi dan penggunaannya — mencakup halaman penuh **`/transparansi`**, halaman detail **`/transparansi/{expense}`**, serta integrasi data riil ke **Beranda Publik (`/`)** sesuai blueprint visual *Warm Editorial & Pastoral School* pada `docs/design.md`.
 
 **Cakupan Utama:**
-- Menyediakan **Beranda Publik (`/`)** (`HomeController@index`, menggantikan `welcome.blade.php`) yang memuat data riil *Hero Metrics*, 5 pengeluaran publik terbaru (dengan filter tab dana), ringkasan campaign aktif, serta seluruh 7 seksi editorial dan ilustrasi organik sesuai `docs/design.md`.
+- Menyediakan **Beranda Publik (`/`)** (`HomeController@index`, menggantikan `welcome.blade.php`) yang memuat data riil *Hero Metrics*, 5 pengeluaran publik terbaru (dengan filter tab dana), podium konsistensi, serta seluruh 7 seksi editorial dan ilustrasi organik sesuai `docs/design.md`.
 - Menyediakan halaman penuh **`/transparansi`** (`TransparencyController@index`) berisi kartu ringkasan per dana (*Total Masuk*, *Total Keluar*, *Saldo*), filter **Dana** dan **Bulan (`YYYY-MM`)**, serta daftar editorial pengeluaran resmi berstatus `approved` dan `is_public = true`.
 - Menjamin **konsistensi angka 100% dengan rekap Guru PJ (`US-12`)**: ringkasan saldo per dana menghitung seluruh setoran `verified` (`verified_amount`) dikurangi seluruh pengeluaran `approved` via `FundBalanceService`, disertai catatan transparan bila terdapat transaksi privat (`is_public = false`) yang tidak dirinci di daftar publik.
 - Menyediakan halaman detail **`/transparansi/{expense}`** yang menampilkan nomor nota (`receipt_number`), rincian barang (`expense_items`), dan foto/dokumen bukti (`proof_path`) — tanpa membuka akses unduh Nota PDF resmi (`US-18` tetap khusus `guru_pj` & `kepala_sekolah`).
@@ -24,7 +24,7 @@ Membangun **Zona Publik** tanpa login bagi siswa maupun warga sekitar untuk meli
 
 **Di Luar Cakupan US-22:**
 - Unduh file Nota PDF resmi (`US-18`, eksklusif `guru_pj` & `kepala_sekolah`).
-- Halaman khusus progres detail campaign (`US-21`) dan formulir pengajuan bantuan publik (`US-13`).
+- Formulir pengajuan bantuan publik (`US-13`). *(Catatan 2026-12-01: fitur campaign fundraising dihapus dari aplikasi.)*
 
 ---
 
@@ -32,7 +32,7 @@ Membangun **Zona Publik** tanpa login bagi siswa maupun warga sekitar untuk meli
 
 - [x] Rute publik `GET /` (`home`), `GET /transparansi` (`transparansi.index`), dan `GET /transparansi/{expense}` (`transparansi.show`) dapat diakses bebas tanpa login (oleh pengunjung, `siswa`, `sekretaris`, `guru_pj`, maupun `kepala_sekolah`).
 - [x] Beranda Publik (`/`) mengimplementasikan seluruh 7 seksi bergantian warna, pembatas awan organik `#FAF5EB`, navbar `<x-navbar />`, footer lanskap `<x-footer />`, serta memuat data riil dari database sesuai `docs/design.md` Bagian 4 & 5.
-- [x] Kartu ringkasan per dana di `/transparansi` menampilkan **Total Masuk**, **Total Keluar**, dan **Saldo** (untuk `Infak Masjid`, `Dana Pagi Berbagi`, serta `Campaign`) yang **sama persis** dengan angka di rekap Guru PJ (`US-12`) melalui `FundBalanceService`.
+- [x] Kartu ringkasan per dana di `/transparansi` menampilkan **Total Masuk**, **Total Keluar**, dan **Saldo** (untuk `Infak Masjid` dan `Dana Pagi Berbagi`) yang **sama persis** dengan angka di rekap Guru PJ (`US-12`) melalui `FundBalanceService`.
 - [x] Apabila terdapat pengeluaran berstatus `approved` dengan `is_public = false`, nominalnya tetap masuk hitungan *Total Keluar* & *Saldo* di kartu ringkasan, transaksi tersebut **tidak tampil** di daftar/detail publik, dan halaman menampilkan catatan transparan mengenai adanya pengeluaran privat demi privasi penerima.
 - [x] Daftar pengeluaran pada `/transparansi` dan `/` **hanya** menampilkan `expenses` dengan `status = 'approved'` AND `is_public = true`; mengakses `/transparansi/{expense}` untuk status lain atau `is_public = false` mengembalikan **HTTP 404**.
 - [x] Filter **Dana (`fund_id`)** dan **Bulan (`month` format `YYYY-MM`)** pada `/transparansi` bekerja akurat dengan pagination standar Laravel (`withQueryString()`).
@@ -63,7 +63,7 @@ Membangun **Zona Publik** tanpa login bagi siswa maupun warga sekitar untuk meli
 
 | Lapisan | Class | Tanggung Jawab |
 | :--- | :--- | :--- |
-| **Controller** | `App\Http\Controllers\HomeController` | Menyajikan halaman Beranda Publik (`/`) dengan metrik hero, 5 pengeluaran publik terbaru (filter tab dana), pratinjau campaign aktif, serta statistik rombel aktif. |
+| **Controller** | `App\Http\Controllers\HomeController` | Menyajikan halaman Beranda Publik (`/`) dengan metrik hero, 5 pengeluaran publik terbaru (filter tab dana), podium konsistensi rombel/rayon, serta statistik rombel aktif. |
 | **Controller** | `App\Http\Controllers\TransparencyController` | Menyajikan halaman penuh `/transparansi` (`index`) dan detail `/transparansi/{expense}` (`show` dengan guard `approved && is_public`). |
 | **Service** | `App\Services\Transparency\PublicTransparencyService` | Mengorkestrasi ringkasan saldo via `FundBalanceService`, statistik pengeluaran privat, daftar pengeluaran publik terpaginasi, dan `maskBeneficiaryName()`. |
 | **View Component** | `App\View\Components\Navbar` & `Footer` | Komponen global `<x-navbar />` dan `<x-footer />` untuk layout publik sesuai `docs/arsitektur-dan-struktur-folder.md` & `docs/design.md`. |
@@ -89,7 +89,7 @@ Membangun **Zona Publik** tanpa login bagi siswa maupun warga sekitar untuk meli
 | :--- | :--- |
 | `resources/views/layouts/public.blade.php` | Layout khusus halaman publik (`/` & `/transparansi*`) memuat `<x-navbar />`, `@yield('content')`, dan `<x-footer />` dengan token CSS `docs/design.md`. |
 | `resources/views/components/navbar.blade.php` & `footer.blade.php` | `<x-navbar />` transparan di atas `#74A8DA` (brand Pagi Berbagi, navigasi tengah, `Lacak Tiket`, tombol `Masuk →` atau tombol dashboard jika sudah login); `<x-footer />` dengan transisi awan, 3 kolom menu, & ilustrasi SVG lanskap pagi (`#FAF1E2`, pohon biru `#5E95C9`, semak terakota `#E58565`, rumput `#ADB37E`). |
-| `resources/views/home.blade.php` | Implementasi 7 seksi Beranda Publik sesuai `docs/design.md` Bagian 4 & 5, dengan data dinamis Hero metrics, tabel 5 pengeluaran publik terbaru (filter tab), dan 2 campaign aktif. |
+| `resources/views/home.blade.php` | Implementasi 7 seksi Beranda Publik sesuai `docs/design.md` Bagian 4 & 5, dengan data dinamis Hero metrics, tabel 5 pengeluaran publik terbaru (filter tab dana), dan podium konsistensi horizontal. |
 | `resources/views/transparansi/index.blade.php` | Header langit pagi `#74A8DA` + awan pembatas `#FAF5EB`.<br/>**Kartu Ringkasan Saldo per Dana (*Tactile Notebook* `#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`):** menampilkan `Total Masuk`, `Total Keluar`, dan `Saldo` (`tabular-nums`), plus catatan transparan jika terdapat pengeluaran `approved` dengan `is_public = false`.<br/>**Bar Filter:** Dropdown `Semua Dana` + input `Bulan (YYYY-MM)`.<br/>**Tabel Editorial Pengeluaran Publik** (garis `#DDD5C7`): `TANGGAL`, `URAIAN & PENERIMA` (tersamar jika personal), `SUMBER DANA`, `NO. NOTA` (`tabular-nums`), `NOMINAL`, dan tautan `Detail →`, ditutup pagination Laravel. |
 | `resources/views/transparansi/show.blade.php` | Breadcrumb kembali ke `/transparansi`, nomor nota & tanggal (`tabular-nums`), info sumber dana, tujuan, penerima manfaat (inisial bila personal), deskripsi, tabel editorial rincian barang (`expense_items`), serta pratinjau gambar/tautan dokumen bukti (`proof_path`). |
 
@@ -183,8 +183,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Public/Transparen
 
 ## 10. Deployment
 
-1. Pastikan tiket prasyarat **`DB-01`**, **`US-01`**, **`US-11`**, **`US-16`**, **`US-17`**, dan **`US-20`** sudah terpasang.
-2. Pastikan `php artisan storage:link` aktif agar foto bukti pengeluaran (`proof_path`) dan sampul campaign (`cover_path`) dapat tampil di halaman publik.
+1. Pastikan tiket prasyarat **`DB-01`**, **`US-01`**, **`US-11`**, **`US-16`**, dan **`US-17`** sudah terpasang.
+2. Pastikan `php artisan storage:link` aktif agar foto bukti pengeluaran (`proof_path`) dapat tampil di halaman publik.
 3. Build aset frontend dan jalankan pengujian:
    ```bash
    npm run build
@@ -213,7 +213,7 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Public/Transparen
 
 ## 12. Definition of Done
 
-- [x] Prasyarat `DB-01`, `US-01`, `US-11`, `US-16`, `US-17`, dan `US-20` sudah selesai dan berjalan normal.
+- [x] Prasyarat `DB-01`, `US-01`, `US-11`, `US-16`, dan `US-17` sudah selesai dan berjalan normal.
 - [x] `HomeController`, `TransparencyController`, `PublicTransparencyService`, serta `components/navbar.blade.php` selesai diimplementasi.
 - [x] Route publik `/`, `/transparansi`, dan `/transparansi/{expense}` terdaftar di `routes/web.php`.
 - [x] View `home.blade.php`, `transparansi/index.blade.php`, dan `transparansi/show.blade.php` selesai dibangun mengikuti 100% `docs/design.md`.

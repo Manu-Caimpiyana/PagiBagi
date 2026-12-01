@@ -36,19 +36,18 @@ class SchemaAndRelationshipsTest extends TestCase
                 'show_on_leaderboard', 'remember_token', 'created_at', 'updated_at', 'deleted_at',
             ],
             'funds' => [
-                'id', 'code', 'name', 'type', 'slug', 'description', 'target_amount',
-                'start_date', 'end_date', 'status', 'cover_path', 'created_by',
-                'approved_by', 'approved_at', 'rejection_note', 'created_at', 'updated_at',
+                'id', 'code', 'name', 'type', 'description', 'status', 'created_at', 'updated_at',
             ],
             'collection_submissions' => [
                 'id', 'rombel_id', 'collection_date', 'submitted_by', 'status',
-                'physical_form_handed_over', 'submitted_at', 'verified_by', 'verified_at',
+                'physical_form_handed_over', 'physical_amount', 'cash_breakdown',
+                'submitted_at', 'verified_by', 'verified_at',
                 'verification_note', 'status_history', 'created_at', 'updated_at',
             ],
             'contributions' => ['id', 'submission_id', 'user_id', 'fund_id', 'amount', 'created_at', 'updated_at'],
             'submission_fund_totals' => [
-                'id', 'submission_id', 'fund_id', 'digital_amount', 'physical_amount',
-                'verified_amount', 'cash_breakdown', 'created_at', 'updated_at',
+                'id', 'submission_id', 'fund_id', 'digital_amount',
+                'verified_amount', 'created_at', 'updated_at',
             ],
             'donation_requests' => [
                 'id', 'ticket_code', 'requester_user_id', 'requester_name', 'requester_type',
@@ -180,7 +179,6 @@ class SchemaAndRelationshipsTest extends TestCase
             'submission_id' => $submission->id,
             'fund_id' => $fund->id,
             'digital_amount' => 5000,
-            'physical_amount' => 5000,
         ]);
 
         try {
@@ -188,7 +186,6 @@ class SchemaAndRelationshipsTest extends TestCase
                 'submission_id' => $submission->id,
                 'fund_id' => $fund->id,
                 'digital_amount' => 5000,
-                'physical_amount' => 5000,
             ]);
             $this->fail('Expected QueryException for duplicate submission_fund_totals(submission_id, fund_id).');
         } catch (QueryException) {
@@ -211,17 +208,15 @@ class SchemaAndRelationshipsTest extends TestCase
             'rombel_id' => $rombel->id,
         ]);
 
-        $fund = Fund::factory()->create([
-            'created_by' => $guru->id,
-            'approved_by' => $kepsek->id,
-            'approved_at' => now(),
-        ]);
+        $fund = Fund::factory()->create();
 
         $submission = CollectionSubmission::create([
             'rombel_id' => $rombel->id,
             'collection_date' => '2026-11-27',
             'submitted_by' => $sekretaris->id,
             'status' => 'verified',
+            'physical_amount' => 10000,
+            'cash_breakdown' => ['10000' => 1],
             'verified_by' => $guru->id,
             'verified_at' => now(),
             'status_history' => [['status' => 'draft', 'at' => now()->toIso8601String()]],
@@ -238,9 +233,7 @@ class SchemaAndRelationshipsTest extends TestCase
             'submission_id' => $submission->id,
             'fund_id' => $fund->id,
             'digital_amount' => 10000,
-            'physical_amount' => 10000,
             'verified_amount' => 10000,
-            'cash_breakdown' => ['10000' => 1],
         ]);
 
         $donationRequest = DonationRequest::create([
@@ -301,8 +294,6 @@ class SchemaAndRelationshipsTest extends TestCase
         $this->assertCount(1, $rombel->collectionSubmissions);
         $this->assertTrue($sekretaris->rayon->is($rayon));
         $this->assertTrue($sekretaris->rombel->is($rombel));
-        $this->assertTrue($fund->creator->is($guru));
-        $this->assertTrue($fund->approver->is($kepsek));
         $this->assertCount(1, $submission->contributions);
         $this->assertCount(1, $submission->fundTotals);
         $this->assertTrue($donationRequest->requester->is($siswa));

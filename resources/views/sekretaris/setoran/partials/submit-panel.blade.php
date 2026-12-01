@@ -1,18 +1,9 @@
 @php
     $grandDigital = (int) $displayFundTotals->sum('digital_amount');
-    $allMatched = $displayFundTotals->isNotEmpty() && $displayFundTotals->every(function ($fundTotal): bool {
-        $digital = (int) $fundTotal->digital_amount;
-        $physical = (int) $fundTotal->physical_amount;
-        if ($digital !== $physical) {
-            return false;
-        }
-        if ($digital > 0 && empty($fundTotal->cash_breakdown)) {
-            return false;
-        }
-
-        return true;
-    });
-    $canSubmit = $isEditable && $grandDigital > 0 && $allMatched;
+    $physicalTotal = (int) $submission->physical_amount;
+    $hasBreakdown = ! empty($submission->cash_breakdown);
+    $isMatched = $grandDigital === $physicalTotal && ($grandDigital === 0 || $hasBreakdown);
+    $canSubmit = $isEditable && $grandDigital > 0 && $isMatched;
 @endphp
 
 <section
@@ -43,7 +34,7 @@
     </div>
 
     <div class="space-y-5 p-5 sm:p-6">
-        {{-- Ringkasan Kecocokan Per Dana --}}
+        {{-- Ringkasan Digital Per Dana & Total Gabungan Rombel --}}
         <div class="overflow-x-auto">
             <table id="submit-panel-summary-table" class="w-full border-collapse text-left text-xs">
                 <thead id="submit-panel-summary-thead">
@@ -58,8 +49,6 @@
                     @foreach ($displayFundTotals as $fundTotal)
                         @php
                             $digital = (int) $fundTotal->digital_amount;
-                            $physical = (int) $fundTotal->physical_amount;
-                            $matched = $digital === $physical && ($digital === 0 || ! empty($fundTotal->cash_breakdown));
                         @endphp
                         <tr id="submit-panel-fund-row-{{ $fundTotal->fund_id }}" data-submit-fund-row="{{ $fundTotal->fund_id }}">
                             <td class="py-3 pr-4 font-bold text-[#1E252B]">
@@ -68,21 +57,37 @@
                             <td id="submit-panel-fund-digital-{{ $fundTotal->fund_id }}" data-submit-fund-digital="{{ $fundTotal->fund_id }}" class="tabular-nums px-3 py-3 text-right font-semibold text-[#1E252B]">
                                 Rp {{ number_format($digital, 0, ',', '.') }}
                             </td>
-                            <td id="submit-panel-fund-physical-{{ $fundTotal->fund_id }}" data-submit-fund-physical="{{ $fundTotal->fund_id }}" class="tabular-nums px-3 py-3 text-right font-semibold text-[#1E252B]">
-                                Rp {{ number_format($physical, 0, ',', '.') }}
+                            <td class="px-3 py-3 text-right text-[11px] text-[#7C7A72]">
+                                &mdash;
                             </td>
-                            <td class="py-3 pl-3 text-right">
-                                <span
-                                    id="submit-panel-fund-badge-{{ $fundTotal->fund_id }}"
-                                    data-submit-fund-badge="{{ $fundTotal->fund_id }}"
-                                    class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $matched ? 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]' : 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]' }}"
-                                >
-                                    {{ $matched ? 'Cocok' : 'Selisih' }}
-                                </span>
+                            <td class="py-3 pl-3 text-right text-[11px] text-[#7C7A72]">
+                                Dihitung gabungan
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
+                <tfoot id="submit-panel-summary-tfoot">
+                    <tr id="submit-panel-total-row" data-submit-total-row class="border-t-2 border-[#DDD5C7] bg-[#FAF5EB]/70">
+                        <td class="py-3 pr-4 font-extrabold text-[#1E252B]">
+                            Total Setoran Rombel
+                        </td>
+                        <td id="submit-panel-total-digital" data-submit-total-digital class="tabular-nums px-3 py-3 text-right font-extrabold text-[#1E252B]">
+                            Rp {{ number_format($grandDigital, 0, ',', '.') }}
+                        </td>
+                        <td id="submit-panel-total-physical" data-submit-total-physical class="tabular-nums px-3 py-3 text-right font-extrabold text-[#1E252B]">
+                            Rp {{ number_format($physicalTotal, 0, ',', '.') }}
+                        </td>
+                        <td class="py-3 pl-3 text-right">
+                            <span
+                                id="submit-panel-total-badge"
+                                data-submit-total-badge
+                                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $isMatched ? 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]' : 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]' }}"
+                            >
+                                {{ $isMatched ? 'Cocok' : 'Selisih' }}
+                            </span>
+                        </td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
 

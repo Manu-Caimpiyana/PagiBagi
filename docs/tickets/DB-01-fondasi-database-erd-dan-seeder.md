@@ -12,7 +12,7 @@
 
 ## 1. Objective
 
-Membangun fondasi skema database **MySQL** untuk aplikasi **PagiBagi (Pagi Berbagi)** yang mencakup **11 tabel utama** beserta **22 relasi foreign key**, constraint keunikan (*unique key*), aturan *nullability*, aturan penghapusan (`ON DELETE`: `CASCADE`, `RESTRICT`, `SET NULL`), **10 Eloquent Model** (ditambah `Notification` polimorfik), serta **Seeder data awal** (akun 4 peran, data contoh rayon/rombel, dan 2 dana tetap `masjid` & `pagi_berbagi`).
+Membangun fondasi skema database **MySQL** untuk aplikasi **PagiBagi (Pagi Berbagi)** yang mencakup **11 tabel utama** beserta **20 relasi foreign key** *(setelah pembersihan kolom campaign pada `funds`)*, constraint keunikan (*unique key*), aturan *nullability*, aturan penghapusan (`ON DELETE`: `CASCADE`, `RESTRICT`, `SET NULL`), **10 Eloquent Model** (ditambah `Notification` polimorfik), serta **Seeder data awal** (akun 4 peran, data contoh rayon/rombel, dan 2 dana tetap `masjid` & `pagi_berbagi`).
 
 **Cakupan Utama:**
 - Menyusun migrasi berurutan sesuai hierarki dependensi Foreign Key agar `php artisan migrate:fresh --seed` berjalan mulus di MySQL tanpa error urutan tabel.
@@ -28,20 +28,20 @@ Membangun fondasi skema database **MySQL** untuk aplikasi **PagiBagi (Pagi Berba
 - [x] Seluruh nilai `enum` pada 7 kolom berstatus/bertipe sama persis dengan spesifikasi `docs/erd_PagiBagi.md` tanpa penambahan atau pengurangan nilai:
   - `users.role`: `'siswa'`, `'sekretaris'`, `'guru_pj'`, `'kepala_sekolah'`
   - `collection_submissions.status`: `'draft'`, `'submitted'`, `'revision_requested'`, `'verified'`
-  - `funds.type`: `'masjid'`, `'pagi_berbagi'`, `'campaign'`
-  - `funds.status`: `'draft'`, `'pending_approval'`, `'active'`, `'rejected'`, `'completed'`, `'cancelled'`
+  - `funds.type`: `'masjid'`, `'pagi_berbagi'` *(nilai `'campaign'` dihapus via migrasi `2026_12_01_000001`)*
+  - `funds.status`: `'active'`, `'inactive'` *(nilai status campaign dihapus via migrasi `2026_12_01_000001`)*
   - `donation_requests.requester_type`: `'siswa'`, `'warga_sekolah'`, `'warga_sekitar'`
   - `donation_requests.status`: `'pending_guru'`, `'pending_kepsek'`, `'approved'`, `'rejected'`, `'disbursed'`, `'cancelled'`
   - `expenses.purpose_type`: `'bantuan_siswa'`, `'bantuan_warga'`, `'kegiatan'`, `'pembangunan_masjid'`, `'operasional'`, `'lainnya'`
   - `expenses.status`: `'draft'`, `'pending_approval'`, `'approved'`, `'rejected'`, `'cancelled'`
-- [x] Seluruh 22 relasi Foreign Key menerapkan aturan `ON DELETE` (`CASCADE`, `RESTRICT`, `SET NULL`) sesuai Bagian 3 `docs/erd_PagiBagi.md`.
+- [x] Seluruh 20 relasi Foreign Key menerapkan aturan `ON DELETE` (`CASCADE`, `RESTRICT`, `SET NULL`) sesuai Bagian 3 `docs/erd_PagiBagi.md`.
 - [x] Seluruh nominal uang menggunakan tipe bilangan bulat `bigint` (`bigInteger` / `unsignedBigInteger`), bukan `decimal` atau `float`.
 - [x] Constraint keunikan komposit (*composite unique index*) diterapkan sesuai Bagian 6 `docs/erd_PagiBagi.md`:
   - `rombels`: `UNIQUE(name, academic_year)`
   - `collection_submissions`: `UNIQUE(rombel_id, collection_date)`
   - `contributions`: `UNIQUE(submission_id, user_id, fund_id)`
   - `submission_fund_totals`: `UNIQUE(submission_id, fund_id)`
-- [x] Constraint keunikan tunggal (*single unique key*) diterapkan pada: `rayons.code`, `users.email`, `users.nis`, `users.nip`, `funds.code`, `funds.slug`, `donation_requests.ticket_code`, dan `expenses.receipt_number`.
+- [x] Constraint keunikan tunggal (*single unique key*) diterapkan pada: `rayons.code`, `users.email`, `users.nis`, `users.nip`, `funds.code`, `donation_requests.ticket_code`, dan `expenses.receipt_number`.
 - [x] Tabel `users` mendukung *soft delete* (`deleted_at`) dan tabel `notifications` menggunakan `uuid` sebagai Primary Key dengan relasi polimorfik (`notifiable_type`, `notifiable_id`) tanpa Foreign Key fisik ke `users.id`.
 - [x] Setiap tabel memiliki Eloquent Model di `app/Models/` dengan `#[Fillable([...])]`, casting tipe data, dan method relasi lengkap.
 - [x] `php artisan migrate:fresh --seed` di MySQL (`127.0.0.1:3308`, database `pagibagi`) berhasil mengisi data awal dan lolos uji ulang idempotensi (`php artisan db:seed`):
@@ -70,6 +70,8 @@ Agar Foreign Key selalu merujuk ke tabel induk yang sudah ada, urutan pembuatan/
 | 9 | `2026_11_26_000006_create_expenses_table.php` | `expenses` | `funds`, `donation_requests`, `users` (`created_by`, `approved_by`) |
 | 10 | `2026_11_26_000007_create_expense_items_table.php` | `expense_items` | `expenses` |
 | 11 | `2026_11_26_000008_create_notifications_table.php` | `notifications` | Polimorfik (`notifiable_type`, `notifiable_id`) |
+| 12 | `2026_12_01_000001_remove_campaign_columns_from_funds_table.php` | `funds` *(alter)* | Hapus 9 kolom & 2 FK campaign, persempit enum `type` & `status` |
+| 13 | `2026_12_01_000002_move_cash_counter_to_collection_submissions_table.php` | `collection_submissions` & `submission_fund_totals` *(alter)* | Pindahkan `physical_amount` & `cash_breakdown` ke `collection_submissions` (gabungan per rombel) |
 
 ---
 
@@ -115,24 +117,15 @@ Agar Foreign Key selalu merujuk ke tabel induk yang sudah ada, urutan pembuatan/
 | `created_at` / `updated_at` | `$table->timestamps()` | Ya | — |
 | `deleted_at` | `$table->softDeletes()` | **Ya** | Soft delete (`timestamp`) |
 
-#### 4) Tabel `funds`
+#### 4) Tabel `funds` *(setelah migrasi `2026_12_01_000001`)*
 | Kolom | Tipe Laravel Migration | Nullable | Constraint / Default |
 | :--- | :--- | :---: | :--- |
 | `id` | `$table->id()` | Tidak | `PK` |
-| `code` | `$table->string('code', 50)->unique()` | Tidak | `UK` (mis. `MASJID`, `PAGI-BERBAGI`, `CMP-2026-01`) |
-| `name` | `$table->string('name')` | Tidak | Nama dana / judul campaign |
-| `type` | `$table->enum('type', ['masjid', 'pagi_berbagi', 'campaign'])` | Tidak | Jenis kantong dana |
-| `slug` | `$table->string('slug')->unique()` | Tidak | `UK` untuk URL halaman publik/transparansi |
-| `description` | `$table->text('description')->nullable()` | **Ya** | Deskripsi dana / campaign |
-| `target_amount` | `$table->bigInteger('target_amount')->nullable()` | **Ya** | Rupiah (`bigint`); wajib > 0 untuk `campaign`, `null` untuk dana tetap |
-| `start_date` | `$table->date('start_date')->nullable()` | **Ya** | Tanggal mulai campaign |
-| `end_date` | `$table->date('end_date')->nullable()` | **Ya** | Tanggal selesai campaign |
-| `status` | `$table->enum('status', ['draft', 'pending_approval', 'active', 'rejected', 'completed', 'cancelled'])` | Tidak | Default `'draft'` (`'active'` untuk dana tetap) |
-| `cover_path` | `$table->string('cover_path')->nullable()` | **Ya** | Gambar sampul campaign |
-| `created_by` | `$table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete()` | **Ya** | `FK -> users.id` (`ON DELETE SET NULL`) |
-| `approved_by` | `$table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete()` | **Ya** | `FK -> users.id` (`ON DELETE SET NULL`) |
-| `approved_at` | `$table->timestamp('approved_at')->nullable()` | **Ya** | Waktu disetujui kepala sekolah |
-| `rejection_note` | `$table->text('rejection_note')->nullable()` | **Ya** | Alasan penolakan campaign oleh kepala sekolah (`US-20`) |
+| `code` | `$table->string('code', 50)->unique()` | Tidak | `UK` (mis. `MASJID`, `PAGI-BERBAGI`) |
+| `name` | `$table->string('name')` | Tidak | Nama dana |
+| `type` | `$table->enum('type', ['masjid', 'pagi_berbagi'])` | Tidak | Jenis kantong dana tetap |
+| `description` | `$table->text('description')->nullable()` | **Ya** | Deskripsi dana |
+| `status` | `$table->enum('status', ['active', 'inactive'])` | Tidak | Default `'active'` |
 | `created_at` / `updated_at` | `$table->timestamps()` | Ya | — |
 
 #### 5) Tabel `collection_submissions`
@@ -144,6 +137,8 @@ Agar Foreign Key selalu merujuk ke tabel induk yang sudah ada, urutan pembuatan/
 | `submitted_by` | `$table->foreignId('submitted_by')->constrained('users')->restrictOnDelete()` | Tidak | `FK -> users.id` (`ON DELETE RESTRICT`) |
 | `status` | `$table->enum('status', ['draft', 'submitted', 'revision_requested', 'verified'])->default('draft')` | Tidak | Default `'draft'` |
 | `physical_form_handed_over` | `$table->boolean('physical_form_handed_over')->default(false)` | Tidak | Penanda map fisik diserahkan |
+| `physical_amount` | `$table->bigInteger('physical_amount')->default(0)` | Tidak | Total uang fisik gabungan rombel dari Smart Cash Counter (`2026_12_01_000002`) |
+| `cash_breakdown` | `$table->json('cash_breakdown')->nullable()` | **Ya** | JSON rincian 8 pecahan uang fisik gabungan rombel (`2026_12_01_000002`) |
 | `submitted_at` | `$table->timestamp('submitted_at')->nullable()` | **Ya** | Terisi saat status berubah ke `submitted` |
 | `verified_by` | `$table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete()` | **Ya** | `FK -> users.id` (`ON DELETE SET NULL`) |
 | `verified_at` | `$table->timestamp('verified_at')->nullable()` | **Ya** | Terisi saat diverifikasi Guru PJ |
@@ -161,16 +156,14 @@ Agar Foreign Key selalu merujuk ke tabel induk yang sudah ada, urutan pembuatan/
 | `amount` | `$table->bigInteger('amount')` | Tidak | Nominal infak siswa (`bigint` rupiah) |
 | `created_at` / `updated_at` | `$table->timestamps()` | Ya | `UNIQUE(submission_id, user_id, fund_id)` |
 
-#### 7) Tabel `submission_fund_totals`
+#### 7) Tabel `submission_fund_totals` *(setelah migrasi `2026_12_01_000002`)*
 | Kolom | Tipe Laravel Migration | Nullable | Constraint / Default |
 | :--- | :--- | :---: | :--- |
 | `id` | `$table->id()` | Tidak | `PK` |
 | `submission_id` | `$table->foreignId('submission_id')->constrained('collection_submissions')->cascadeOnDelete()` | Tidak | `FK -> collection_submissions.id` (`ON DELETE CASCADE`) |
 | `fund_id` | `$table->foreignId('fund_id')->constrained('funds')->restrictOnDelete()` | Tidak | `FK -> funds.id` (`ON DELETE RESTRICT`) |
-| `digital_amount` | `$table->bigInteger('digital_amount')->default(0)` | Tidak | Total input digital (`bigint` rupiah) |
-| `physical_amount` | `$table->bigInteger('physical_amount')->default(0)` | Tidak | Total hitung fisik (`bigint` rupiah) |
-| `verified_amount` | `$table->bigInteger('verified_amount')->nullable()` | **Ya** | Nominal sah yang diakui Guru PJ (`bigint` rupiah) |
-| `cash_breakdown` | `$table->json('cash_breakdown')->nullable()` | **Ya** | JSON rincian lembar/keping pecahan uang |
+| `digital_amount` | `$table->bigInteger('digital_amount')->default(0)` | Tidak | Total input digital per dana (`bigint` rupiah) |
+| `verified_amount` | `$table->bigInteger('verified_amount')->nullable()` | **Ya** | Nominal sah yang diakui Guru PJ per dana (`bigint` rupiah) |
 | `created_at` / `updated_at` | `$table->timestamps()` | Ya | `UNIQUE(submission_id, fund_id)` |
 
 #### 8) Tabel `donation_requests`
@@ -249,8 +242,8 @@ Agar Foreign Key selalu merujuk ke tabel induk yang sudah ada, urutan pembuatan/
 | :--- | :--- | :--- |
 | `App\Models\Rayon` | `rayons` | `users(): HasMany` |
 | `App\Models\Rombel` | `rombels` | `users(): HasMany`, `collectionSubmissions(): HasMany` |
-| `App\Models\User` | `users` | `rayon(): BelongsTo`, `rombel(): BelongsTo`, `submittedCollections(): HasMany`, `verifiedCollections(): HasMany`, `contributions(): HasMany`, `createdFunds(): HasMany`, `approvedFunds(): HasMany`, `donationRequests(): HasMany`, `reviewedDonationRequests(): HasMany`, `approvedDonationRequests(): HasMany`, `createdExpenses(): HasMany`, `approvedExpenses(): HasMany` (+ trait `Notifiable`, `SoftDeletes`) |
-| `App\Models\Fund` | `funds` | `creator(): BelongsTo`, `approver(): BelongsTo`, `contributions(): HasMany`, `submissionFundTotals(): HasMany`, `donationRequests(): HasMany`, `expenses(): HasMany` |
+| `App\Models\User` | `users` | `rayon(): BelongsTo`, `rombel(): BelongsTo`, `submittedCollections(): HasMany`, `verifiedCollections(): HasMany`, `contributions(): HasMany`, `donationRequests(): HasMany`, `reviewedDonationRequests(): HasMany`, `approvedDonationRequests(): HasMany`, `createdExpenses(): HasMany`, `approvedExpenses(): HasMany` (+ trait `Notifiable`, `SoftDeletes`) |
+| `App\Models\Fund` | `funds` | `contributions(): HasMany`, `submissionFundTotals(): HasMany`, `donationRequests(): HasMany`, `expenses(): HasMany` |
 | `App\Models\CollectionSubmission` | `collection_submissions` | `rombel(): BelongsTo`, `submitter(): BelongsTo`, `verifier(): BelongsTo`, `contributions(): HasMany`, `fundTotals(): HasMany` |
 | `App\Models\Contribution` | `contributions` | `submission(): BelongsTo`, `user(): BelongsTo`, `fund(): BelongsTo` |
 | `App\Models\SubmissionFundTotal` | `submission_fund_totals` | `submission(): BelongsTo`, `fund(): BelongsTo` |
@@ -284,7 +277,7 @@ flowchart TD
     end
 
     subgraph Tahap2["Tahap 2: Kantong Dana"]
-        U --> F["4. funds<br/>(masjid, pagi_berbagi, campaign)"]
+        F["4. funds<br/>(masjid, pagi_berbagi)"]
     end
 
     subgraph Tahap3["Tahap 3: Setoran Mingguan"]
@@ -367,7 +360,6 @@ Fund::updateOrCreate(
     [
         'name' => 'Infak Masjid',
         'type' => 'masjid',
-        'slug' => 'infak-masjid',
         'description' => 'Dana rutin pembangunan dan kemakmuran masjid sekolah.',
         'status' => 'active',
     ]
@@ -378,7 +370,6 @@ Fund::updateOrCreate(
     [
         'name' => 'Dana Pagi Berbagi',
         'type' => 'pagi_berbagi',
-        'slug' => 'dana-pagi-berbagi',
         'description' => 'Dana bantuan sosial untuk siswa dan warga sekitar sekolah.',
         'status' => 'active',
     ]
@@ -477,6 +468,13 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Database/SchemaAn
   - Menjalankan `php artisan migrate:fresh --seed` dan uji idempotensi `php artisan db:seed` pada MySQL 8.0.30 (`127.0.0.1:3308`, database `pagibagi`): 11 migrasi sukses, `funds`: 2 baris, `rayons`: 3 baris, `rombels`: 3 baris, `users`: 4 baris.
   - Menjalankan `php artisan test` (8 passed, 69 assertions) dan `vendor/bin/pint --test` (passed).
   - Memperbarui status dokumen lokal dan Notion menjadi `Done` (`Start value: 100` / `End value: 100`).
+- **2026-12-01 — Pembersihan Skema Campaign pada Tabel `funds`:**
+  - Menambahkan migrasi inkremental `2026_12_01_000001_remove_campaign_columns_from_funds_table.php` untuk menghapus 9 kolom khusus campaign (`slug`, `target_amount`, `start_date`, `end_date`, `cover_path`, `created_by`, `approved_by`, `approved_at`, `rejection_note`) beserta 2 FK `users -> funds`, dan menyederhanakan enum `funds.type` (`masjid`, `pagi_berbagi`) serta `funds.status` (`active`, `inactive`). Total relasi ERD menjadi 20 relasi.
+  - Memperbarui `Fund`, `User`, `FundFactory`, `FundSeeder`, service query (`ExpenseService`, `StudentContributionSummaryService`, `PublicTransparencyService`), view `contribution-table.blade.php`, serta seluruh test terkait (`SchemaAndRelationshipsTest` lulus 6 passed / 65 assertions).
+  - Menyelaraskan `docs/erd_PagiBagi.md`, tiket lokal `DB-01`, dan Notion `DB-01`. *(Catatan: eksekusi `php artisan migrate` ke MySQL `127.0.0.1:3308` menunggu layanan MySQL lokal dinyalakan.)*
+- **2026-12-01 — Penyatuan Smart Cash Counter ke `collection_submissions`:**
+  - Menambahkan migrasi inkremental `2026_12_01_000002_move_cash_counter_to_collection_submissions_table.php` untuk memindahkan kolom `physical_amount` dan `cash_breakdown` dari `submission_fund_totals` ke `collection_submissions` (sekaligus mengagregasi data lama bila ada) karena hitungan uang fisik dilakukan gabungan satu rombel (`US-07`).
+  - Memperbarui Model `CollectionSubmission`, `SubmissionFundTotal`, `SchemaAndRelationshipsTest` (6 passed, 65 assertions), `docs/erd_PagiBagi.md`, `DB-01` lokal, dan Notion `DB-01`.
 
 ---
 

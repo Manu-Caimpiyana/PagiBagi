@@ -13,16 +13,16 @@
 
 ## 1. Objective
 
-Membangun panel **Smart Cash Counter (Hitung Uang Fisik)** per dana pada lembar setoran sekretaris (`draft`) agar sekretaris dapat menghitung uang kertas & koin per pecahan, menyimpan rinciannya ke `submission_fund_totals`, dan langsung melihat apakah total uang fisik cocok atau berselisih dengan catatan digital sebelum uang dan map diserahkan ke Guru PJ.
+Membangun panel **Smart Cash Counter (Hitung Uang Fisik Rombel)** gabungan pada lembar setoran sekretaris (`draft`) agar sekretaris dapat menghitung seluruh uang kertas & koin satu kelas dalam satu panel tanpa dipisah per kategori dana, menyimpannya ke `collection_submissions`, dan langsung melihat apakah total uang fisik cocok atau berselisih dengan total catatan digital gabungan sebelum uang dan map diserahkan ke Guru PJ.
 
 **Cakupan Utama:**
-- Menyediakan antarmuka hitung uang fisik per dana aktif (`Infak Masjid`, `Dana Pagi Berbagi`, dan `campaign` berstatus `active`) menggunakan tab dana di atas kartu *Tactile Notebook*.
+- Menyediakan 1 antarmuka hitung uang fisik gabungan satu rombel (tanpa tab kategori dana) agar pembayaran lintas dana dengan satu lembar uang (mis. Rp 10.000 dibagi Rp 5.000 Infak Masjid + Rp 5.000 Dana Pagi Berbagi) mudah dihitung.
 - Menyediakan 8 baris pecahan uang tetap sesuai PRD: **`100.000`**, **`50.000`**, **`20.000`**, **`10.000`**, **`5.000`**, **`2.000`**, **`1.000`**, dan **`500`** (`jumlah >= 0` dengan tombol `−` / `+` maupun input angka langsung).
-- Menghitung subtotal per pecahan (`pecahan × jumlah`) dan total uang fisik (`physical_amount`) secara otomatis dan seketika (Vanilla JS) serta memvalidasi ulang perhitungannya di sisi server.
-- Membandingkan `physical_amount` dengan `digital_amount` secara real-time (termasuk ikut terbarui seketika saat input digital di `US-05` atau `US-06` berubah):
-  - **Hijau (Soft Sage):** jika `physical_amount === digital_amount` (*Cocok*).
-  - **Merah (Soft Coral):** jika `physical_amount !== digital_amount` (menampilkan *Selisih Lebih +Rp ...* atau *Selisih Kurang -Rp ...*).
-- Menyimpan jumlah lembar/keping per pecahan ke `submission_fund_totals.cash_breakdown` (JSON) dan total hasil hitungnya ke `submission_fund_totals.physical_amount` via `PATCH /sekretaris/setoran/{submission}/cash-counter`.
+- Menghitung subtotal per pecahan (`pecahan × jumlah`) dan total uang fisik (`collection_submissions.physical_amount`) secara otomatis dan seketika (Vanilla JS) serta memvalidasi ulang perhitungannya di sisi server.
+- Membandingkan `physical_amount` gabungan dengan `SUM(digital_amount)` gabungan seluruh dana aktif secara real-time (lengkap dengan rincian sumber digital per dana di bawah angka Total Digital):
+  - **Hijau (Soft Sage):** jika `physical_amount === grand_digital_total` (*Cocok*).
+  - **Merah (Soft Coral):** jika `physical_amount !== grand_digital_total` (menampilkan *Selisih Lebih +Rp ...* atau *Selisih Kurang -Rp ...*).
+- Menyimpan jumlah lembar/keping per pecahan ke `collection_submissions.cash_breakdown` (JSON) dan total hasil hitungnya ke `collection_submissions.physical_amount` via `PATCH /sekretaris/setoran/{submission}/cash-counter` (tanpa parameter `fund_id`).
 
 **Di Luar Cakupan US-07:**
 - Usulan catatan alasan selisih pada saat mengirim setoran ditiadakan sesuai konfirmasi user.
@@ -35,7 +35,7 @@ Membangun panel **Smart Cash Counter (Hitung Uang Fisik)** per dana pada lembar 
 - [x] Panel **Smart Cash Counter** pada lembar setoran (`show.blade.php`) memungkinkan sekretaris memilih dana aktif mana pun pada setoran tersebut (via tab dana).
 - [x] Setiap dana menampilkan tepat **8 pecahan uang** sesuai PRD (`100000`, `50000`, `20000`, `10000`, `5000`, `2000`, `1000`, `500`) dengan input jumlah lembar/keping berupa bilangan bulat `>= 0` (`inputmode="numeric"`, `tabular-nums`).
 - [x] Subtotal tiap pecahan (`pecahan × jumlah`) dan total fisik (`physical_amount`) dihitung otomatis di UI seketika saat angka diubah, dan dihitung ulang secara otoritatif di server saat disimpan (tidak mempercayai angka total kiriman klien).
-- [x] Indikator perbandingan **`physical_amount` vs `digital_amount`** tampil jelas dan berubah seketika baik saat hitungan pecahan diubah maupun saat input digital siswa (`US-05` / `US-06`) berubah:
+- [x] Indikator perbandingan **`physical_amount` vs `digital_amount`** tampil jelas dan berubah seketika baik saat hitungan pecahan diubah maupun saat input digital siswa (`US-05`) berubah:
   - `physical_amount === digital_amount` → indikator **Hijau** (*Cocok*).
   - `physical_amount > digital_amount` → indikator **Merah** (*Selisih Lebih +Rp ...*).
   - `physical_amount < digital_amount` → indikator **Merah** (*Selisih Kurang -Rp ...*).
@@ -145,7 +145,7 @@ Di dalam grup `Route::prefix('sekretaris')->name('sekretaris.')->middleware(['is
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/sekretaris/setoran/partials/smart-cash-counter.blade.php` | Partial komponen yang dimuat di `show.blade.php`:<br/>- **Folder Tabs Dana di Bagian Atas Kartu:** Mengikuti gaya *Tabbed Notebook Folder* (`docs/design.md` Bagian 5.6 & 6.2) untuk memilih dana aktif (`Infak Masjid`, `Dana Pagi Berbagi`, `Campaign`), masing-masing tab menampilkan indikator kecil status (*Cocok* hijau / *Selisih* merah / *Belum dihitung*).<br/>- **Badan Kartu *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-b-xl rounded-tr-xl`, `shadow-[0_3px_0_#2C343C]`):**<br/>  - **Grid 8 Pecahan:** Label nominal (`Rp 100.000` s/d `Rp 500`) di kiri (`tabular-nums`), kontrol stepper `−` / input `inputmode="numeric"` / `+` di tengah, dan subtotal hasil kali (`Rp ...`, `tabular-nums`) di kanan.<br/>  - **Panel Perbandingan Digital vs Fisik:** 3 kolom ringkas (`Total Digital`, `Total Fisik`, `Selisih`) di dalam kotak bergaris `#DDD5C7`.<br/>  - **Banner Status Seketika:**<br/>    - `discrepancy === 0` → Soft Sage (`bg-[#EDF3E4] border-[#C5D6B0] text-[#4E6330]`): *"Cocok — Total uang fisik sesuai catatan digital."*<br/>    - `discrepancy !== 0` → Soft Coral (`bg-[#FCEAE3] border-[#F2C2B0] text-[#A84628]`): *"Selisih Lebih +Rp ..."* atau *"Selisih Kurang -Rp ..."*.<br/>  - **Tombol Aksi & Autosave:** Mendukung autosave saat input diubah (*debounce* `600ms`) serta tombol pill Charcoal Navy (`#232F3A`) **"Simpan Hitungan Fisik"** dan tombol reset pecahan menjadi nol (dalam mode `draft`).<br/>- **Sinkronisasi Event:** Mendengarkan event `pagibagi:digital-totals-updated` dari `US-05` (maupun saat reload pasca `US-06`) agar nilai `Total Digital` dan banner status selisih ikut berubah seketika tanpa me-reload halaman. |
+| `resources/views/sekretaris/setoran/partials/smart-cash-counter.blade.php` | Partial komponen yang dimuat di `show.blade.php`:<br/>- **Folder Tabs Dana di Bagian Atas Kartu:** Mengikuti gaya *Tabbed Notebook Folder* (`docs/design.md` Bagian 6.2) untuk memilih dana aktif (`Infak Masjid` dan `Dana Pagi Berbagi`), masing-masing tab menampilkan indikator kecil status (*Cocok* hijau / *Selisih* merah / *Belum dihitung*).<br/>- **Badan Kartu *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-b-xl rounded-tr-xl`, `shadow-[0_3px_0_#2C343C]`):**<br/>  - **Grid 8 Pecahan:** Label nominal (`Rp 100.000` s/d `Rp 500`) di kiri (`tabular-nums`), kontrol stepper `−` / input `inputmode="numeric"` / `+` di tengah, dan subtotal hasil kali (`Rp ...`, `tabular-nums`) di kanan.<br/>  - **Panel Perbandingan Digital vs Fisik:** 3 kolom ringkas (`Total Digital`, `Total Fisik`, `Selisih`) di dalam kotak bergaris `#DDD5C7`.<br/>  - **Banner Status Seketika:**<br/>    - `discrepancy === 0` → Soft Sage (`bg-[#EDF3E4] border-[#C5D6B0] text-[#4E6330]`): *"Cocok — Total uang fisik sesuai catatan digital."*<br/>    - `discrepancy !== 0` → Soft Coral (`bg-[#FCEAE3] border-[#F2C2B0] text-[#A84628]`): *"Selisih Lebih +Rp ..."* atau *"Selisih Kurang -Rp ..."*.<br/>  - **Tombol Aksi & Autosave:** Mendukung autosave saat input diubah (*debounce* `600ms`) serta tombol pill Charcoal Navy (`#232F3A`) **"Simpan Hitungan Fisik"** dan tombol reset pecahan menjadi nol (dalam mode `draft`).<br/>- **Sinkronisasi Event:** Mendengarkan event `pagibagi:digital-totals-updated` dari `US-05` agar nilai `Total Digital` dan banner status selisih ikut berubah seketika tanpa me-reload halaman. |
 
 ---
 
@@ -288,7 +288,7 @@ public function updateCashCounter(Request $request, CollectionSubmission $submis
 | Klien mengirim request manipulasi dengan `physical_amount` palsu atau pecahan tidak resmi (mis. `"200"` atau `"999"`) | Server mengabaikan angka total dari klien, menghitung `physical_amount` langsung dari 8 pecahan resmi, dan menolak kunci pecahan tak dikenal dengan `422`. |
 | Sekretaris mengosongkan salah satu kotak pecahan (`""` atau `null`) atau mengetik angka negatif (`-1`) | Nilai kosong dinormalisasi menjadi `0`; angka negatif ditolak dengan `422`. |
 | Tidak ada uang fisik untuk salah satu dana (`semua pecahan = 0`, `digital_amount = 0`) | `physical_amount = 0`, `cash_breakdown` tetap menyimpan map 8 pecahan bernilai `0`, dan status bernilai **Cocok (`0`)**. |
-| Sekretaris berpindah tab dana di Smart Cash Counter sebelum autosave tab sebelumnya selesai | Vanilla JS tetap mem-flush simpanan per `fund_id` secara independen sehingga hitungan fisik Infak Masjid, Pagi Berbagi, dan Campaign tidak saling menimpa. |
+| Sekretaris berpindah tab dana di Smart Cash Counter sebelum autosave tab sebelumnya selesai | Vanilla JS tetap mem-flush simpanan per `fund_id` secara independen sehingga hitungan fisik Infak Masjid dan Pagi Berbagi tidak saling menimpa. |
 | Setoran sudah berstatus `submitted` atau `verified` | Seluruh kotak input pecahan dinonaktifkan (*read-only*) dan endpoint `PATCH /cash-counter` mengembalikan `422`. |
 
 ---
@@ -328,6 +328,11 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Sekretaris/SmartC
 ---
 
 ## 11. Changelog & Catatan
+
+- **2026-12-01 — Penyatuan Smart Cash Counter Menjadi Satu Panel Gabungan Rombel:**
+  - Menghapus pemisahan tab kategori dana pada Smart Cash Counter sehingga sekretaris menghitung seluruh uang fisik rombel sekaligus dalam 1 kartu utuh (`Hitung Pecahan Uang Fisik Rombel`), membandingkan Total Fisik Gabungan dengan Total Digital Gabungan (`Infak Masjid + Dana Pagi Berbagi`).
+  - Memindahkan kolom `physical_amount` dan `cash_breakdown` dari `submission_fund_totals` ke `collection_submissions` via migrasi `2026_12_01_000002_move_cash_counter_to_collection_submissions_table.php`.
+  - Menyederhanakan endpoint `PATCH /sekretaris/setoran/{submission}/cash-counter` (menghapus parameter `fund_id`), memperbarui `sekretaris-cash-counter.js`, `sekretaris-contributions.js`, kartu ke-3 **Total Setoran Rombel** pada `show.blade.php`, serta `SmartCashCounterTest` (5 passed).
 
 - **2026-11-29 — Implementasi & Verifikasi Selesai (`Done`):**
   - Menambahkan rute `PATCH /sekretaris/setoran/{submission}/cash-counter` (`sekretaris.setoran.cash-counter.update`) pada `routes/web.php`.

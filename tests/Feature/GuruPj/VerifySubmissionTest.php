@@ -47,6 +47,8 @@ class VerifySubmissionTest extends TestCase
             'submitted_at' => '2026-11-27 08:30:00',
             'status' => 'submitted',
             'physical_form_handed_over' => $handedOver,
+            'physical_amount' => 50000,
+            'cash_breakdown' => ['50000' => 1],
             'status_history' => [
                 [
                     'status' => 'submitted',
@@ -70,15 +72,11 @@ class VerifySubmissionTest extends TestCase
             'submission_id' => $submission->id,
             'fund_id' => $masjid->id,
             'digital_amount' => 50000,
-            'physical_amount' => 50000,
-            'cash_breakdown' => ['50000' => 1],
         ]);
         SubmissionFundTotal::create([
             'submission_id' => $submission->id,
             'fund_id' => $pagiBerbagi->id,
             'digital_amount' => 0,
-            'physical_amount' => 0,
-            'cash_breakdown' => ['50000' => 0],
         ]);
 
         return compact('rombel', 'sekretaris', 'siswa', 'guruPj', 'submission', 'masjid', 'pagiBerbagi');

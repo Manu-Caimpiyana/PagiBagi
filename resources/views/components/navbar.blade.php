@@ -48,7 +48,6 @@
                                 <a id="nav-guru-pj-rombel" href="{{ route('guru-pj.rombel.index') }}" class="shrink-0 whitespace-nowrap {{ request()->routeIs('guru-pj.rombel.*', 'guru-pj.rayon.*') ? $internalActive : $internalIdle }}">Rombel &amp; Rayon</a>
                                 <a id="nav-guru-pj-bantuan" href="{{ route('guru-pj.pengajuan-bantuan.index') }}" class="shrink-0 whitespace-nowrap {{ request()->routeIs('guru-pj.pengajuan-bantuan.*') ? $internalActive : $internalIdle }}">Pengajuan Bantuan</a>
                                 <a id="nav-guru-pj-pengeluaran" href="{{ route('guru-pj.pengeluaran.index') }}" class="shrink-0 whitespace-nowrap {{ request()->routeIs('guru-pj.pengeluaran.*') ? $internalActive : $internalIdle }}">Pengeluaran</a>
-                                <a id="nav-guru-pj-campaign" href="{{ route('guru-pj.campaign.index') }}" class="shrink-0 whitespace-nowrap {{ request()->routeIs('guru-pj.campaign.*') ? $internalActive : $internalIdle }}">Campaign</a>
                                 <a id="nav-guru-pj-laporan" href="{{ route('laporan.index') }}" class="shrink-0 whitespace-nowrap {{ request()->routeIs('laporan.*') ? $internalActive : $internalIdle }}">Laporan &amp; Ekspor</a>
                             </div>
 
@@ -166,7 +165,6 @@
                 <a id="nav-public-cara-kerja" href="{{ route('home') }}#cara-kerja" data-public-nav-link data-active="false" class="text-[#1E252B] transition hover:text-white">Cara Kerja</a>
                 <a id="nav-public-peran" href="{{ route('home') }}#peran" data-public-nav-link data-active="false" class="text-[#1E252B] transition hover:text-white">Peran</a>
                 <a id="nav-public-transparansi" href="{{ route('transparansi.index') }}" data-public-nav-link data-active="{{ request()->routeIs('transparansi.*') ? 'true' : 'false' }}" class="transition {{ request()->routeIs('transparansi.*') ? 'border-b-2 border-white pb-1 font-semibold text-white' : 'text-[#1E252B] hover:text-white' }}">Transparansi</a>
-                <a id="nav-public-campaign" href="{{ route('campaign.index') }}" data-public-nav-link data-active="{{ request()->routeIs('campaign.*') ? 'true' : 'false' }}" class="transition {{ request()->routeIs('campaign.*') ? 'border-b-2 border-white pb-1 font-semibold text-white' : 'text-[#1E252B] hover:text-white' }}">Campaign</a>
                 <a id="nav-public-bantuan" href="{{ route('bantuan.create') }}" data-public-nav-link data-active="{{ request()->routeIs('bantuan.create', 'bantuan.submitted') ? 'true' : 'false' }}" class="transition {{ request()->routeIs('bantuan.create', 'bantuan.submitted') ? 'border-b-2 border-white pb-1 font-semibold text-white' : 'text-[#1E252B] hover:text-white' }}">Ajukan Bantuan</a>
             </div>
 

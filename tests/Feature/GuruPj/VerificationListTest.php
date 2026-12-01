@@ -52,13 +52,13 @@ class VerificationListTest extends TestCase
             'collection_date' => '2026-11-27',
             'submitted_by' => $sekA->id,
             'submitted_at' => '2026-11-27 08:30:00',
+            'physical_amount' => 100000,
             'status' => 'submitted',
         ]);
         SubmissionFundTotal::create([
             'submission_id' => $subSubmitted->id,
             'fund_id' => $masjid->id,
             'digital_amount' => 100000,
-            'physical_amount' => 100000,
         ]);
 
         $subVerified = CollectionSubmission::create([
@@ -66,6 +66,7 @@ class VerificationListTest extends TestCase
             'collection_date' => '2026-11-20',
             'submitted_by' => $sekB->id,
             'submitted_at' => '2026-11-20 08:30:00',
+            'physical_amount' => 150000,
             'verified_by' => $guruPj->id,
             'verified_at' => '2026-11-20 10:00:00',
             'status' => 'verified',
@@ -74,7 +75,6 @@ class VerificationListTest extends TestCase
             'submission_id' => $subVerified->id,
             'fund_id' => $masjid->id,
             'digital_amount' => 150000,
-            'physical_amount' => 150000,
             'verified_amount' => 150000,
         ]);
 

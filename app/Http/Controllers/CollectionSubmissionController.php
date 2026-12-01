@@ -25,6 +25,8 @@ class CollectionSubmissionController extends Controller
         $user = $request->user()->load(['rombel', 'rayon']);
         $today = Carbon::today();
         $isFriday = $today->isFriday();
+        $isTestingBypass = ! $isFriday && $this->isNonFridayTestingEnabled();
+        $canOpenToday = $isFriday || $isTestingBypass;
         $nextFridayDate = $isFriday ? $today->copy() : $today->copy()->next(Carbon::FRIDAY);
 
         $rombelStudentCount = 0;
@@ -37,7 +39,7 @@ class CollectionSubmissionController extends Controller
                 ->getActiveStudentsForRombel((int) $user->rombel_id)
                 ->count();
 
-            if ($isFriday) {
+            if ($canOpenToday) {
                 $todaySubmission = CollectionSubmission::query()
                     ->with(['fundTotals.fund'])
                     ->where('rombel_id', $user->rombel_id)
@@ -64,6 +66,8 @@ class CollectionSubmissionController extends Controller
         return view('sekretaris.setoran.index', [
             'user' => $user,
             'isFriday' => $isFriday,
+            'canOpenToday' => $canOpenToday,
+            'isTestingBypass' => $isTestingBypass,
             'todayDate' => $today,
             'nextFridayDate' => $nextFridayDate,
             'todaySubmission' => $todaySubmission,
@@ -83,7 +87,7 @@ class CollectionSubmissionController extends Controller
                 ->with('error', 'Akun Anda belum terhubung ke rombel mana pun. Hubungi Guru PJ.');
         }
 
-        if (! Carbon::today()->isFriday()) {
+        if (! $this->canOpenSubmissionToday(Carbon::today())) {
             return redirect()->route('sekretaris.setoran.index')
                 ->with('error', 'Setoran mingguan hanya dapat dibuka pada hari Jumat.');
         }
@@ -91,6 +95,16 @@ class CollectionSubmissionController extends Controller
         $submission = $this->collectionService->openTodayDraftForSecretary($user);
 
         return redirect()->route('sekretaris.setoran.show', $submission);
+    }
+
+    private function isNonFridayTestingEnabled(): bool
+    {
+        return (bool) config('pagibagi.testing.allow_non_friday_submission', false);
+    }
+
+    private function canOpenSubmissionToday(Carbon $today): bool
+    {
+        return $today->isFriday() || $this->isNonFridayTestingEnabled();
     }
 
     public function show(Request $request, CollectionSubmission $submission): View
@@ -201,231 +215,6 @@ class CollectionSubmissionController extends Controller
         ]);
     }
 
-    public function applyQuickFill(Request $request, CollectionSubmission $submission): JsonResponse|RedirectResponse
-    {
-        if ($guardResponse = $this->guardMutableDraftSubmission($request, $submission)) {
-            return $guardResponse;
-        }
-
-        $validated = $request->validate([
-            'fund_id' => ['required', 'integer'],
-            'amount' => ['required', 'integer', 'min:0', 'max:100000000'],
-            'excluded_user_ids' => ['nullable', 'array'],
-            'excluded_user_ids.*' => ['integer'],
-            'overwrite' => ['nullable', 'boolean'],
-        ], [
-            'fund_id.required' => 'Pilih dana tujuan terlebih dahulu.',
-            'amount.required' => 'Nominal Quick Fill wajib diisi.',
-            'amount.integer' => 'Nominal Quick Fill harus berupa bilangan bulat rupiah.',
-            'amount.min' => 'Nominal Quick Fill tidak boleh negatif.',
-            'amount.max' => 'Nominal Quick Fill maksimal Rp 100.000.000.',
-        ]);
-
-        $fund = Fund::query()->where('status', 'active')->find((int) $validated['fund_id']);
-        if (! $fund) {
-            return $this->validationFailure($request, 'Dana tujuan tidak ditemukan atau tidak berstatus aktif.', 'fund_id');
-        }
-
-        $excludedUserIds = array_map('intval', $validated['excluded_user_ids'] ?? []);
-        if ($excludedUserIds !== []) {
-            $validStudentIds = $this->collectionService
-                ->getActiveStudentsForRombel((int) $submission->rombel_id)
-                ->pluck('id')
-                ->flip();
-
-            foreach ($excludedUserIds as $excludedId) {
-                if (! $validStudentIds->has($excludedId)) {
-                    return $this->validationFailure($request, 'Daftar pengecualian berisi siswa di luar rombel aktif ini.', 'excluded_user_ids');
-                }
-            }
-        }
-
-        $overwrite = (bool) ($validated['overwrite'] ?? false);
-        $amount = (int) $validated['amount'];
-
-        $targets = $this->collectionService->resolveQuickFillTargets(
-            $submission,
-            $fund->id,
-            $amount,
-            $excludedUserIds,
-            $overwrite,
-        );
-
-        $summary = $this->collectionService->applyBulkAmounts(
-            $submission,
-            $fund->id,
-            $targets,
-            "Quick Fill {$fund->name} (Rp ".number_format($amount, 0, ',', '.').')',
-        );
-
-        $message = count($targets) > 0
-            ? 'Quick Fill berhasil diterapkan ke '.count($targets).' siswa.'
-            : 'Tidak ada nominal siswa yang berubah (siswa yang sudah terisi tidak ditimpa).';
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'applied',
-                'affected_count' => count($targets),
-                'message' => $message,
-                ...$summary,
-            ]);
-        }
-
-        return redirect()->route('sekretaris.setoran.show', $submission)->with('success', $message);
-    }
-
-    public function applyBulkFill(Request $request, CollectionSubmission $submission): JsonResponse|RedirectResponse
-    {
-        if ($guardResponse = $this->guardMutableDraftSubmission($request, $submission)) {
-            return $guardResponse;
-        }
-
-        $validated = $request->validate([
-            'fund_id' => ['required', 'integer'],
-            'overwrite' => ['nullable', 'boolean'],
-            'user_ids' => ['nullable', 'array', 'min:1'],
-            'user_ids.*' => ['integer'],
-            'amount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'items' => ['nullable', 'array', 'min:1', 'max:200'],
-            'items.*.user_id' => ['required_with:items', 'integer'],
-            'items.*.amount' => ['required_with:items', 'integer', 'min:0', 'max:100000000'],
-        ], [
-            'fund_id.required' => 'Pilih dana tujuan terlebih dahulu.',
-            'amount.integer' => 'Nominal harus berupa bilangan bulat rupiah.',
-            'amount.min' => 'Nominal tidak boleh bernilai negatif.',
-            'items.*.amount.integer' => 'Nominal tempelan harus berupa bilangan bulat rupiah.',
-            'items.*.amount.min' => 'Nominal tempelan tidak boleh bernilai negatif.',
-        ]);
-
-        $fund = Fund::query()->where('status', 'active')->find((int) $validated['fund_id']);
-        if (! $fund) {
-            return $this->validationFailure($request, 'Dana tujuan tidak ditemukan atau tidak berstatus aktif.', 'fund_id');
-        }
-
-        $validStudentIds = $this->collectionService
-            ->getActiveStudentsForRombel((int) $submission->rombel_id)
-            ->pluck('id')
-            ->flip();
-
-        $requestedMap = [];
-        $labelPrefix = 'Bulk Fill';
-
-        if (! empty($validated['items'])) {
-            $labelPrefix = 'Tempel Spreadsheet';
-            foreach ($validated['items'] as $item) {
-                $userId = (int) $item['user_id'];
-                if (! $validStudentIds->has($userId)) {
-                    return $this->validationFailure($request, 'Terdapat siswa yang bukan anggota aktif rombel ini.', 'items');
-                }
-                $requestedMap[$userId] = (int) $item['amount'];
-            }
-        } elseif (! empty($validated['user_ids']) && array_key_exists('amount', $validated) && $validated['amount'] !== null) {
-            $amount = (int) $validated['amount'];
-            foreach ($validated['user_ids'] as $rawUserId) {
-                $userId = (int) $rawUserId;
-                if (! $validStudentIds->has($userId)) {
-                    return $this->validationFailure($request, 'Terdapat siswa yang bukan anggota aktif rombel ini.', 'user_ids');
-                }
-                $requestedMap[$userId] = $amount;
-            }
-        } else {
-            return $this->validationFailure($request, 'Pilih minimal satu siswa beserta nominal, atau gunakan hasil tempelan spreadsheet yang valid.', 'user_ids');
-        }
-
-        $overwrite = (bool) ($validated['overwrite'] ?? false);
-        $targets = $this->collectionService->resolveBulkTargetsWithOverwrite(
-            $submission,
-            $fund->id,
-            $requestedMap,
-            $overwrite,
-        );
-
-        $summary = $this->collectionService->applyBulkAmounts(
-            $submission,
-            $fund->id,
-            $targets,
-            "{$labelPrefix} {$fund->name} (".count($targets).' siswa)',
-        );
-
-        $message = count($targets) > 0
-            ? "{$labelPrefix} berhasil diterapkan ke ".count($targets).' siswa.'
-            : 'Tidak ada nominal siswa yang berubah (siswa yang sudah terisi tidak ditimpa).';
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'applied',
-                'affected_count' => count($targets),
-                'message' => $message,
-                ...$summary,
-            ]);
-        }
-
-        return redirect()->route('sekretaris.setoran.show', $submission)->with('success', $message);
-    }
-
-    public function previewSpreadsheetPaste(Request $request, CollectionSubmission $submission): JsonResponse
-    {
-        if ($guardResponse = $this->guardMutableDraftSubmission($request, $submission)) {
-            return $guardResponse;
-        }
-
-        $validated = $request->validate([
-            'fund_id' => ['required', 'integer'],
-            'raw_text' => ['required', 'string', 'max:50000'],
-            'overwrite' => ['nullable', 'boolean'],
-        ], [
-            'fund_id.required' => 'Pilih dana tujuan terlebih dahulu.',
-            'raw_text.required' => 'Tempelkan data 2 kolom (NIS/Nama dan Nominal) terlebih dahulu.',
-        ]);
-
-        $fund = Fund::query()->where('status', 'active')->find((int) $validated['fund_id']);
-        if (! $fund) {
-            return response()->json([
-                'valid' => false,
-                'errors' => ['Dana tujuan tidak ditemukan atau tidak berstatus aktif.'],
-            ], 422);
-        }
-
-        $preview = $this->collectionService->previewPaste(
-            $submission,
-            $fund->id,
-            $validated['raw_text'],
-            (bool) ($validated['overwrite'] ?? false),
-        );
-
-        return response()->json($preview, 200);
-    }
-
-    public function undoLastBulkAction(Request $request, CollectionSubmission $submission): JsonResponse|RedirectResponse
-    {
-        if ($guardResponse = $this->guardMutableDraftSubmission($request, $submission)) {
-            return $guardResponse;
-        }
-
-        $restored = $this->collectionService->undoLastBulkAction($submission);
-        if (! $restored) {
-            $message = 'Tidak ada langkah Isi Cepat yang dapat diurungkan.';
-
-            if ($request->expectsJson()) {
-                return response()->json(['message' => $message], 422);
-            }
-
-            return redirect()->route('sekretaris.setoran.show', $submission)->with('error', $message);
-        }
-
-        $message = 'Langkah Isi Cepat terakhir berhasil diurungkan.';
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'undone',
-                'message' => $message,
-                ...$this->collectionService->buildFundSummaryPayload($submission),
-            ]);
-        }
-
-        return redirect()->route('sekretaris.setoran.show', $submission)->with('success', $message);
-    }
-
     public function updateCashCounter(Request $request, CollectionSubmission $submission): JsonResponse
     {
         if ($guardResponse = $this->guardMutableDraftSubmission($request, $submission)) {
@@ -433,12 +222,10 @@ class CollectionSubmissionController extends Controller
         }
 
         $rules = [
-            'fund_id' => ['required', 'integer'],
             'breakdown' => ['required', 'array'],
         ];
 
         $messages = [
-            'fund_id.required' => 'Pilih dana yang akan dihitung.',
             'breakdown.required' => 'Rincian pecahan uang wajib diisi.',
             'breakdown.array' => 'Format rincian pecahan tidak valid.',
         ];
@@ -465,22 +252,8 @@ class CollectionSubmissionController extends Controller
             ], 422);
         }
 
-        $fundId = (int) $validated['fund_id'];
-        $isActiveFund = Fund::query()
-            ->where('id', $fundId)
-            ->where('status', 'active')
-            ->exists();
-
-        if (! $isActiveFund) {
-            return response()->json([
-                'message' => 'Dana yang dipilih tidak berstatus aktif.',
-                'errors' => ['fund_id' => ['Dana tidak berstatus aktif.']],
-            ], 422);
-        }
-
         $result = $this->collectionService->updateCashCounter(
             $submission,
-            $fundId,
             $validated['breakdown'] ?? [],
         );
 

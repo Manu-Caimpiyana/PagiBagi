@@ -79,7 +79,6 @@ class FinancialReportAndExportTest extends TestCase
             'submission_id' => $octSub->id,
             'fund_id' => $masjid->id,
             'digital_amount' => 100000,
-            'physical_amount' => 100000,
             'verified_amount' => 100000,
         ]);
 
@@ -115,7 +114,6 @@ class FinancialReportAndExportTest extends TestCase
             'submission_id' => $novSub->id,
             'fund_id' => $masjid->id,
             'digital_amount' => 80000,
-            'physical_amount' => 80000,
             'verified_amount' => 80000,
         ]);
 
@@ -131,7 +129,6 @@ class FinancialReportAndExportTest extends TestCase
             'submission_id' => $unverifiedSub->id,
             'fund_id' => $masjid->id,
             'digital_amount' => 999000,
-            'physical_amount' => 999000,
         ]);
 
         // Pengeluaran November: approved Rp 20.000 -> Saldo Akhir Masjid = 70k + 80k - 20k = 130.000

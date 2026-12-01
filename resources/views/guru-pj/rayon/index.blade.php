@@ -7,7 +7,6 @@
     <a id="rayon-nav-akun" href="{{ route('guru-pj.akun.index') }}" class="text-white/85 transition hover:text-white">Kelola Akun</a>
     <a id="rayon-nav-rombel" href="{{ route('guru-pj.rombel.index') }}" class="border-b-2 border-white pb-1 font-semibold text-white">Rombel &amp; Rayon</a>
     <span id="rayon-nav-pengeluaran" class="cursor-default text-white/75" title="Hadir di US-16">Pengeluaran</span>
-    <span id="rayon-nav-campaign" class="cursor-default text-white/75" title="Hadir di US-19">Campaign</span>
 @endsection
 
 @section('hero_eyebrow', 'DATA MASTER SEKOLAH')

@@ -22,9 +22,9 @@ class ContributionInputTest extends TestCase
 
         $masjid = Fund::where('code', 'MASJID')->firstOrFail();
         $pagiBerbagi = Fund::where('code', 'PAGI-BERBAGI')->firstOrFail();
-        $activeCampaign = Fund::factory()->create([
-            'name' => 'Peduli Banjir',
-            'type' => 'campaign',
+        $extraFund = Fund::factory()->create([
+            'name' => 'Dana Sosial Tambahan',
+            'type' => 'pagi_berbagi',
             'status' => 'active',
         ]);
 
@@ -55,16 +55,15 @@ class ContributionInputTest extends TestCase
             'physical_form_handed_over' => false,
         ]);
 
-        foreach ([$masjid, $pagiBerbagi, $activeCampaign] as $fund) {
+        foreach ([$masjid, $pagiBerbagi, $extraFund] as $fund) {
             SubmissionFundTotal::create([
                 'submission_id' => $submission->id,
                 'fund_id' => $fund->id,
                 'digital_amount' => 0,
-                'physical_amount' => 0,
             ]);
         }
 
-        return compact('rombel', 'sekretaris', 'siswaA', 'siswaB', 'submission', 'masjid', 'pagiBerbagi', 'activeCampaign');
+        return compact('rombel', 'sekretaris', 'siswaA', 'siswaB', 'submission', 'masjid', 'pagiBerbagi', 'extraFund');
     }
 
     public function test_authorization_and_non_draft_status_guards(): void
@@ -210,7 +209,7 @@ class ContributionInputTest extends TestCase
         $rombelLain = Rombel::factory()->create();
         $siswaRombelLain = User::factory()->create(['rombel_id' => $rombelLain->id, 'is_active' => true]);
         $siswaNonaktif = User::factory()->inactive()->create(['rombel_id' => $ctx['rombel']->id]);
-        $inactiveFund = Fund::factory()->create(['status' => 'completed']);
+        $inactiveFund = Fund::factory()->create(['status' => 'inactive']);
 
         $invalidPayloads = [
             // Negatif
@@ -244,7 +243,7 @@ class ContributionInputTest extends TestCase
             ->patchJson(route('sekretaris.setoran.contributions.upsert', $ctx['submission']), [
                 'items' => [
                     ['user_id' => $ctx['siswaA']->id, 'fund_id' => $ctx['masjid']->id, 'amount' => 4500],
-                    ['user_id' => $ctx['siswaA']->id, 'fund_id' => $ctx['activeCampaign']->id, 'amount' => 3000],
+                    ['user_id' => $ctx['siswaA']->id, 'fund_id' => $ctx['extraFund']->id, 'amount' => 3000],
                 ],
             ])
             ->assertOk();
@@ -256,7 +255,7 @@ class ContributionInputTest extends TestCase
             ->assertSee('value="3000"', false)
             ->assertSee('Rp 7.500')
             ->assertSee('data-editable="true"', false)
-            ->assertSee($ctx['activeCampaign']->name);
+            ->assertSee($ctx['extraFund']->name);
 
         $ctx['submission']->update(['status' => 'submitted']);
 

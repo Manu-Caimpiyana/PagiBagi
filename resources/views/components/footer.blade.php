@@ -22,7 +22,6 @@
                     <h3 id="footer-heading-navigasi" class="text-xs font-bold uppercase tracking-wider text-[#1E252B]">Navigasi</h3>
                     <ul class="mt-3.5 space-y-2.5 text-sm text-[#E8F2FC]">
                         <li><a id="footer-link-transparansi" href="{{ route('home') }}#transparansi" class="transition hover:text-white">Transparansi Dana</a></li>
-                        <li><a id="footer-link-campaign" href="{{ route('home') }}#campaign" class="transition hover:text-white">Campaign Aktif</a></li>
                         <li><a id="footer-link-cara-kerja" href="{{ route('home') }}#cara-kerja" class="transition hover:text-white">Cara Kerja</a></li>
                         <li><a id="footer-link-konsistensi" href="{{ route('home') }}#gamifikasi" class="transition hover:text-white">Jejak Konsistensi</a></li>
                     </ul>

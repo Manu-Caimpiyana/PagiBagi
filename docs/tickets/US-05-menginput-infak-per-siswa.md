@@ -16,21 +16,20 @@
 Membangun antarmuka tabel input nominal infak per siswa per dana beserta mekanisme **autosave draft otomatis** (Vanilla JS + Fetch API) pada lembar setoran sekretaris (`US-04`) agar sekretaris rombel dapat mencatat infak kelas dengan cepat, akurat, nyaman di ponsel maupun desktop, dan tetap tersimpan meski halaman ditutup sebelum dikirim.
 
 **Cakupan Utama:**
-- Menampilkan tabel matriks editorial di halaman `/sekretaris/setoran/{submission}`: **baris = siswa aktif rombel**, **kolom = dana berstatus `active`** (`Infak Masjid`, `Dana Pagi Berbagi`, dan `campaign` aktif), ditambah kolom total per siswa serta baris footer total per dana & total keseluruhan kelas.
+- Menampilkan tabel matriks editorial di halaman `/sekretaris/setoran/{submission}`: **baris = siswa aktif rombel**, **kolom = dana berstatus `active`** (`Infak Masjid` dan `Dana Pagi Berbagi`), ditambah kolom total per siswa serta baris footer total per dana & total keseluruhan kelas.
 - Menerima input nominal berupa **bilangan bulat rupiah `>= 0`** (tanpa aturan wajib kelipatan Rp 500) menggunakan `inputmode="numeric"`.
 - Menerapkan aturan kebersihan data `contributions`: sel kosong atau bernilai `0` **tidak membuat baris baru** di `contributions` (dan menghapus baris `contributions` yang sudah ada bila sebelumnya bernilai `> 0`), menjaga tepat satu baris per `(submission_id, user_id, fund_id)`.
 - Menyediakan **autosave draft otomatis** berbasis **Vanilla JS + Fetch API** (*debounce* ~600 ms / *on-blur*) ke endpoint JSON `PATCH /sekretaris/setoran/{submission}/contributions`, dengan indikator status simpan real-time (*"Menyimpan..."*, *"Tersimpan sebagai draft"*, *"Gagal menyimpan"*).
 - Menghitung ulang `submission_fund_totals.digital_amount` secara transaksional di server setiap kali kontribusi disimpan, dan mengembalikan total dana, total kelas, serta selisih kas terbaru agar UI & panel `Smart Cash Counter` (`US-07`) langsung sinkron.
 
 **Di Luar Cakupan US-05:**
-- Fitur pengisian massal *Quick Fill / Bulk Fill* & Undo (dicakup di `US-06`).
-- Hitungan uang fisik per pecahan *Smart Cash Counter* (dicakup di `US-07`).
+- Hitungan uang fisik per pecahan *Smart Cash Counter* (dicakup di `US-07`). *(Catatan 2026-12-01: fitur pengisian massal `US-06` telah dihapus sesuai permintaan user sehingga pengisian infak dilakukan sepenuhnya melalui tabel matriks `US-05`.)*
 
 ---
 
 ## 2. Acceptance Criteria
 
-- [x] Tabel lembar setoran `draft` menampilkan seluruh siswa aktif rombel (urut nama, menampilkan `NIS` `tabular-nums` dan `Nama`) dalam baris, serta seluruh dana berstatus `active` (`Infak Masjid`, `Dana Pagi Berbagi`, dan `campaign` aktif) dalam kolom.
+- [x] Tabel lembar setoran `draft` menampilkan seluruh siswa aktif rombel (urut nama, menampilkan `NIS` `tabular-nums` dan `Nama`) dalam baris, serta seluruh dana berstatus `active` (`Infak Masjid` dan `Dana Pagi Berbagi`) dalam kolom.
 - [x] Pada layar kecil/ponsel, tabel matriks mendukung scroll horizontal yang nyaman dengan **kolom identitas siswa dibuat *sticky* di kiri**, serta seluruh angka menggunakan `tabular-nums`.
 - [x] Input nominal hanya menerima bilangan bulat rupiah `>= 0`; nilai negatif, desimal, atau non-angka ditolak dengan pesan validasi yang jelas (`422` pada API & highlight sel bermasalah di UI).
 - [x] Sel yang dikosongkan atau diisi `0` dianggap nol: sistem **tidak menyimpan** baris dengan `amount = 0` di tabel `contributions`, dan bila sebelumnya ada baris `contributions` untuk `(submission_id, user_id, fund_id)` tersebut maka baris itu dihapus.
@@ -282,7 +281,7 @@ public function upsertContribution(Request $request, CollectionSubmission $submi
 | Sekretaris langsung menutup atau me-refresh browser setelah mengetik sebelum debounce selesai | Saat `blur` pada input atau event `visibilitychange`/`pagehide`, antrean segera di-flush (atau peringatan `beforeunload` muncul bila masih ada request berjalan). Data yang sudah tersimpan tetap tampil saat halaman dibuka ulang. |
 | Input bernilai negatif (`-2000`), desimal (`2500.5`), atau berisi huruf | Validasi HTML + JS membersihkan/menahan dan validasi Laravel `integer|min:0` mengembalikan `422 Unprocessable Entity`. |
 | Dua tab browser milik sekretaris yang sama mengirim update untuk `(submission_id, user_id, fund_id)` yang sama bersamaan | Berjalan di dalam `DB::transaction` menggunakan `updateOrCreate` dengan composite unique key `UNIQUE(submission_id, user_id, fund_id)` sehingga tidak menghasilkan baris ganda. |
-| Campaign mendadak ditutup (`completed`) atau setoran sudah dikirim (`submitted`) di tab lain saat halaman masih terbuka | Request `PATCH /contributions` ditolak `422` dengan pesan jelas agar sekretaris me-refresh halaman. |
+| Dana tidak lagi aktif atau setoran sudah dikirim (`submitted`) di tab lain saat halaman masih terbuka | Request `PATCH /contributions` ditolak `422` dengan pesan jelas agar sekretaris me-refresh halaman. |
 | Sekretaris mengirim ID siswa dari rombel lain atau siswa nonaktif lewat manipulasi request JSON | Ditolak `422` karena validasi server membatasi hanya `user_id` siswa aktif di `rombel_id` milik setoran tersebut. |
 
 ---

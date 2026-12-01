@@ -252,7 +252,7 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/KepalaSekolah/Exp
 ## 11. Changelog & Catatan
 
 - **2026-11-26 — Pembuatan Tiket Lokal & Sinkronisasi ke Notion (`Not started`):**
-  - Tiket `US-17` disusun bersama rangkaian tiket Dashboard Kepala Sekolah (`US-15`, `US-17`, `US-20`) dan disinkronkan di lokal serta Project Board Notion **PagiBagi** ([US-17: Menyetujui Laporan Pengeluaran](https://app.notion.com/p/424269c75b52810a9d75f9e99ceb4c99)).
+  - Tiket `US-17` disusun bersama rangkaian tiket Dashboard Kepala Sekolah (`US-15`, `US-17`) dan disinkronkan di lokal serta Project Board Notion **PagiBagi** ([US-17: Menyetujui Laporan Pengeluaran](https://app.notion.com/p/424269c75b52810a9d75f9e99ceb4c99)).
   - Keputusan desain yang dikonfirmasi user:
     1. Format nomor nota: **`NOTA/PB/{YYYY}/{001}`** (3 digit berurutan, reset per tahun).
     2. **Cek ulang saldo secara ketat** saat Kepala Sekolah menyetujui (tolak keras jika saldo kurang) dan otomatis menandai `donation_request` terkait menjadi `disbursed`.

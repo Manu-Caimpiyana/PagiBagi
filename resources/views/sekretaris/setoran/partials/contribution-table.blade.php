@@ -13,7 +13,6 @@
     $fundDotColors = [
         'masjid' => 'bg-[#8FA36B]',
         'pagi_berbagi' => 'bg-[#E87B5A]',
-        'campaign' => 'bg-[#69A1D4]',
     ];
 @endphp
 
@@ -114,22 +113,12 @@
                 <tr id="contribution-table-header-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
                     <th class="sticky left-0 z-20 min-w-[205px] border-r border-[#DDD5C7] bg-white py-3 pl-5 pr-3 sm:min-w-[260px] sm:pl-6">
                         <div class="flex items-center gap-2">
-                            @if ($isEditable && $students->isNotEmpty())
-                                <input
-                                    id="contribution-table-checkbox-select-all"
-                                    type="checkbox"
-                                    data-bulk-select-all
-                                    title="Pilih semua siswa untuk Bulk Fill"
-                                    aria-label="Pilih semua siswa untuk Bulk Fill"
-                                    class="h-3.5 w-3.5 cursor-pointer rounded border-[#CFC6B4] text-[#E87B5A] focus:ring-[#69A1D4]"
-                                >
-                            @endif
                             <span>No &middot; Siswa (NIS)</span>
                         </div>
                     </th>
                     @foreach ($displayFundTotals as $fundTotal)
                         @php
-                            $dotColor = $fundDotColors[$fundTotal->fund?->type ?? 'campaign'] ?? 'bg-[#69A1D4]';
+                            $dotColor = $fundDotColors[$fundTotal->fund?->type ?? 'pagi_berbagi'] ?? 'bg-[#69A1D4]';
                         @endphp
                         <th class="min-w-[152px] px-3 py-3 text-right">
                             <span class="inline-flex items-center justify-end gap-1.5">
@@ -162,16 +151,6 @@
                     >
                         <td class="sticky left-0 z-10 border-r border-[#DDD5C7] bg-white py-3 pl-5 pr-3 group-hover:bg-[#FDF9F1] sm:pl-6">
                             <div class="flex items-start gap-2.5">
-                                @if ($isEditable)
-                                    <input
-                                        id="contribution-table-checkbox-student-{{ $student->id }}"
-                                        type="checkbox"
-                                        value="{{ $student->id }}"
-                                        data-bulk-student-checkbox
-                                        aria-label="Pilih {{ $student->name }} untuk Bulk Fill"
-                                        class="mt-1 h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-[#CFC6B4] text-[#E87B5A] focus:ring-[#69A1D4]"
-                                    >
-                                @endif
                                 <span class="tabular-nums mt-0.5 w-5 shrink-0 text-[11px] font-bold text-[#7C7A72]">
                                     {{ $idx + 1 }}.
                                 </span>

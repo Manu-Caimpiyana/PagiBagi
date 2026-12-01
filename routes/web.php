@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\ApprovalController;
-use App\Http\Controllers\CampaignManagementController;
 use App\Http\Controllers\CollectionSubmissionController;
 use App\Http\Controllers\DonationRequestController;
 use App\Http\Controllers\DonationRequestReviewController;
@@ -10,7 +9,6 @@ use App\Http\Controllers\GamificationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\RayonController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RombelController;
@@ -30,8 +28,6 @@ Route::get('/ajukan-bantuan/terkirim', [DonationRequestController::class, 'submi
 Route::get('/lacak-tiket', [DonationRequestController::class, 'track'])
     ->middleware('throttle:30,1')
     ->name('bantuan.track');
-Route::get('/campaign', [PublicCampaignController::class, 'index'])->name('campaign.index');
-Route::get('/campaign/{fund:slug}', [PublicCampaignController::class, 'show'])->name('campaign.show');
 Route::get('/transparansi', [TransparencyController::class, 'index'])->name('transparansi.index');
 Route::get('/transparansi/{expense}', [TransparencyController::class, 'show'])->name('transparansi.show');
 
@@ -70,10 +66,6 @@ Route::prefix('sekretaris')
         Route::post('/setoran/mulai', [CollectionSubmissionController::class, 'start'])->name('setoran.start');
         Route::get('/setoran/{submission}', [CollectionSubmissionController::class, 'show'])->name('setoran.show');
         Route::patch('/setoran/{submission}/contributions', [CollectionSubmissionController::class, 'upsertContribution'])->name('setoran.contributions.upsert');
-        Route::post('/setoran/{submission}/quick-fill', [CollectionSubmissionController::class, 'applyQuickFill'])->name('setoran.quick-fill');
-        Route::post('/setoran/{submission}/bulk-fill', [CollectionSubmissionController::class, 'applyBulkFill'])->name('setoran.bulk-fill');
-        Route::post('/setoran/{submission}/paste-preview', [CollectionSubmissionController::class, 'previewSpreadsheetPaste'])->name('setoran.paste-preview');
-        Route::post('/setoran/{submission}/undo-bulk', [CollectionSubmissionController::class, 'undoLastBulkAction'])->name('setoran.undo-bulk');
         Route::patch('/setoran/{submission}/cash-counter', [CollectionSubmissionController::class, 'updateCashCounter'])->name('setoran.cash-counter.update');
         Route::post('/setoran/{submission}/kirim', [CollectionSubmissionController::class, 'submit'])->name('setoran.submit');
         Route::post('/setoran/{submission}/mulai-revisi', [CollectionSubmissionController::class, 'startRevision'])->name('setoran.start-revision');
@@ -140,17 +132,6 @@ Route::prefix('guru-pj')
         Route::put('/pengeluaran/{expense}', [ExpenseController::class, 'update'])->name('pengeluaran.update');
         Route::post('/pengeluaran/{expense}/ajukan', [ExpenseController::class, 'submit'])->name('pengeluaran.submit');
         Route::patch('/pengeluaran/{expense}/batalkan', [ExpenseController::class, 'cancel'])->name('pengeluaran.cancel');
-
-        // Pengelolaan Campaign Fundraising (US-19)
-        Route::get('/campaign', [CampaignManagementController::class, 'index'])->name('campaign.index');
-        Route::get('/campaign/tambah', [CampaignManagementController::class, 'create'])->name('campaign.create');
-        Route::post('/campaign', [CampaignManagementController::class, 'store'])->name('campaign.store');
-        Route::get('/campaign/{fund}', [CampaignManagementController::class, 'show'])->name('campaign.show');
-        Route::get('/campaign/{fund}/edit', [CampaignManagementController::class, 'edit'])->name('campaign.edit');
-        Route::put('/campaign/{fund}', [CampaignManagementController::class, 'update'])->name('campaign.update');
-        Route::post('/campaign/{fund}/ajukan', [CampaignManagementController::class, 'submit'])->name('campaign.submit');
-        Route::post('/campaign/{fund}/tutup', [CampaignManagementController::class, 'close'])->name('campaign.close');
-        Route::post('/campaign/{fund}/batalkan', [CampaignManagementController::class, 'cancel'])->name('campaign.cancel');
     });
 
 Route::prefix('kepala-sekolah')
@@ -164,9 +145,6 @@ Route::prefix('kepala-sekolah')
         Route::get('/persetujuan/pengeluaran/{expense}', [ApprovalController::class, 'showExpense'])->name('persetujuan.pengeluaran.show');
         Route::post('/persetujuan/pengeluaran/{expense}/setujui', [ApprovalController::class, 'approveExpense'])->name('persetujuan.pengeluaran.approve');
         Route::post('/persetujuan/pengeluaran/{expense}/tolak', [ApprovalController::class, 'rejectExpense'])->name('persetujuan.pengeluaran.reject');
-        Route::get('/persetujuan/campaign/{fund}', [ApprovalController::class, 'showCampaign'])->name('persetujuan.campaign.show');
-        Route::post('/persetujuan/campaign/{fund}/setujui', [ApprovalController::class, 'approveCampaign'])->name('persetujuan.campaign.approve');
-        Route::post('/persetujuan/campaign/{fund}/tolak', [ApprovalController::class, 'rejectCampaign'])->name('persetujuan.campaign.reject');
     });
 
 // Zona Gamifikasi Lintas Peran Login (US-24)

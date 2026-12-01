@@ -98,13 +98,6 @@
                     Masukkan NIS (siswa &amp; sekretaris) atau NIP / email sekolah (guru PJ &amp; kepala sekolah) beserta kata sandi Anda.
                 </p>
 
-                {{-- Flash Messages --}}
-                @if (session('success'))
-                    <div id="login-alert-success" class="mt-5 rounded-xl border border-[#C5D6B0] bg-[#EDF3E4] px-4 py-3 text-sm font-medium text-[#4E6330]">
-                        {{ session('success') }}
-                    </div>
-                @endif
-
                 @if (session('error'))
                     <div id="login-alert-error" class="mt-5 rounded-xl border border-[#F2C2B0] bg-[#FCEAE3] px-4 py-3 text-sm font-medium text-[#A84628]">
                         {{ session('error') }}

@@ -39,13 +39,6 @@ class HomeController extends Controller
             ->take(5)
             ->get();
 
-        $activeCampaigns = Fund::query()
-            ->where('type', 'campaign')
-            ->where('status', 'active')
-            ->latest()
-            ->take(2)
-            ->get();
-
         $maskedBeneficiaries = [];
         foreach ($publicExpenses as $expense) {
             $maskedBeneficiaries[$expense->id] = $this->transparencyService->maskBeneficiaryName(
@@ -62,7 +55,6 @@ class HomeController extends Controller
             'activeRombelCount' => $activeRombelCount,
             'publicExpenses' => $publicExpenses,
             'maskedBeneficiaries' => $maskedBeneficiaries,
-            'activeCampaigns' => $activeCampaigns,
             'rombelLeaderboard' => array_slice($leaderboards['rombels'], 0, 3),
             'rayonLeaderboard' => array_slice($leaderboards['rayons'], 0, 3),
         ]);

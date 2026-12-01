@@ -73,16 +73,6 @@ class User extends Authenticatable
         return $this->hasMany(Contribution::class, 'user_id');
     }
 
-    public function createdFunds(): HasMany
-    {
-        return $this->hasMany(Fund::class, 'created_by');
-    }
-
-    public function approvedFunds(): HasMany
-    {
-        return $this->hasMany(Fund::class, 'approved_by');
-    }
-
     public function donationRequests(): HasMany
     {
         return $this->hasMany(DonationRequest::class, 'requester_user_id');

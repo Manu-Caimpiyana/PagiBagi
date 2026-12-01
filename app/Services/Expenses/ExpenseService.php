@@ -97,8 +97,8 @@ class ExpenseService
     public function getSelectableFunds(): Collection
     {
         return Fund::query()
-            ->whereIn('type', ['masjid', 'pagi_berbagi', 'campaign'])
-            ->whereIn('status', ['active', 'completed'])
+            ->whereIn('type', ['masjid', 'pagi_berbagi'])
+            ->where('status', 'active')
             ->orderBy('id')
             ->get();
     }
@@ -152,8 +152,8 @@ class ExpenseService
 
             $fund = Fund::query()
                 ->whereKey((int) $data['fund_id'])
-                ->whereIn('type', ['masjid', 'pagi_berbagi', 'campaign'])
-                ->whereIn('status', ['active', 'completed'])
+                ->whereIn('type', ['masjid', 'pagi_berbagi'])
+                ->where('status', 'active')
                 ->lockForUpdate()
                 ->first();
 

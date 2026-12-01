@@ -18,7 +18,7 @@ Membangun alur penanganan **Permintaan Revisi Setoran oleh Sekretaris** sehingga
 **Cakupan Utama:**
 - Menampilkan notifikasi permintaan revisi di lonceng navbar sekretaris (`US-25`) serta menandai notifikasi terkait `submission` dibaca otomatis saat sekretaris membuka `/sekretaris/setoran/{submission}`.
 - Menampilkan banner peringatan menonjol di puncak lembar setoran ketika `status === 'revision_requested'` (atau sedang dalam perbaikan pasca-revisi) berisi `verification_note` dan nama/waktu Guru PJ.
-- Menyediakan aksi **Mulai Perbaiki Setoran** (`POST /sekretaris/setoran/{submission}/mulai-revisi`) yang memindahkan status dari `'revision_requested'` kembali ke `'draft'`, membuka kunci input `US-05`/`US-06`/`US-07`, dan mencatat entri pada `collection_submissions.status_history`.
+- Menyediakan aksi **Mulai Perbaiki Setoran** (`POST /sekretaris/setoran/{submission}/mulai-revisi`) yang memindahkan status dari `'revision_requested'` kembali ke `'draft'`, membuka kunci input `US-05`/`US-07`, dan mencatat entri pada `collection_submissions.status_history`.
 - Menyediakan komponen **Timeline Riwayat Status** dari kolom JSON `status_history` (Dikirim → Diminta Revisi + Catatan → Mulai Diperbaiki → Dikirim Ulang → Diverifikasi).
 - Mengizinkan pengiriman ulang menggunakan alur `US-08` (`POST /sekretaris/setoran/{submission}/kirim`), yang memperbarui `submitted_at = now()` sehingga menghasilkan `event_key` notifikasi baru ke seluruh `guru_pj` aktif (`submission.submitted:{id}:{submitted_at_ts}`).
 
@@ -32,7 +32,7 @@ Membangun alur penanganan **Permintaan Revisi Setoran oleh Sekretaris** sehingga
 - [x] Hanya `sekretaris` dari `rombel_id` pemilik setoran yang dapat melihat banner revisi dan menjalankan `POST /sekretaris/setoran/{submission}/mulai-revisi`; sekretaris kelas lain menerima **HTTP 403**.
 - [x] Saat sekretaris membuka `/sekretaris/setoran/{submission}`, sistem otomatis memanggil `NotificationDispatcherService::markEntityNotificationsAsRead($user, 'submission', $submission->id)`.
 - [x] Saat `$submission->status === 'revision_requested'`:
-  - Input matriks (`US-05`/`US-06`) dan Smart Cash Counter (`US-07`) masih terkunci (*read-only*) sampai sekretaris menekan **Mulai Perbaiki Setoran**.
+  - Input matriks (`US-05`) dan Smart Cash Counter (`US-07`) masih terkunci (*read-only*) sampai sekretaris menekan **Mulai Perbaiki Setoran**.
   - Banner Soft Coral tampil di bagian atas lembar setoran menampilkan `verification_note` dan info pemeriksa (`verifier.name`).
 - [x] Aksi `POST /sekretaris/setoran/{submission}/mulai-revisi` hanya diizinkan ketika `$submission->status === 'revision_requested'`; dalam `DB::transaction` (`lockForUpdate()`), status berubah menjadi `'draft'` dan satu entri `revision_started` ditambahkan ke `status_history`.
 - [x] Selama memperbaiki status `draft` pasca-revisi, catatan revisi Guru PJ tetap terlihat sebagai referensi sampai setoran dikirim ulang/diverifikasi, dan seluruh perubahan input infak serta Smart Cash Counter mengikuti validasi standar (`physical_amount === digital_amount` saat kirim ulang).
@@ -122,7 +122,7 @@ flowchart TD
     C --> D["Lihat Banner Alasan Revisi & Timeline Riwayat Status"]
     D --> E["Klik Mulai Perbaiki Setoran -> POST .../mulai-revisi"]
     E --> F["DB::transaction: status = draft, tambah revision_started ke status_history"]
-    F --> G["Edit infak siswa (US-05/06) & sesuaikan Smart Cash Counter (US-07)"]
+    F --> G["Edit infak siswa (US-05) & sesuaikan Smart Cash Counter (US-07)"]
     G --> H["Klik Kirim Ulang (US-08) -> status = submitted, submitted_at baru, notifikasi baru ke Guru PJ"]
 ```
 

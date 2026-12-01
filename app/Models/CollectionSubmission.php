@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'submitted_by',
     'status',
     'physical_form_handed_over',
+    'physical_amount',
+    'cash_breakdown',
     'submitted_at',
     'verified_by',
     'verified_at',
@@ -32,6 +34,8 @@ class CollectionSubmission extends Model
         return [
             'collection_date' => 'date',
             'physical_form_handed_over' => 'boolean',
+            'physical_amount' => 'integer',
+            'cash_breakdown' => 'array',
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',
             'status_history' => 'array',

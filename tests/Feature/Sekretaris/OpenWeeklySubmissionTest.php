@@ -82,8 +82,8 @@ class OpenWeeklySubmissionTest extends TestCase
         Carbon::setTestNow('2026-11-27 08:30:00'); // Jumat
 
         $this->seed(FundSeeder::class);
-        $activeCampaign = Fund::factory()->create(['status' => 'active']);
-        Fund::factory()->create(['status' => 'draft']); // harus diabaikan
+        $extraActiveFund = Fund::factory()->create(['status' => 'active']);
+        Fund::factory()->create(['status' => 'inactive']); // harus diabaikan
 
         $rombel = Rombel::factory()->create();
         $sekretaris = User::factory()->sekretaris()->create([
@@ -103,13 +103,12 @@ class OpenWeeklySubmissionTest extends TestCase
         $this->assertFalse($submission->physical_form_handed_over);
         $this->assertSame($sekretaris->id, $submission->submitted_by);
 
-        // Only 3 active funds initialized (Masjid, Pagi Berbagi, activeCampaign)
+        // Only 3 active funds initialized (Masjid, Pagi Berbagi, extraActiveFund)
         $this->assertSame(3, SubmissionFundTotal::where('submission_id', $submission->id)->count());
         $this->assertDatabaseHas('submission_fund_totals', [
             'submission_id' => $submission->id,
-            'fund_id' => $activeCampaign->id,
+            'fund_id' => $extraActiveFund->id,
             'digital_amount' => 0,
-            'physical_amount' => 0,
         ]);
 
         // Second start call on same Friday reuses existing draft without duplicating
@@ -222,5 +221,64 @@ class OpenWeeklySubmissionTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertDatabaseCount('collection_submissions', 0);
+    }
+
+    public function test_testing_mode_allows_opening_and_inputting_submission_on_non_friday(): void
+    {
+        Carbon::setTestNow('2026-11-26 09:00:00'); // Kamis
+        config(['pagibagi.testing.allow_non_friday_submission' => true]);
+
+        $this->seed(FundSeeder::class);
+        $fund = Fund::where('status', 'active')->orderBy('id')->firstOrFail();
+
+        $rombel = Rombel::factory()->create();
+        $sekretaris = User::factory()->sekretaris()->create([
+            'rombel_id' => $rombel->id,
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($sekretaris)
+            ->get(route('sekretaris.setoran.index'))
+            ->assertOk()
+            ->assertSee('Mode Testing Aktif')
+            ->assertSee('Mulai Setoran Hari Ini');
+
+        $startResponse = $this->actingAs($sekretaris)
+            ->post(route('sekretaris.setoran.start'));
+
+        $submission = CollectionSubmission::where('rombel_id', $rombel->id)
+            ->whereDate('collection_date', '2026-11-26')
+            ->firstOrFail();
+
+        $startResponse->assertRedirect(route('sekretaris.setoran.show', $submission));
+        $this->assertSame('draft', $submission->status);
+
+        $this->actingAs($sekretaris)
+            ->patchJson(route('sekretaris.setoran.contributions.upsert', $submission), [
+                'items' => [
+                    [
+                        'user_id' => $sekretaris->id,
+                        'fund_id' => $fund->id,
+                        'amount' => 10000,
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('grand_digital_total', 10000);
+
+        $this->actingAs($sekretaris)
+            ->patchJson(route('sekretaris.setoran.cash-counter.update', $submission), [
+                'breakdown' => [
+                    '10000' => 1,
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('physical_amount', 10000);
+
+        $this->actingAs($sekretaris)
+            ->post(route('sekretaris.setoran.submit', $submission))
+            ->assertRedirect(route('sekretaris.setoran.show', $submission));
+
+        $this->assertSame('submitted', $submission->fresh()->status);
     }
 }

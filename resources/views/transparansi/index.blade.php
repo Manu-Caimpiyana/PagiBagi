@@ -32,7 +32,7 @@
                         <div class="flex items-center justify-between gap-2 border-b border-[#EFE8D8] pb-3">
                             <p id="transparansi-fund-name-{{ $summary['fund']->id }}" class="text-sm font-extrabold text-[#1E252B]">{{ $summary['fund']->name }}</p>
                             <span id="transparansi-fund-badge-{{ $summary['fund']->id }}" class="rounded-full border border-[#DDD5C7] bg-[#FAF5EB] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#4E565E]">
-                                {{ $summary['fund']->type === 'campaign' ? 'Campaign' : 'Dana Utama' }}
+                                Dana Utama
                             </span>
                         </div>
                         <div class="mt-3 space-y-1.5 text-xs">

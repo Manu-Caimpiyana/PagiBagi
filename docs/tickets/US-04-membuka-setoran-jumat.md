@@ -18,13 +18,13 @@ Membangun halaman utama **Dashboard Sekretaris** (`/sekretaris/setoran`) dan alu
 **Cakupan Utama:**
 - Menampilkan status setoran rombel untuk hari Jumat ini (`Belum Dibuat`, `Draft`, `Terkirim`, `Perlu Revisi`, `Terverifikasi`) beserta daftar riwayat setoran rombel pada halaman `/sekretaris/setoran`.
 - Menegakkan aturan hari pelaksanaan: sekretaris **hanya dapat membuka atau membuat setoran baru tepat pada hari Jumat** (`Carbon::today()->isFriday()`). Di luar hari Jumat, halaman menampilkan informasi jadwal Jumat terdekat dan riwayat setoran tanpa tombol mulai setoran baru.
-- Menyiapkan lembar setoran berstatus `draft` yang otomatis memuat seluruh **siswa aktif** pada rombel sekretaris (`role IN ('siswa', 'sekretaris')`, `is_active = true`, `deleted_at IS NULL`) dan menginisialisasi baris `submission_fund_totals` untuk seluruh dana berstatus `active` (`Infak Masjid`, `Dana Pagi Berbagi`, dan `campaign` aktif).
+- Menyiapkan lembar setoran berstatus `draft` yang otomatis memuat seluruh **siswa aktif** pada rombel sekretaris (`role IN ('siswa', 'sekretaris')`, `is_active = true`, `deleted_at IS NULL`) dan menginisialisasi baris `submission_fund_totals` untuk seluruh dana utama berstatus `active` (`Infak Masjid` dan `Dana Pagi Berbagi`).
 - Menjamin keunikan **satu setoran per rombel per tanggal** (`UNIQUE(rombel_id, collection_date)`): bila `draft` hari Jumat sudah ada, sistem langsung membuka kembali `draft` tersebut.
 - Menyediakan kerangka halaman lembar setoran (`show.blade.php`) dalam mode **edit** untuk status `draft` dan mode **baca-saja (*read-only*)** untuk status `submitted` atau `verified`.
 
 **Di Luar Cakupan US-04:**
-- Pengisian nominal per siswa & autosave (dicakup di `US-05`), *Quick Fill / Bulk Fill* (dicakup di `US-06`), *Smart Cash Counter* (dicakup di `US-07`), pengiriman setoran (dicakup di `US-08`), serta alur revisi setoran (dicakup di `US-09`).
-- Usulan pembukaan setoran pada tanggal selain Jumat oleh Guru PJ ditiadakan sesuai konfirmasi user.
+- Pengisian nominal per siswa & autosave (dicakup di `US-05`), *Smart Cash Counter* (dicakup di `US-07`), pengiriman setoran (dicakup di `US-08`), serta alur revisi setoran (dicakup di `US-09`).
+- Usulan pembukaan setoran pada tanggal selain Jumat oleh Guru PJ ditiadakan sesuai konfirmasi user. *(Catatan 2026-12-01: fitur Quick Fill & Bulk Fill pada `US-06` ditiadakan sesuai permintaan user.)*
 
 ---
 
@@ -77,7 +77,7 @@ Membangun halaman utama **Dashboard Sekretaris** (`/sekretaris/setoran`) dan alu
 
 | Tabel | Kolom yang Dibaca | Tujuan di US-04 |
 | :--- | :--- | :--- |
-| `funds` | `id`, `code`, `name`, `type`, `status` | Mengambil dana berstatus `'active'` (`masjid`, `pagi_berbagi`, `campaign` aktif) untuk kolom lembar setoran & inisialisasi `submission_fund_totals` |
+| `funds` | `id`, `code`, `name`, `type`, `status` | Mengambil dana berstatus `'active'` (`masjid`, `pagi_berbagi`) untuk kolom lembar setoran & inisialisasi `submission_fund_totals` |
 | `users` | `id`, `nis`, `name`, `role`, `rombel_id`, `is_active`, `deleted_at` | Mengambil daftar siswa aktif rombel untuk lembar setoran |
 | `rombels` | `id`, `name`, `academic_year`, `grade_level` | Menampilkan identitas kelas di header dashboard & lembar setoran |
 
@@ -90,7 +90,7 @@ Membangun halaman utama **Dashboard Sekretaris** (`/sekretaris/setoran`) dan alu
 | Lapisan | Class | Tanggung Jawab |
 | :--- | :--- | :--- |
 | **Controller** | `App\Http\Controllers\CollectionSubmissionController` | Menangani request dashboard sekretaris (`index`), pembukaan/lanjutan draft Jumat (`start`), dan tampilan lembar setoran (`show`) lengkap dengan guard otorisasi rombel & hari Jumat. |
-| **Service** | `App\Services\Collections\CollectionSubmissionService` | Menangani logika pembuatan atau pengambilan draft Jumat (`openTodayDraftForSecretary`) secara atomik dalam `DB::transaction`, inisialisasi `submission_fund_totals`, sinkronisasi dana aktif baru jika ada campaign baru aktif sebelum dikirim, serta memuat data matriks lembar setoran. |
+| **Service** | `App\Services\Collections\CollectionSubmissionService` | Menangani logika pembuatan atau pengambilan draft Jumat (`openTodayDraftForSecretary`) secara atomik dalam `DB::transaction`, inisialisasi `submission_fund_totals`, sinkronisasi dana aktif, serta memuat data matriks lembar setoran. |
 
 ### 4.2. Daftar Route (`routes/web.php`)
 
@@ -127,7 +127,7 @@ Seluruh halaman mewarisi `resources/views/layouts/app.blade.php` dan mematuhi **
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
 | `resources/views/sekretaris/setoran/index.blade.php` | Header seksi dengan eyebrow Morning Blue (`#4A80B0`) `DASHBOARD SEKRETARIS`, judul H2 *"Setoran Infak Mingguan Kelas {Nama Rombel}"*.<br/>**Kartu Utama Status Jumat (*Tactile Notebook* `#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`):**<br/>- Menampilkan tanggal Jumat target, jumlah siswa aktif rombel, status setoran (*Belum Dibuat*, *Draft*, *Terkirim*, *Perlu Revisi*, *Terverifikasi*) dengan badge warna sesuai `docs/design.md` Bagian 6.3.<br/>- Jika **hari Jumat** dan belum ada/masih `draft`: tombol pill Terracotta (`#E87B5A`) **"Mulai Setoran Jumat Ini →"** atau **"Lanjutkan Draft →"**.<br/>- Jika **hari Jumat** dan sudah `submitted`/`verified`: tombol pill Charcoal Navy (`#232F3A`) **"Lihat Detail Setoran →"**.<br/>- Jika **bukan hari Jumat**: banner info Soft Sky Blue (`#E7F1FC`) *"Pembukaan setoran baru hanya tersedia pada hari Jumat. Jadwal berikutnya: Jumat, {tanggal}."*<br/>**Tabel Editorial Riwayat Setoran Kelas** (garis horizontal `#DDD5C7`): `TANGGAL JUMAT`, `STATUS` (badge), `TOTAL DIGITAL` (`tabular-nums`), `TOTAL FISIK` (`tabular-nums`), `TERVERIFIKASI` (`tabular-nums`), dan tautan `Buka`. |
-| `resources/views/sekretaris/setoran/show.blade.php` | Header lembar setoran: tombol kembali ke daftar, nama rombel, tanggal Jumat (`tabular-nums`), dan badge status (`Draft` / `Terkirim` / `Terverifikasi`).<br/>Jika status `submitted` atau `verified`: tampilkan banner info *read-only* (bahwa data terkunci dan tidak dapat diubah).<br/>Ringkasan kartu mini total per dana (`Infak Masjid`, `Dana Pagi Berbagi`, `Campaign`) menggunakan `tabular-nums`.<br/>Slot terstruktur untuk komponen pada tiket berikutnya: toolbar `Quick Fill & Bulk Fill` (`US-06`), tabel matriks input siswa x dana (`US-05`), dan panel `Smart Cash Counter` (`US-07`). |
+| `resources/views/sekretaris/setoran/show.blade.php` | Header lembar setoran: tombol kembali ke daftar, nama rombel, tanggal Jumat (`tabular-nums`), dan badge status (`Draft` / `Terkirim` / `Terverifikasi`).<br/>Jika status `submitted` atau `verified`: tampilkan banner info *read-only* (bahwa data terkunci dan tidak dapat diubah).<br/>Ringkasan kartu mini total per dana (`Infak Masjid`, `Dana Pagi Berbagi`) menggunakan `tabular-nums`.<br/>Slot terstruktur untuk komponen pada tiket berikutnya: tabel matriks input siswa x dana (`US-05`) dan panel `Smart Cash Counter` (`US-07`). |
 
 ---
 
@@ -263,7 +263,7 @@ public function show(Request $request, CollectionSubmission $submission): View
 | :--- | :--- |
 | Sekretaris membuka `/sekretaris/setoran` atau mengirim `POST /sekretaris/setoran/mulai` pada hari Senin–Kamis atau Sabtu–Minggu | Dashboard menampilkan jadwal Jumat berikutnya dan riwayat setoran saja; endpoint `POST /mulai` menolak dengan pesan error berbahasa Indonesia dan tidak membuat record di DB. |
 | Sekretaris menekan tombol *"Mulai Setoran"* dua kali (double-click atau 2 tab) pada hari Jumat yang sama | `lockForUpdate()` di dalam `DB::transaction` + constraint `UNIQUE(rombel_id, collection_date)` mencegah duplikasi; kedua request tetap mengarah ke 1 `submission` yang sama. |
-| Ada campaign baru disetujui Kepala Sekolah menjadi `active` setelah `draft` dibuka di pagi hari, lalu sekretaris membuka ulang `draft` tersebut | `openTodayDraftForSecretary()` (atau sinkronisasi saat `show` pada `draft`) memastikan `submission_fund_totals` diinisialisasi untuk campaign aktif baru tersebut tanpa mengganggu input dana yang sudah tersimpan. |
+| Ada dana aktif baru yang belum tercatat pada `submission_fund_totals` setelah `draft` dibuka di pagi hari, lalu sekretaris membuka ulang `draft` tersebut | `openTodayDraftForSecretary()` (atau sinkronisasi saat `show` pada `draft`) memastikan `submission_fund_totals` diinisialisasi untuk dana aktif tersebut tanpa mengganggu input dana yang sudah tersimpan. |
 | Siswa baru ditambahkan atau dinonaktifkan oleh Guru PJ saat `draft` masih berlangsung | Karena daftar siswa dimuat dinamis dari `users` aktif di rombel pada `draft`, siswa baru langsung tampil dan siswa yang baru dinonaktifkan tidak muncul lagi di lembar `draft`. |
 | Sekretaris mencoba mengakses `/sekretaris/setoran/{id_milik_rombel_lain}` | Controller mengembalikan **HTTP 403** (merender `errors/403.blade.php`). |
 | Guru PJ memindahkan sekretaris ke rombel baru setelah sekretaris sempat membuka setoran rombel lama | Karena pindah rombel otomatis mencabut peran sekretaris (sesuai `US-02`), akses ke `/sekretaris/*` langsung dicegat `403` oleh middleware `role:sekretaris`. |

@@ -7,7 +7,6 @@
     <a id="verifikasi-show-nav-akun" href="{{ route('guru-pj.akun.index') }}" class="text-white/85 transition hover:text-white">Kelola Akun</a>
     <a id="verifikasi-show-nav-rombel" href="{{ route('guru-pj.rombel.index') }}" class="text-white/85 transition hover:text-white">Rombel &amp; Rayon</a>
     <span id="verifikasi-show-nav-pengeluaran" class="cursor-default text-white/75" title="Hadir di US-16">Pengeluaran</span>
-    <span id="verifikasi-show-nav-campaign" class="cursor-default text-white/75" title="Hadir di US-19">Campaign</span>
 @endsection
 
 @php
@@ -78,45 +77,58 @@
         <div class="grid gap-6 lg:grid-cols-12">
             {{-- Kolom Kiri (7 kolom): Pecahan Uang & Rincian Kontribusi Siswa --}}
             <div class="space-y-6 lg:col-span-7">
-                {{-- Ringkasan Dana & Rincian 8 Pecahan Smart Cash Counter --}}
+                {{-- Ringkasan Setoran Gabungan & Rincian 8 Pecahan Smart Cash Counter --}}
+                @php
+                    $totalDigitalSubmission = (int) $submission->fundTotals->sum('digital_amount');
+                    $totalPhysicalSubmission = (int) $submission->physical_amount;
+                    $submissionDiscrepancy = $totalPhysicalSubmission - $totalDigitalSubmission;
+                    $breakdown = is_array($submission->cash_breakdown) ? $submission->cash_breakdown : [];
+                @endphp
                 <section id="verifikasi-show-funds-section" class="space-y-4">
-                    @foreach ($submission->fundTotals as $fundTotal)
-                        @php
-                            $breakdown = is_array($fundTotal->cash_breakdown) ? $fundTotal->cash_breakdown : [];
-                        @endphp
-                        <div id="verifikasi-show-fund-card-{{ $fundTotal->fund_id }}" class="pb-dashboard-card overflow-hidden">
-                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] bg-[#FAF3E5] px-5 py-3.5">
-                                <h2 id="verifikasi-show-fund-title-{{ $fundTotal->fund_id }}" class="text-sm font-extrabold text-[#1E252B]">
-                                    {{ $fundTotal->fund?->name ?? 'Dana' }}
-                                </h2>
-                                <div class="tabular-nums flex items-center gap-4 text-xs">
-                                    <span class="text-[#4E565E]">
-                                        Digital: <strong id="verifikasi-show-fund-digital-{{ $fundTotal->fund_id }}" class="text-[#1E252B]">Rp {{ number_format($fundTotal->digital_amount, 0, ',', '.') }}</strong>
-                                    </span>
-                                    <span class="text-[#4E565E]">
-                                        Fisik: <strong id="verifikasi-show-fund-physical-{{ $fundTotal->fund_id }}" class="text-[#1E252B]">Rp {{ number_format($fundTotal->physical_amount, 0, ',', '.') }}</strong>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="p-4">
-                                <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#7C7A72]">
+                    <div id="verifikasi-show-cash-card" class="pb-dashboard-card overflow-hidden">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] bg-[#FAF3E5] px-5 py-3.5">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-[#E87B5A]">SMART CASH COUNTER ROMBEL</p>
+                                <h2 id="verifikasi-show-cash-title" class="text-sm font-extrabold text-[#1E252B]">
                                     Rincian 8 Pecahan Uang Fisik
-                                </p>
-                                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                    @foreach ($denominations as $denom)
-                                        @php
-                                            $count = (int) ($breakdown[(string) $denom] ?? 0);
-                                        @endphp
-                                        <div id="verifikasi-show-denom-{{ $fundTotal->fund_id }}-{{ $denom }}" class="rounded-lg border border-[#EFE8D8] bg-[#FAF5EB]/60 px-2.5 py-2 text-[11px]">
-                                            <span class="tabular-nums block font-bold text-[#1E252B]">Rp {{ number_format($denom, 0, ',', '.') }}</span>
-                                            <span id="verifikasi-show-denom-count-{{ $fundTotal->fund_id }}-{{ $denom }}" class="tabular-nums text-[#4E565E]">{{ $count }} lbr/kpg</span>
-                                        </div>
-                                    @endforeach
-                                </div>
+                                </h2>
+                            </div>
+                            <div class="tabular-nums flex flex-wrap items-center gap-4 text-xs">
+                                <span class="text-[#4E565E]">
+                                    Digital: <strong id="verifikasi-show-total-digital" class="text-[#1E252B]">Rp {{ number_format($totalDigitalSubmission, 0, ',', '.') }}</strong>
+                                </span>
+                                <span class="text-[#4E565E]">
+                                    Fisik: <strong id="verifikasi-show-total-physical" class="text-[#1E252B]">Rp {{ number_format($totalPhysicalSubmission, 0, ',', '.') }}</strong>
+                                </span>
+                                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $submissionDiscrepancy === 0 ? 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]' : 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]' }}">
+                                    {{ $submissionDiscrepancy === 0 ? 'Cocok' : 'Selisih ' . ($submissionDiscrepancy > 0 ? '+' : '-') . 'Rp ' . number_format(abs($submissionDiscrepancy), 0, ',', '.') }}
+                                </span>
                             </div>
                         </div>
-                    @endforeach
+
+                        <div class="space-y-4 p-4">
+                            <div class="flex flex-wrap gap-2">
+                                @foreach ($submission->fundTotals as $fundTotal)
+                                    <div id="verifikasi-show-fund-pill-{{ $fundTotal->fund_id }}" class="tabular-nums inline-flex items-center gap-2 rounded-lg border border-[#EFE8D8] bg-[#FAF5EB]/70 px-3 py-1.5 text-xs">
+                                        <span class="font-bold text-[#4E565E]">{{ $fundTotal->fund?->name ?? 'Dana' }}:</span>
+                                        <strong id="verifikasi-show-fund-digital-{{ $fundTotal->fund_id }}" class="text-[#1E252B]">Rp {{ number_format($fundTotal->digital_amount, 0, ',', '.') }}</strong>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                @foreach ($denominations as $denom)
+                                    @php
+                                        $count = (int) ($breakdown[(string) $denom] ?? 0);
+                                    @endphp
+                                    <div id="verifikasi-show-denom-{{ $denom }}" class="rounded-lg border border-[#EFE8D8] bg-[#FAF5EB]/60 px-2.5 py-2 text-[11px]">
+                                        <span class="tabular-nums block font-bold text-[#1E252B]">Rp {{ number_format($denom, 0, ',', '.') }}</span>
+                                        <span id="verifikasi-show-denom-count-{{ $denom }}" class="tabular-nums text-[#4E565E]">{{ $count }} lbr/kpg</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 {{-- Tabel Editorial Rincian Kontribusi Siswa --}}
@@ -197,7 +209,7 @@
                                 <div class="space-y-3">
                                     @foreach ($submission->fundTotals as $fundTotal)
                                         @php
-                                            $defaultVerified = old("verified_amounts.{$fundTotal->fund_id}", (int) $fundTotal->physical_amount);
+                                            $defaultVerified = old("verified_amounts.{$fundTotal->fund_id}", (int) $fundTotal->digital_amount);
                                         @endphp
                                         <div id="verifikasi-show-verify-fund-{{ $fundTotal->fund_id }}" class="rounded-xl border border-[#DDD5C7] bg-[#FAF5EB]/55 p-3.5">
                                             <div class="flex items-center justify-between text-xs">

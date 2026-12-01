@@ -11,9 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'submission_id',
     'fund_id',
     'digital_amount',
-    'physical_amount',
     'verified_amount',
-    'cash_breakdown',
 ])]
 class SubmissionFundTotal extends Model
 {
@@ -26,9 +24,7 @@ class SubmissionFundTotal extends Model
     {
         return [
             'digital_amount' => 'integer',
-            'physical_amount' => 'integer',
             'verified_amount' => 'integer',
-            'cash_breakdown' => 'array',
         ];
     }
 

@@ -158,7 +158,7 @@ flowchart TD
 Semua endpoint web didefinisikan di `routes/web.php` dan dikelompokkan berdasarkan **4 zona akses**:
 
 1. **Zona Publik** (tanpa middleware login):
-   - Halaman beranda (`/`), transparansi dana, campaign publik, formulir pengajuan bantuan, dan pelacakan status tiket.
+   - Halaman beranda (`/`), transparansi dana, formulir pengajuan bantuan, dan pelacakan status tiket.
 2. **Zona Tamu (`middleware(['isGuest'])`)**:
    - Halaman & aksi `/login` (menggunakan satu input serbaguna `NIS / NIP / Email` + kata sandi, **tanpa pendaftaran mandiri `/register`** sesuai PRD).
    - Rute `POST /login` dilengkapi rate limiter `middleware('throttle:5,1')` untuk mencegah brute-force.

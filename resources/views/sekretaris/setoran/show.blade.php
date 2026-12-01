@@ -118,17 +118,18 @@
             </section>
         @endif
 
-        {{-- Ringkasan Kartu Mini Total Per Dana --}}
+        {{-- Ringkasan Kartu Mini Per Dana & Total Setoran Rombel --}}
+        @php
+            $grandDigitalSummary = (int) $displayFundTotals->sum('digital_amount');
+            $physicalTotalSummary = (int) $submission->physical_amount;
+            $discrepancySummary = $physicalTotalSummary - $grandDigitalSummary;
+        @endphp
         <section id="sekretaris-setoran-show-fund-summary" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($displayFundTotals as $fundTotal)
-                @php
-                    $discrepancy = (int) $fundTotal->physical_amount - (int) $fundTotal->digital_amount;
-                @endphp
                 <div
                     id="sekretaris-setoran-show-fund-card-{{ $fundTotal->fund_id }}"
                     class="pb-notebook-card p-5"
                     data-fund-card="{{ $fundTotal->fund_id }}"
-                    data-physical-amount="{{ (int) $fundTotal->physical_amount }}"
                 >
                     <p id="sekretaris-setoran-show-fund-name-{{ $fundTotal->fund_id }}" class="text-[11px] font-bold uppercase tracking-wider text-[#7C7A72]">
                         {{ $fundTotal->fund?->name ?? 'Dana' }}
@@ -141,31 +142,46 @@
                         Rp {{ number_format($fundTotal->digital_amount, 0, ',', '.') }}
                     </p>
                     <div class="tabular-nums mt-2 flex items-center justify-between border-t border-[#EFE8D8] pt-2 text-xs text-[#4E565E]">
-                        <span id="sekretaris-setoran-show-fund-physical-{{ $fundTotal->fund_id }}" data-fund-card-physical="{{ $fundTotal->fund_id }}">Fisik: Rp {{ number_format($fundTotal->physical_amount, 0, ',', '.') }}</span>
+                        <span>Catatan Digital</span>
                         @if ($submission->status === 'verified' && $fundTotal->verified_amount !== null)
                             <span id="sekretaris-setoran-show-fund-verified-{{ $fundTotal->fund_id }}" class="font-bold text-[#4E6330]">Sah: Rp {{ number_format($fundTotal->verified_amount, 0, ',', '.') }}</span>
                         @else
-                            <span
-                                id="sekretaris-setoran-show-fund-discrepancy-{{ $fundTotal->fund_id }}"
-                                data-fund-card-discrepancy="{{ $fundTotal->fund_id }}"
-                                class="font-bold {{ $discrepancy === 0 ? 'text-[#4E6330]' : 'text-[#A84628]' }}"
-                            >
-                                Selisih: {{ $discrepancy > 0 ? '+' : ($discrepancy < 0 ? '-' : '') }}Rp {{ number_format(abs($discrepancy), 0, ',', '.') }}
-                            </span>
+                            <span class="font-semibold text-[#7C7A72]">Per Dana</span>
                         @endif
                     </div>
                 </div>
             @endforeach
-        </section>
 
-        {{-- Toolbar & Panel Quick Fill / Bulk Fill (US-06, hanya tampil saat draft) --}}
-        @if ($isEditable)
-            @include('sekretaris.setoran.partials.quick-bulk-panel', [
-                'submission' => $submission,
-                'displayFundTotals' => $displayFundTotals,
-                'students' => $students,
-            ])
-        @endif
+            {{-- Kartu Ke-3: Total Setoran Rombel (Digital vs Fisik & Selisih) --}}
+            <div
+                id="sekretaris-setoran-show-total-card"
+                class="pb-notebook-card p-5"
+                data-total-summary-card
+                data-digital-amount="{{ $grandDigitalSummary }}"
+                data-physical-amount="{{ $physicalTotalSummary }}"
+            >
+                <p id="sekretaris-setoran-show-total-name" class="text-[11px] font-bold uppercase tracking-wider text-[#E87B5A]">
+                    Total Setoran Rombel
+                </p>
+                <p
+                    id="sekretaris-setoran-show-total-digital"
+                    data-total-card-digital
+                    class="tabular-nums mt-1.5 text-2xl font-extrabold text-[#1E252B]"
+                >
+                    Rp {{ number_format($grandDigitalSummary, 0, ',', '.') }}
+                </p>
+                <div class="tabular-nums mt-2 flex items-center justify-between border-t border-[#EFE8D8] pt-2 text-xs text-[#4E565E]">
+                    <span id="sekretaris-setoran-show-total-physical" data-total-card-physical>Fisik: Rp {{ number_format($physicalTotalSummary, 0, ',', '.') }}</span>
+                    <span
+                        id="sekretaris-setoran-show-total-discrepancy"
+                        data-total-card-discrepancy
+                        class="font-bold {{ $discrepancySummary === 0 ? 'text-[#4E6330]' : 'text-[#A84628]' }}"
+                    >
+                        Selisih: {{ $discrepancySummary > 0 ? '+' : ($discrepancySummary < 0 ? '-' : '') }}Rp {{ number_format(abs($discrepancySummary), 0, ',', '.') }}
+                    </span>
+                </div>
+            </div>
+        </section>
 
         {{-- Tabel Matriks Input Nominal per Siswa (US-05) --}}
         @include('sekretaris.setoran.partials.contribution-table', [

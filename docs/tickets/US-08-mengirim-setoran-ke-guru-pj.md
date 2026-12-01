@@ -38,7 +38,7 @@ Membangun fitur **Pengiriman Setoran Kelas ke Guru PJ** beserta pencatatan **Ser
 - [x] Saat pengiriman berhasil dalam `DB::transaction` (`lockForUpdate()`):
   - `status` berubah dari `'draft'` menjadi `'submitted'`, `submitted_at = now()`, dan `physical_form_handed_over` tersimpan sesuai pilihan.
   - Satu entri kronologis ditambahkan ke kolom JSON `status_history` (`status: 'submitted'`, `actor_id`, `actor_name`, `at`, `physical_form_handed_over`).
-  - Seluruh input infak (`US-05`/`US-06`) dan Smart Cash Counter (`US-07`) langsung terkunci (*read-only*).
+  - Seluruh input infak (`US-05`) dan Smart Cash Counter (`US-07`) langsung terkunci (*read-only*).
 - [x] Sistem mengirim notifikasi `SubmissionSubmittedNotification` (`event_key: submission.submitted:{id}:{submitted_at_ts}`, `target_url: /guru-pj/verifikasi/{submission}`) ke seluruh akun `guru_pj` aktif via `NotificationDispatcherService::dispatchUnique()`.
 - [x] Setoran yang sudah berstatus `'submitted'` atau `'verified'` menolak pengiriman ulang (`422`).
 - [x] Seluruh tampilan mematuhi `docs/design.md` (kartu ringkasan pra-kirim *Tactile Notebook* border `#2C343C`, indikator kecocokan Soft Sage `#EDF3E4` / Soft Coral `#FCEAE3`, tombol pill Terracotta `#E87B5A`, angka `tabular-nums`, tanpa jQuery).
@@ -99,7 +99,7 @@ Di dalam grup `Route::prefix('sekretaris')->name('sekretaris.')->middleware(['is
 
 ```mermaid
 flowchart TD
-    A["Sekretaris selesai input (US-05/06) & Smart Cash Counter (US-07)"] --> B["Periksa Panel Pra-Kirim di /sekretaris/setoran/{submission}"]
+    A["Sekretaris selesai input (US-05) & Smart Cash Counter (US-07)"] --> B["Periksa Panel Pra-Kirim di /sekretaris/setoran/{submission}"]
     B --> C{"Total digital > 0 dan semua dana physical_amount == digital_amount?"}
     C -- "Tidak" --> BLK["Blokir tombol Kirim & tampilkan instruksi samakan hitungan"]
     C -- "Ya" --> D["Opsional centang Map fisik diserahkan -> klik Kirim Setoran"]
@@ -226,6 +226,9 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Sekretaris/Collec
 ---
 
 ## 11. Changelog & Catatan
+
+- **2026-12-01 — Penyesuaian Pra-Kirim untuk Smart Cash Counter Gabungan Rombel:**
+  - Memperbarui `submitToGuruPj()` dan `submit-panel.blade.php` agar validasi kecocokan kas membandingkan `collection_submissions.physical_amount` terhadap `SUM(digital_amount)` gabungan seluruh dana aktif (beserta kewajiban `collection_submissions.cash_breakdown` terisi), dengan baris footer **Total Setoran Rombel** (`Cocok`/`Selisih`). `CollectionSubmissionSubmitTest` lulus 100%.
 
 - **2026-11-29 — Implementasi & Verifikasi Selesai (`Done`):**
   - Membangun fondasi notifikasi database bersama: `App\Notifications\BaseAppNotification`, `App\Notifications\SubmissionSubmittedNotification`, dan `App\Services\Notifications\NotificationDispatcherService` (`dispatchUnique()` dengan `Cache::lock` dan pengecekan `event_key`).

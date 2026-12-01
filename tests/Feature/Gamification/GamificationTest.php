@@ -22,7 +22,6 @@ class GamificationTest extends TestCase
             'code' => 'INF',
             'name' => 'Infak Masjid',
             'type' => 'masjid',
-            'slug' => 'infak-masjid',
             'status' => 'active',
         ]);
 
@@ -30,7 +29,6 @@ class GamificationTest extends TestCase
             'code' => 'PGB',
             'name' => 'Dana Pagi Berbagi',
             'type' => 'pagi_berbagi',
-            'slug' => 'dana-pagi-berbagi',
             'status' => 'active',
         ]);
 
@@ -226,7 +224,7 @@ class GamificationTest extends TestCase
 
         app(GamificationService::class)->invalidateCache();
 
-        // Tab Siswa tidak ada di papan peringkat, nama siswa lain & nominal tidak tampil, kartu pribadi tetap ada
+        // Tab Siswa dan kolom Kartu Cap Jumat tidak ada di halaman /gamifikasi; nama siswa lain & nominal tidak tampil
         $this->actingAs($siswaKonsisten)
             ->get(route('gamifikasi.index'))
             ->assertOk()
@@ -234,9 +232,10 @@ class GamificationTest extends TestCase
             ->assertSee('data-folder-tab="rayon"', false)
             ->assertDontSee('data-folder-tab="siswa"', false)
             ->assertDontSee('data-folder-panel="siswa"', false)
+            ->assertDontSee('kartu-cap-jumat-section', false)
             ->assertDontSee('Siswa Nominal Besar')
             ->assertDontSee('50.000')
             ->assertDontSee('1.000')
-            ->assertSee('45 Poin Partisipasi');
+            ->assertSee('XI RPL 1');
     }
 }

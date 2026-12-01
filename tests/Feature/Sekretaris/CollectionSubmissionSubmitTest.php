@@ -48,7 +48,6 @@ class CollectionSubmissionSubmitTest extends TestCase
                 'submission_id' => $submission->id,
                 'fund_id' => $fund->id,
                 'digital_amount' => 0,
-                'physical_amount' => 0,
             ]);
         }
 
@@ -78,9 +77,7 @@ class CollectionSubmissionSubmitTest extends TestCase
             ->assertStatus(422);
 
         // 3. Manipulasi DB: physical_amount = 50000 tetapi cash_breakdown kosong -> ditolak 422
-        SubmissionFundTotal::where('submission_id', $ctx['submission']->id)
-            ->where('fund_id', $ctx['masjid']->id)
-            ->update(['physical_amount' => 50000, 'cash_breakdown' => null]);
+        $ctx['submission']->update(['physical_amount' => 50000, 'cash_breakdown' => null]);
 
         $this->actingAs($ctx['sekretaris'])
             ->postJson(route('sekretaris.setoran.submit', $ctx['submission']), [])
@@ -96,14 +93,14 @@ class CollectionSubmissionSubmitTest extends TestCase
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.contributions.upsert', $ctx['submission']), [
                 'items' => [
-                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['masjid']->id, 'amount' => 50000],
+                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['masjid']->id, 'amount' => 25000],
+                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['pagiBerbagi']->id, 'amount' => 25000],
                 ],
             ])
             ->assertOk();
 
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => ['50000' => 1],
             ])
             ->assertOk();
@@ -135,7 +132,6 @@ class CollectionSubmissionSubmitTest extends TestCase
 
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => ['10000' => 1],
             ])
             ->assertStatus(422);
@@ -164,7 +160,6 @@ class CollectionSubmissionSubmitTest extends TestCase
 
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => ['20000' => 1],
             ]);
 

@@ -73,7 +73,7 @@ class PublicTransparencyService
     public function getSelectableFunds(): EloquentCollection
     {
         return Fund::query()
-            ->whereIn('status', ['active', 'completed'])
+            ->where('status', 'active')
             ->orderBy('id')
             ->get();
     }

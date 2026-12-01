@@ -33,7 +33,6 @@ class ExpenseManagementTest extends TestCase
             'code' => $code,
             'name' => $name,
             'type' => $type,
-            'slug' => Str::slug($name),
             'status' => 'active',
         ]);
 
@@ -60,7 +59,6 @@ class ExpenseManagementTest extends TestCase
                 'submission_id' => $submission->id,
                 'fund_id' => $fund->id,
                 'digital_amount' => 0,
-                'physical_amount' => $balance,
                 'verified_amount' => $balance,
             ]);
         }

@@ -29,30 +29,29 @@ Projek ini menjadi solusi dengan menawarkan beberapa fitur:
 
 - Login untuk empat peran: siswa, sekretaris, guru PJ, kepala sekolah.
 - Manajemen akun oleh guru PJ: membuat akun siswa (satu per satu atau impor Excel), menunjuk sekretaris, reset kata sandi, dan menonaktifkan akun. Tidak ada pendaftaran mandiri.
-- Dashboard sekretaris: input nominal per siswa, quick fill dan bulk fill, smart cash counter.
+- Dashboard sekretaris: input nominal per siswa (autosave), smart cash counter.
 - Dashboard guru PJ: verifikasi setoran, laporan pengeluaran, nota PDF otomatis.
-- Dashboard kepala sekolah: persetujuan pengeluaran, pengajuan bantuan, dan campaign.
-- Notifikasi di dashboard guru PJ dan kepala sekolah untuk setiap data yang perlu diverifikasi atau disetujui.
+- Dashboard kepala sekolah: persetujuan pengeluaran dan pengajuan bantuan.
+- Notifikasi di dashboard guru PJ, kepala sekolah, dan sekretaris untuk setiap data yang perlu diverifikasi atau disetujui.
 - Ekspor data ke file Excel.
 - Halaman transparansi penggunaan dana untuk siswa dan pengunjung.
 - Profil siswa dengan rekap infak, dan gamifikasi untuk siswa, rombel, dan rayon.
 - Pengajuan penerimaan donasi oleh warga sekolah, warga sekitar, atau siswa, dengan persetujuan guru PJ lalu kepala sekolah.
-- Manajemen fundraising campaign; pembuatannya oleh guru PJ memerlukan persetujuan kepala sekolah.
 
 ### Peran pengguna
 
-- **Siswa (Siswa biasa (pengguna umum)):** Melihat profil dan rekap infak sendiri, poin dan peringkat, halaman transparansi dan campaign; mengajukan bantuan.
-- **Sekretaris (Siswa yang ditunjuk untuk satu rombel):** Membuka setoran Jumat, menginput infak per siswa (quick fill, bulk fill), menghitung uang fisik, mengirim setoran, menangani revisi.
-- **Guru PJ (Guru penanggung jawab kegiatan):** Memverifikasi setoran, memeriksa pengajuan bantuan, membuat laporan pengeluaran dan nota PDF, membuat campaign, mengekspor Excel, membuat dan mengelola akun siswa dan sekretaris, serta mengelola data master.
-- **Kepala sekolah (Pimpinan sekolah):** Menyetujui pengeluaran, pengajuan bantuan, dan campaign; memantau saldo dan rekap.
-- **Pengunjung (Warga sekolah atau warga sekitar tanpa akun):** Melihat halaman transparansi dan campaign; mengajukan bantuan lewat formulir dan memantau dengan kode tiket.
+- **Siswa (Siswa biasa (pengguna umum)):** Melihat profil dan rekap infak sendiri, poin dan peringkat, serta halaman transparansi; mengajukan bantuan.
+- **Sekretaris (Siswa yang ditunjuk untuk satu rombel):** Membuka setoran Jumat, menginput infak per siswa secara langsung pada tabel matriks, menghitung uang fisik, mengirim setoran, menangani revisi.
+- **Guru PJ (Guru penanggung jawab kegiatan):** Memverifikasi setoran, memeriksa pengajuan bantuan, membuat laporan pengeluaran dan nota PDF, mengekspor Excel, membuat dan mengelola akun siswa dan sekretaris, serta mengelola data master.
+- **Kepala sekolah (Pimpinan sekolah):** Menyetujui pengeluaran dan pengajuan bantuan; memantau saldo dan rekap.
+- **Pengunjung (Warga sekolah atau warga sekitar tanpa akun):** Melihat halaman transparansi; mengajukan bantuan lewat formulir dan memantau dengan kode tiket.
 
 ## C. Objective
 
-- Mempercepat input infak oleh sekretaris dengan quick fill dan bulk fill.
+- Mempercepat input infak oleh sekretaris melalui tabel matriks per siswa dengan autosave.
 - Memastikan uang fisik cocok dengan catatan digital sebelum diserahkan, lewat smart cash counter.
 - Memberi guru PJ jalur verifikasi setoran dan pembuatan laporan pengeluaran, lengkap dengan nota PDF otomatis.
-- Memastikan setiap pengeluaran, pengajuan bantuan, dan campaign disetujui kepala sekolah dan terdokumentasi.
+- Memastikan setiap pengeluaran dan pengajuan bantuan disetujui kepala sekolah dan terdokumentasi.
 - Membuka transparansi: siswa dan warga sekolah dapat melihat dana masuk dan penggunaannya.
 - Mendorong partisipasi siswa lewat profil rekap infak dan gamifikasi untuk siswa, rombel, dan rayon.
 
@@ -87,7 +86,7 @@ Projek ini menjadi solusi dengan menawarkan beberapa fitur:
 flowchart TD
     A(["Jumat pagi: mulai"]) --> B["Terima infak dari siswa"]
     B --> C["Catat di map fisik"]
-    C --> D["Input nominal di sistem<br/>(quick fill / bulk fill)"]
+    C --> D["Input nominal di sistem<br/>(tabel matriks per siswa)"]
     D --> E["Hitung uang fisik<br/>(smart cash counter)"]
     E --> F{"Total digital<br/>= total fisik?"}
     F -- Tidak --> G["Cek ulang input<br/>dan hitungan uang"]
@@ -137,22 +136,7 @@ flowchart TD
     H --> J(["Tampil di halaman<br/>transparansi bila publik"])
 ```
 
-#### 3. Fundraising campaign
-
-```mermaid
-flowchart TD
-    A(["Guru PJ mulai"]) --> B["Buat campaign:<br/>judul, target, periode"]
-    B --> C["Ajukan ke<br/>kepala sekolah"]
-    C --> D{"Kepala sekolah<br/>setujui?"}
-    D -- Tidak --> E["Ditolak disertai alasan"]
-    E --> B
-    D -- Ya --> F["Dana campaign aktif,<br/>muncul sebagai pilihan infak"]
-    F --> G["Siswa berinfak ke campaign<br/>lewat setoran kelas Jumat"]
-    G --> H["Progres terkumpul vs target<br/>tampil di halaman publik"]
-    H --> I(["Guru PJ menutup campaign<br/>saat target atau periode selesai"])
-```
-
-#### 4. Pengelolaan akun siswa dan sekretaris oleh guru PJ
+#### 3. Pengelolaan akun siswa dan sekretaris oleh guru PJ
 
 ```mermaid
 flowchart TD
@@ -169,15 +153,15 @@ flowchart TD
     H -- Tidak --> K["Kelola akun: ubah data,<br/>reset kata sandi, nonaktifkan"]
 ```
 
-#### 5. Siswa dan pengunjung
+#### 4. Siswa dan pengunjung
 
 ```mermaid
 flowchart LR
     A(["Siswa login<br/>dengan NIS"]) --> B["Dashboard siswa"]
     B --> C["Profil saya:<br/>rekap infak per Jumat"]
-    B --> D["Gamifikasi: poin, lencana,<br/>peringkat siswa/rombel/rayon"]
+    B --> D["Gamifikasi: poin, lencana,<br/>peringkat rombel/rayon"]
     B --> E["Transparansi dana:<br/>saldo dan pengeluaran disetujui"]
-    B --> F["Ajukan bantuan<br/>atau lihat campaign"]
+    B --> F["Ajukan bantuan<br/>& lacak tiket"]
     G(["Pengunjung tanpa akun"]) --> E
     G --> F
     E --> H["Detail pengeluaran:<br/>untuk apa, kapan, berapa, no. nota"]
@@ -254,23 +238,23 @@ flowchart LR
 | 1 | Sekretaris | Sistem | Nominal infak per siswa, hitungan uang fisik per pecahan, pengiriman setoran |
 | 2 | Sistem | Sekretaris | Rekap setoran kelas, selisih uang, permintaan revisi, status verifikasi |
 | 3 | Siswa | Sistem | Login, penggantian kata sandi awal, dan pengajuan bantuan |
-| 4 | Sistem | Siswa | Rekap infak pribadi, poin dan peringkat, halaman transparansi, progres campaign |
+| 4 | Sistem | Siswa | Rekap infak pribadi, poin dan peringkat, halaman transparansi |
 | 5 | Warga dan pengaju | Sistem | Formulir pengajuan bantuan beserta dokumen pendukung |
 | 6 | Sistem | Warga dan pengaju | Kode tiket dan status pengajuan |
-| 7 | Guru PJ | Sistem | Hasil verifikasi setoran, pemeriksaan pengajuan, laporan pengeluaran, campaign, akun siswa dan sekretaris, data master |
+| 7 | Guru PJ | Sistem | Hasil verifikasi setoran, pemeriksaan pengajuan, laporan pengeluaran, akun siswa dan sekretaris, data master |
 | 8 | Sistem | Guru PJ | Notifikasi setoran dan pengajuan, kata sandi awal akun baru, nota PDF, ekspor Excel, rekap dan saldo dana |
-| 9 | Kepala sekolah | Sistem | Keputusan setuju atau tolak untuk pengajuan, pengeluaran, dan campaign |
+| 9 | Kepala sekolah | Sistem | Keputusan setuju atau tolak untuk pengajuan dan pengeluaran |
 | 10 | Sistem | Kepala sekolah | Notifikasi dan detail yang perlu disetujui, rekap saldo |
 
 #### Uang masuk:
 
 | No | Dari | Ke | Data yang mengalir |
 | --- | --- | --- | --- |
-| 1 | Sekretaris | P1 Catat infak | Nominal infak tiap siswa per dana (lewat input, quick fill, atau bulk fill) |
+| 1 | Sekretaris | P1 Catat infak | Nominal infak tiap siswa per dana (lewat input tabel matriks per siswa) |
 | 2 | P1 Catat infak | D1 `contributions` | Satu baris per siswa, per dana, per setoran |
 | 3 | D1 `contributions` | P2 Cocokkan uang | Total digital per dana |
 | 4 | Sekretaris | P2 Cocokkan uang | Jumlah lembar per pecahan hasil menghitung uang fisik |
-| 5 | P2 Cocokkan uang | D3 `submission_fund_totals` | `digital_amount`, `physical_amount`, `cash_breakdown` |
+| 5 | P2 Cocokkan uang | D3 `collection_submissions` & `submission_fund_totals` | `digital_amount` per dana (`submission_fund_totals`), serta `physical_amount` & `cash_breakdown` gabungan rombel (`collection_submissions`) |
 | 6 | P2 Cocokkan uang | D2 `collection_submissions` | Setoran berstatus `submitted`, waktu kirim, penanda map fisik diserahkan |
 | 7 | P2 Cocokkan uang | D4 `notifications` | Notifikasi setoran baru untuk guru PJ |
 | 8 | D4 `notifications` | Guru PJ | Notifikasi yang belum dibaca |
@@ -299,7 +283,7 @@ flowchart LR
 | 13 | P3 Persetujuan | Guru PJ | Nota PDF dan pemberitahuan hasil |
 | 14 | D2 `expenses` | P4 Transparansi | Pengeluaran `approved` yang ditandai `is_public` |
 | 15 | D3 `expense_items` | P4 Transparansi | Rincian barang pengeluaran |
-| 16 | D4 `funds` | P4 Transparansi | Nama dana, target dan periode campaign |
+| 16 | D4 `funds` | P4 Transparansi | Nama dan jenis dana utama (`Infak Masjid`, `Pagi Berbagi`) |
 | 17 | P4 Transparansi | Siswa dan publik | Halaman transparansi |
 
 ### Status data dan perpindahannya:
@@ -310,14 +294,12 @@ flowchart LR
 | Setoran (`collection_submissions.status`) | `draft` -> `submitted` -> `verified`; `submitted` -> `revision_requested` -> `draft` | Sekretaris mengirim (`submitted`). Guru PJ memverifikasi (`verified`) atau meminta revisi (`revision_requested`). Saat sekretaris mulai memperbaiki, status kembali ke `draft`. |
 | Pengajuan bantuan (`donation_requests.status`) | `pending_guru` -> `pending_kepsek` -> `approved` -> `disbursed`; Semua tahap awal -> `rejected`; sebelum diputuskan -> `cancelled` | Guru PJ meneruskan atau menolak. Kepala sekolah menyetujui atau menolak. `disbursed` terisi saat pengeluaran terkait disetujui. |
 | Pengeluaran (`expenses.status`) | `draft` -> `pending_approval` -> `approved`; `pending_approval` -> `rejected` -> `draft`; `cancelled` | Guru PJ mengajukan. Kepala sekolah menyetujui (nomor nota terbit, saldo berkurang) atau menolak. Laporan yang ditolak dapat direvisi dan diajukan lagi. |
-| Campaign (`funds.status` (tipe campaign)) | `draft` -> `pending_approval` -> `active` -> `completed`; `pending_approval` -> `rejected`; `cancelled` | Guru PJ mengajukan dan menutup. Kepala sekolah menyetujui (dana campaign mulai menerima infak). Dana tetap (`masjid`, `Pagi Berbagi`) selalu `active`. |
 
 ### Aturan perhitungan dan integritas data:
 
 - Saldo dana = jumlah `verified_amount` setoran berstatus `verified` untuk dana itu, dikurangi jumlah `total_amount` pengeluaran berstatus `approved` dari dana itu.
-- Selisih kas = `physical_amount` dikurangi `digital_amount`. Nol berarti cocok.
+- Selisih kas = `collection_submissions.physical_amount` dikurangi jumlah `submission_fund_totals.digital_amount` seluruh dana aktif. Nol berarti cocok.
 - Total pengeluaran = jumlah subtotal semua rincian barang; subtotal = `quantity` x `unit_price`.
-- Progres campaign = saldo masuk dana campaign (setoran terverifikasi) dibagi `target_amount`.
 - Keunikan data: satu setoran per rombel per tanggal; satu baris infak per setoran, siswa, dan dana; satu ringkasan per dana dalam satu setoran.
 - Tampil di transparansi: hanya pengeluaran `approved` dengan `is_public` aktif, dan angka masuk hanya dari setoran `verified`.
 - Pengeluaran melebihi saldo dana ditolak sistem saat diajukan (usulan).
@@ -403,7 +385,7 @@ Sebagai sekretaris, Saya ingin mengisi nominal infak tiap siswa untuk setiap dan
 
 **Detail Flow:**
 1. Buka lembar setoran berstatus `draft`.
-2. Tabel menampilkan siswa dalam baris dan dana dalam kolom: Infak Masjid, Pagi Berbagi, dan campaign yang aktif.
+2. Tabel menampilkan siswa dalam baris dan dana utama dalam kolom: Infak Masjid dan Pagi Berbagi.
 3. Ketik nominal tiap siswa; total per kolom dan total kelas ikut berubah.
 4. Perubahan tersimpan otomatis sebagai draft.
 
@@ -413,53 +395,39 @@ Sebagai sekretaris, Saya ingin mengisi nominal infak tiap siswa untuk setiap dan
 - Hanya satu baris per setoran, siswa, dan dana.
 - Data tetap ada bila halaman ditutup sebelum dikirim.
 
-##### c. US-06 Quick fill dan bulk fill (Must)
+##### c. US-06 Quick fill dan bulk fill ~~(Must)~~ *(Dihapus / Tidak Digunakan)*
 
-Sebagai sekretaris, Saya ingin mengisi banyak siswa sekaligus. Jadi, input satu kelas selesai dalam hitungan menit.
-
-**Detail Flow:**
-1. Pilih Isi cepat pada lembar setoran.
-2. Quick fill: isi satu nominal standar (misalnya Rp 2.000) untuk semua siswa pada satu dana.
-3. Centang siswa yang tidak berinfak agar dikosongkan.
-4. Bulk fill: pilih beberapa siswa lalu terapkan satu nominal, atau tempel kolom nominal dari spreadsheet.
-5. Lihat pratinjau perubahan, terapkan, lalu ubah manual untuk pengecualian.
-
-**Kriteria Penerimaan:**
-- Pratinjau menampilkan jumlah siswa terdampak dan total baru sebelum diterapkan.
-- Tersedia undo untuk langkah terakhir.
-- Hasil tempelan dengan NIS atau nama tidak dikenal ditolak dan ditampilkan.
-- Siswa yang sudah terisi tidak berubah kecuali dipilih Timpa.
+> **Catatan Pembaruan (2026-12-01):** Fitur *Quick Fill*, *Bulk Fill (Pilih Siswa)*, dan panel *Alat Bantu Input Cepat / Tempel Spreadsheet* pada `US-06` telah **dihapus seluruhnya** sesuai permintaan user. Sekretaris melakukan pengisian nominal infak secara langsung pada tabel matriks per siswa (`US-05`).
 
 ##### d. US-07 Smart cash counter (Must)
 
-Sebagai sekretaris, Saya ingin menghitung uang fisik per pecahan dan melihat selisihnya dengan catatan digital. Jadi, saya tahu ada kesalahan sebelum uang diserahkan.
+Sebagai sekretaris, Saya ingin menghitung seluruh uang fisik rombel per pecahan dalam satu panel gabungan dan melihat selisihnya dengan total catatan digital gabungan (`Infak Masjid + Dana Pagi Berbagi`). Jadi, saya tahu ada kesalahan sebelum uang diserahkan meskipun satu lembar uang dipakai siswa untuk dua pos dana sekaligus.
 
 **Detail Flow:**
-1. Buka Hitung uang dan pilih dana.
+1. Buka panel Hitung Pecahan Uang Fisik Rombel (gabungan seluruh dana).
 2. Isi jumlah lembar atau keping tiap pecahan: 100.000, 50.000, 20.000, 10.000, 5.000, 2.000, 1.000, dan 500.
-3. Sistem menjumlahkan total fisik dan membandingkannya dengan total digital.
+3. Sistem menjumlahkan total fisik dan membandingkannya dengan total digital gabungan rombel.
 4. Hijau berarti cocok; merah menampilkan lebih atau kurang beserta nominalnya.
 5. Jika selisih, cek input atau hitung ulang, lalu simpan hasil hitung.
 
 **Kriteria Penerimaan:**
 - Total fisik dihitung otomatis dari pecahan x jumlah.
-- Rincian pecahan tersimpan di `cash_breakdown`.
-- Mengirim setoran dengan selisih memerlukan catatan alasan (usulan).
-- Perubahan input digital memperbarui selisih seketika.
+- Rincian pecahan tersimpan di `collection_submissions.cash_breakdown` dan total fisiknya di `collection_submissions.physical_amount`.
+- Perubahan input digital memperbarui selisih gabungan seketika.
 
 ##### e. US-08 Mengirim setoran ke guru PJ (Must)
 
 Sebagai sekretaris, Saya ingin mengirim setoran kelas ke guru PJ. Jadi, guru tahu data siap diperiksa saat saya menyerahkan uang dan map.
 
 **Detail Flow:**
-1. Pastikan total digital dan fisik sudah dibandingkan untuk setiap dana bernominal.
+1. Pastikan total digital gabungan dan total fisik gabungan rombel sudah cocok (selisih Rp 0).
 2. Centang Map fisik sudah diserahkan (atau centang saat mengantar).
 3. Tekan Kirim.
 4. Sistem mengubah status menjadi `submitted`, mengunci input, mencatat waktu, dan memberi notifikasi ke guru PJ.
 5. Sekretaris mengantar uang dan map fisik.
 
 **Kriteria Penerimaan:**
-- Pengiriman ditolak bila belum ada hitungan fisik untuk dana yang bernominal.
+- Pengiriman ditolak bila total digital Rp 0, masih ada selisih fisik vs digital gabungan, atau rincian pecahan belum terisi.
 - Setelah dikirim, data hanya dapat dibaca.
 - Notifikasi sampai ke guru PJ.
 - Waktu kirim tercatat.
@@ -504,7 +472,7 @@ Sebagai guru PJ, Saya ingin mencocokkan data setoran dengan uang dan map fisik, 
 **Detail Flow:**
 1. Buka detail: rincian per siswa, total digital, dan hitungan fisik dari sekretaris.
 2. Terima uang dan map; hitung uang.
-3. Isi jumlah diterima per dana (awalnya terisi sama dengan total fisik).
+3. Isi jumlah diterima per dana (awalnya terisi otomatis sama dengan total digital masing-masing dana, boleh disesuaikan dengan catatan wajib bila uang fisik berbeda).
 4. Pilih Verifikasi, atau Minta revisi disertai catatan.
 5. Pada verifikasi, status menjadi `verified`, `verified_amount` tersimpan, dan saldo dana bertambah.
 
@@ -627,51 +595,9 @@ Sebagai guru PJ, Saya ingin mengunduh nota PDF dari pengeluaran yang sudah diset
 - Isi nota sama persis dengan data laporan.
 - Nota dapat diunduh ulang kapan saja dengan isi yang sama.
 
-#### 6. Fundraising campaign
+#### 6. Fundraising campaign *(Dihapus / Tidak Digunakan)*
 
-##### a. US-19 Membuat campaign (Must)
-
-Sebagai guru PJ, Saya ingin membuat campaign untuk tujuan khusus, misalnya penggalangan dana korban bencana. Jadi, dana khusus itu terpisah dari dana rutin.
-
-**Detail Flow:**
-1. Isi judul, deskripsi, target nominal, tanggal mulai dan selesai, serta gambar sampul.
-2. Simpan sebagai draft, atau tekan Ajukan (status `pending_approval`).
-3. Kepala sekolah menerima notifikasi.
-
-**Kriteria Penerimaan:**
-- Judul dan periode wajib diisi; target lebih dari nol.
-- Slug halaman dibuat otomatis dan unik.
-- Campaign belum tampil di publik sebelum disetujui.
-
-##### b. US-20 Menyetujui campaign (Must)
-
-Sebagai kepala sekolah, Saya ingin menyetujui atau menolak campaign. Jadi, hanya campaign yang sah yang menerima dana.
-
-**Detail Flow:**
-1. Buka pengajuan campaign dan detailnya.
-2. Setujui: status `active`; sistem membuat dana campaign yang muncul sebagai kolom di lembar setoran dan di halaman publik.
-3. Atau Tolak dengan alasan; guru PJ dapat merevisi dan mengajukan ulang.
-4. Guru PJ menutup campaign (`completed`) saat target tercapai atau periode selesai.
-
-**Kriteria Penerimaan:**
-- Setelah aktif, target dan periode tidak berubah tanpa persetujuan ulang (usulan).
-- Saldo dana campaign yang tersisa disalurkan lewat pengeluaran biasa.
-- Campaign `completed` atau `cancelled` tidak muncul sebagai kolom input.
-
-##### c. US-21 Berinfak ke campaign dan memantau progres (Should)
-
-Sebagai siswa, Saya ingin berinfak ke campaign dan melihat progresnya. Jadi, saya tahu sumbangan kelas kami berdampak.
-
-**Detail Flow:**
-1. Siswa menyerahkan infak ke sekretaris dan menyebut campaign yang dituju.
-2. Sekretaris mengisi kolom campaign pada lembar setoran.
-3. Setelah guru PJ memverifikasi, progres di halaman campaign bertambah.
-4. Siswa melihat total terkumpul, persentase target, dan sisa waktu.
-
-**Kriteria Penerimaan:**
-- Progres hanya menghitung `verified_amount`.
-- Halaman campaign tidak menampilkan nominal per siswa.
-- Persentase dan total sama dengan rekap guru PJ.
+> **Catatan Pembaruan (2026-12-01):** Seluruh fitur Fundraising Campaign (`US-19`, `US-20`, `US-21`) telah **dihapus dari aplikasi** sesuai permintaan user agar platform berfokus penuh pada kegiatan rutin **Pagi Berbagi** dan **Infak Masjid**.
 
 #### 7. Transparansi, profil, dan gamifikasi
 
@@ -728,7 +654,7 @@ Sebagai siswa, Saya ingin mendapat poin, lencana, dan melihat peringkat. Jadi, s
 Sebagai guru PJ atau kepala sekolah, Saya ingin diberi tahu setiap ada yang perlu diverifikasi atau disetujui. Jadi, tidak ada yang tertunda tanpa saya sadari.
 
 **Detail Flow:**
-1. Kejadian terjadi: setoran dikirim, pengajuan masuk, pengeluaran diajukan, atau campaign diajukan.
+1. Kejadian terjadi: setoran dikirim, pengajuan masuk, atau pengeluaran diajukan.
 2. Sistem membuat notifikasi untuk penerima yang sesuai.
 3. Lonceng menampilkan jumlah belum dibaca.
 4. Klik notifikasi membuka halaman terkait dan menandainya dibaca.
@@ -751,7 +677,7 @@ Sebagai guru PJ atau kepala sekolah, Saya ingin diberi tahu setiap ada yang perl
 | 5 | Pengeluaran dari dana masjid | Memakai alur persetujuan kepala sekolah yang sama seperti dana Pagi Berbagi. | Kepala sekolah |
 | 6 | Aturan poin gamifikasi | 10 poin untuk tiap Jumat siswa berinfak (dana apa pun); bonus 5 poin untuk 4 Jumat berturut-turut. Lencana awal: Infak Pertama, Konsisten 4 Minggu, Satu Kelas Kompak (rombel), Rayon Teraktif (rayon). | Guru PJ |
 | 7 | Setoran dengan selisih uang | Boleh dikirim bila disertai catatan alasan; guru PJ memutuskan saat verifikasi. | Guru PJ |
-| 8 | Nominal infak standar | Tidak ditetapkan sistem; sekretaris menentukan nominal saat quick fill. | Guru PJ |
+| 8 | Nominal infak standar | Tidak ditetapkan sistem; sekretaris mengisi nominal infak tiap siswa langsung pada lembar setoran. | Guru PJ |
 | 9 | Privasi penerima bantuan di halaman publik | Nama dapat disamarkan menjadi inisial, dan pengeluaran dapat ditandai tidak publik. | Kepala sekolah |
 | 10 | Batas pengeluaran | Pengeluaran tidak boleh melebihi saldo dana sumber. | Kepala sekolah |
 | 11 | Pergantian tahun ajaran | Rombel dibuat baru tiap tahun ajaran dan siswa dipindahkan; riwayat setoran lama tetap menunjuk ke rombel lama. | Guru PJ |

@@ -18,7 +18,7 @@ Membangun halaman **Profil & Rekap Infak Pribadi** (`/siswa/profil`, menggantika
 **Cakupan Utama:**
 - Menggantikan placeholder `/siswa/profil` dengan halaman profil lengkap untuk peran **`siswa` dan `sekretaris`** (`role:siswa,sekretaris`).
 - Memastikan isolasi data mutlak: siswa/sekretaris **hanya melihat data infak milik dirinya sendiri** (`auth()->id()`).
-- Menampilkan ringkasan metrik pribadi: **Total Infak Terverifikasi per Dana** (`Infak Masjid`, `Dana Pagi Berbagi`, `Campaign`), **Jumlah Jumat Berpartisipasi (`verified`)**, dan **Rentetan Jumat Berturut-turut** (*current streak* & *best streak* terhadap jadwal setoran `verified` rombel).
+- Menampilkan ringkasan metrik pribadi: **Total Infak Terverifikasi per Dana** (`Infak Masjid` dan `Dana Pagi Berbagi`), **Jumlah Jumat Berpartisipasi (`verified`)**, dan **Rentetan Jumat Berturut-turut** (*current streak* & *best streak* terhadap jadwal setoran `verified` rombel).
 - Menampilkan daftar riwayat infak per Jumat (filter per **Dana** dan **Bulan**, plus pagination standar Laravel) dengan status jelas: **Terverifikasi** (`verified`) vs **Menunggu Verifikasi** (`draft`, `submitted`, `revision_requested`).
 - Menyediakan fitur unggah/ganti & hapus foto profil siswa (`users.avatar_path`, JPG/PNG/WEBP maks. 2 MB) serta tautan menuju halaman ganti kata sandi (`/ganti-kata-sandi`).
 
@@ -176,7 +176,7 @@ public function getMetricsForStudent(User $student): array
 | Skenario Edge Case | Perilaku Sistem yang Diharapkan |
 | :--- | :--- |
 | Siswa sudah berinfak pada setoran Jumat ini, namun sekretaris masih berstatus `draft` atau `submitted` (belum diverifikasi Guru PJ) | Baris muncul di tabel riwayat dengan badge **Menunggu Verifikasi**, sedangkan Total Infak Terverifikasi dan Jumlah Jumat belum bertambah sampai Guru PJ mengesahkan (`verified`). |
-| Siswa berinfak ke 2 dana sekaligus (mis. Infak Masjid & Campaign) pada hari Jumat yang sama | Di tabel riwayat tampil jelas per dana, total per dana akurat masing-masing, namun **Jumlah Jumat Berpartisipasi** dan **Streak** tetap menghitung hari Jumat tersebut sebagai **1 Jumat**. |
+| Siswa berinfak ke 2 dana sekaligus (mis. Infak Masjid & Pagi Berbagi) pada hari Jumat yang sama | Di tabel riwayat tampil jelas per dana, total per dana akurat masing-masing, namun **Jumlah Jumat Berpartisipasi** dan **Streak** tetap menghitung hari Jumat tersebut sebagai **1 Jumat**. |
 | Siswa berpindah rombel di pertengahan semester (`US-02`) | Riwayat kontribusi lama pada rombel sebelumnya tetap tampil lengkap pada profil karena terikat ke `contributions.user_id`. |
 | Siswa mengunggah foto profil baru saat foto lama sudah ada | Foto lama di `storage/app/public/avatars/` langsung dihapus setelah foto baru berhasil tersimpan; avatar tidak menumpuk di storage. |
 | Guru PJ atau Kepala Sekolah mencoba mengakses `/siswa/profil` | Middleware `role:siswa,sekretaris` menolak dengan **HTTP 403**. |

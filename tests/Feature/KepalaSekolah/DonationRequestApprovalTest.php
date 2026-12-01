@@ -33,7 +33,6 @@ class DonationRequestApprovalTest extends TestCase
             'code' => $code,
             'name' => $name,
             'type' => $type,
-            'slug' => Str::slug($name),
             'status' => 'active',
         ]);
 
@@ -60,7 +59,6 @@ class DonationRequestApprovalTest extends TestCase
                 'submission_id' => $submission->id,
                 'fund_id' => $fund->id,
                 'digital_amount' => 0,
-                'physical_amount' => $balance,
                 'verified_amount' => $balance,
             ]);
         }
@@ -202,11 +200,10 @@ class DonationRequestApprovalTest extends TestCase
 
         $fund = $this->createVerifiedFundWithBalance('INF', 'Infak Masjid', 200000);
         $inactiveFund = Fund::create([
-            'code' => 'CMP-OLD',
-            'name' => 'Campaign Selesai',
-            'type' => 'campaign',
-            'slug' => 'campaign-selesai',
-            'status' => 'completed',
+            'code' => 'PGB-OLD',
+            'name' => 'Dana Nonaktif',
+            'type' => 'pagi_berbagi',
+            'status' => 'inactive',
         ]);
         $kepsek = User::factory()->kepalaSekolah()->create(['must_change_password' => false]);
 

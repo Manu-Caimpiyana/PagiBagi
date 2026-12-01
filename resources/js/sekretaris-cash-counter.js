@@ -25,15 +25,14 @@ function initSmartCashCounter() {
     const updateUrl = root.dataset.updateUrl;
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
-    const tabs = Array.from(root.querySelectorAll('[data-cash-tab]'));
-    const panels = Array.from(root.querySelectorAll('[data-cash-panel]'));
     const saveBadge = root.querySelector('[data-cash-save-badge]');
     const saveDot = root.querySelector('[data-cash-save-dot]');
     const saveText = root.querySelector('[data-cash-save-text]');
     const errorBox = root.querySelector('[data-cash-error]');
 
-    const timersByFund = new Map();
-    const inFlightByFund = new Set();
+    let saveTimer = null;
+    let isSaving = false;
+    let needsFollowUpSave = false;
 
     function setSaveStatus(state) {
         if (!saveBadge || !saveDot || !saveText) {
@@ -62,7 +61,7 @@ function initSmartCashCounter() {
             },
         };
         const chosen = styles[state] || styles.idle;
-        saveBadge.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${chosen.badge}`;
+        saveBadge.className = `inline-flex items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-bold transition sm:self-auto ${chosen.badge}`;
         saveDot.className = `h-1.5 w-1.5 rounded-full ${chosen.dot}`;
         saveText.textContent = chosen.text;
     }
@@ -79,31 +78,8 @@ function initSmartCashCounter() {
         errorBox.classList.add('hidden');
     }
 
-    function switchTab(targetFundId) {
-        tabs.forEach((tab) => {
-            const active = tab.dataset.cashTab === String(targetFundId);
-            tab.setAttribute('aria-selected', active ? 'true' : 'false');
-            tab.className = `inline-flex cursor-pointer items-center gap-2 rounded-t-xl border-x-[1.5px] border-t-[1.5px] px-4 py-2.5 text-xs font-extrabold transition ${
-                active
-                    ? 'relative z-10 -mb-[1.5px] border-[#2C343C] bg-white text-[#1E252B]'
-                    : 'border-[#CFC6B4] bg-[#EFE8D8] text-[#5C584F] hover:bg-[#FAF3E5]'
-            }`;
-        });
-
-        panels.forEach((panel) => {
-            panel.classList.toggle('hidden', panel.dataset.cashPanel !== String(targetFundId));
-        });
-    }
-
-    tabs.forEach((tab) => {
-        tab.addEventListener('click', () => switchTab(tab.dataset.cashTab));
-    });
-
-    function renderFundComparison(fundId) {
-        const panel = root.querySelector(`[data-cash-panel="${fundId}"]`);
-        if (!panel) return;
-
-        const inputs = Array.from(panel.querySelectorAll('[data-cash-input]'));
+    function renderComparison() {
+        const inputs = Array.from(root.querySelectorAll('[data-cash-input]'));
         let physicalAmount = 0;
 
         inputs.forEach((input) => {
@@ -113,22 +89,21 @@ function initSmartCashCounter() {
             const subtotal = denom * count;
             physicalAmount += subtotal;
 
-            const subEl = panel.querySelector(`[data-cash-subtotal="${fundId}-${denom}"]`);
+            const subEl = root.querySelector(`[data-cash-subtotal="${denom}"]`);
             if (subEl) {
                 subEl.textContent = formatRupiah(subtotal);
                 subEl.className = `tabular-nums text-xs font-extrabold ${subtotal > 0 ? 'text-[#1E252B]' : 'text-[#7C7A72]'}`;
             }
         });
 
-        panel.dataset.physicalAmount = String(physicalAmount);
-        const digitalAmount = Number.parseInt(panel.dataset.digitalAmount || '0', 10) || 0;
+        root.dataset.physicalAmount = String(physicalAmount);
+        const digitalAmount = Number.parseInt(root.dataset.digitalAmount || '0', 10) || 0;
         const discrepancy = physicalAmount - digitalAmount;
 
-        const digitalEl = panel.querySelector(`[data-cash-digital="${fundId}"]`);
-        const physicalEl = panel.querySelector(`[data-cash-physical="${fundId}"]`);
-        const discrepancyEl = panel.querySelector(`[data-cash-discrepancy="${fundId}"]`);
-        const bannerEl = panel.querySelector(`[data-cash-banner="${fundId}"]`);
-        const tabDotEl = root.querySelector(`[data-cash-tab-dot="${fundId}"]`);
+        const digitalEl = root.querySelector('[data-cash-digital]');
+        const physicalEl = root.querySelector('[data-cash-physical]');
+        const discrepancyEl = root.querySelector('[data-cash-discrepancy]');
+        const bannerEl = root.querySelector('[data-cash-banner]');
 
         if (digitalEl) digitalEl.textContent = formatRupiah(digitalAmount);
         if (physicalEl) physicalEl.textContent = formatRupiah(physicalAmount);
@@ -140,7 +115,7 @@ function initSmartCashCounter() {
         if (bannerEl) {
             if (discrepancy === 0) {
                 bannerEl.className = 'rounded-xl border border-[#C5D6B0] bg-[#EDF3E4] px-4 py-3 text-xs font-bold text-[#4E6330]';
-                bannerEl.textContent = 'Cocok — Total uang fisik sesuai catatan digital.';
+                bannerEl.textContent = 'Cocok — Total uang fisik sesuai catatan digital gabungan rombel.';
             } else if (discrepancy > 0) {
                 bannerEl.className = 'rounded-xl border border-[#F2C2B0] bg-[#FCEAE3] px-4 py-3 text-xs font-bold text-[#A84628]';
                 bannerEl.textContent = `Selisih Lebih +${formatRupiah(discrepancy)} — Uang fisik lebih besar dari catatan digital.`;
@@ -150,65 +125,55 @@ function initSmartCashCounter() {
             }
         }
 
-        if (tabDotEl) {
-            tabDotEl.className = `h-2 w-2 rounded-full ${discrepancy === 0 ? 'bg-[#8FA36B]' : 'bg-[#E87B5A]'}`;
+        // Sinkronkan kartu ke-3 (Total Setoran Rombel) di bagian atas halaman
+        const totalCard = document.querySelector('[data-total-summary-card]');
+        const totalCardDigital = document.querySelector('[data-total-card-digital]');
+        const totalCardPhysical = document.querySelector('[data-total-card-physical]');
+        const totalCardDiscrepancy = document.querySelector('[data-total-card-discrepancy]');
+
+        if (totalCard) {
+            totalCard.dataset.digitalAmount = String(digitalAmount);
+            totalCard.dataset.physicalAmount = String(physicalAmount);
+        }
+        if (totalCardDigital) {
+            totalCardDigital.textContent = formatRupiah(digitalAmount);
+        }
+        if (totalCardPhysical) {
+            totalCardPhysical.textContent = `Fisik: ${formatRupiah(physicalAmount)}`;
+        }
+        if (totalCardDiscrepancy) {
+            totalCardDiscrepancy.textContent = `Selisih: ${formatSignedRupiah(discrepancy)}`;
+            totalCardDiscrepancy.className = `font-bold ${discrepancy === 0 ? 'text-[#4E6330]' : 'text-[#A84628]'}`;
         }
 
-        // Sinkronkan juga ke kartu ringkasan atas di show.blade.php
-        const cardEl = document.querySelector(`[data-fund-card="${fundId}"]`);
-        const cardPhysicalEl = document.querySelector(`[data-fund-card-physical="${fundId}"]`);
-        const cardDiscrepancyEl = document.querySelector(`[data-fund-card-discrepancy="${fundId}"]`);
-        if (cardEl) {
-            cardEl.dataset.physicalAmount = String(physicalAmount);
-        }
-        if (cardPhysicalEl) {
-            cardPhysicalEl.textContent = `Fisik: ${formatRupiah(physicalAmount)}`;
-        }
-        if (cardDiscrepancyEl) {
-            cardDiscrepancyEl.textContent = `Selisih: ${formatSignedRupiah(discrepancy)}`;
-            cardDiscrepancyEl.className = `font-bold ${discrepancy === 0 ? 'text-[#4E6330]' : 'text-[#A84628]'}`;
-        }
-
-        syncSubmitPanelReadiness();
+        syncSubmitPanelReadiness(digitalAmount, physicalAmount);
     }
 
-    function syncSubmitPanelReadiness() {
+    function syncSubmitPanelReadiness(digitalAmount, physicalAmount) {
         const submitPanel = document.querySelector('[data-submit-panel]');
         if (!submitPanel) {
             return;
         }
 
-        let grandDigital = 0;
-        let allMatched = panels.length > 0;
+        const hasBreakdown = root.dataset.hasBreakdown === 'true' || physicalAmount > 0;
+        const matched = digitalAmount === physicalAmount && (digitalAmount === 0 || hasBreakdown);
 
-        panels.forEach((panel) => {
-            const fundId = panel.dataset.cashPanel;
-            const digital = Number.parseInt(panel.dataset.digitalAmount || '0', 10) || 0;
-            const physical = Number.parseInt(panel.dataset.physicalAmount || '0', 10) || 0;
-            const matched = digital === physical;
+        const totalDigitalCell = submitPanel.querySelector('[data-submit-total-digital]');
+        const totalPhysicalCell = submitPanel.querySelector('[data-submit-total-physical]');
+        const totalBadge = submitPanel.querySelector('[data-submit-total-badge]');
 
-            grandDigital += digital;
-            if (!matched) {
-                allMatched = false;
-            }
+        if (totalDigitalCell) totalDigitalCell.textContent = formatRupiah(digitalAmount);
+        if (totalPhysicalCell) totalPhysicalCell.textContent = formatRupiah(physicalAmount);
+        if (totalBadge) {
+            totalBadge.textContent = matched ? 'Cocok' : 'Selisih';
+            totalBadge.className = `inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                matched
+                    ? 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]'
+                    : 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]'
+            }`;
+        }
 
-            const digitalCell = submitPanel.querySelector(`[data-submit-fund-digital="${fundId}"]`);
-            const physicalCell = submitPanel.querySelector(`[data-submit-fund-physical="${fundId}"]`);
-            const badgeCell = submitPanel.querySelector(`[data-submit-fund-badge="${fundId}"]`);
-
-            if (digitalCell) digitalCell.textContent = formatRupiah(digital);
-            if (physicalCell) physicalCell.textContent = formatRupiah(physical);
-            if (badgeCell) {
-                badgeCell.textContent = matched ? 'Cocok' : 'Selisih';
-                badgeCell.className = `inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                    matched
-                        ? 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]'
-                        : 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]'
-                }`;
-            }
-        });
-
-        const canSubmit = grandDigital > 0 && allMatched;
+        const canSubmit = digitalAmount > 0 && matched;
         const submitBtn = submitPanel.querySelector('[data-submit-btn]');
         const submitWarning = submitPanel.querySelector('[data-submit-warning]');
 
@@ -223,32 +188,47 @@ function initSmartCashCounter() {
     // Dengarkan pembaruan digital_amount dari US-05 secara real-time
     window.addEventListener('pagibagi:digital-totals-updated', (event) => {
         const fundTotals = event.detail?.fund_totals || {};
+        const submitPanel = document.querySelector('[data-submit-panel]');
+        let computedGrandDigital = 0;
+
         Object.entries(fundTotals).forEach(([fundId, info]) => {
-            const panel = root.querySelector(`[data-cash-panel="${fundId}"]`);
-            if (panel && info.digital_amount !== undefined) {
-                panel.dataset.digitalAmount = String(info.digital_amount);
-                renderFundComparison(fundId);
+            const amount = Number(info.digital_amount || 0);
+            computedGrandDigital += amount;
+
+            const cashFundEl = root.querySelector(`[data-cash-fund-digital="${fundId}"]`);
+            if (cashFundEl) {
+                cashFundEl.textContent = formatRupiah(amount);
+            }
+
+            const submitFundEl = submitPanel?.querySelector(`[data-submit-fund-digital="${fundId}"]`);
+            if (submitFundEl) {
+                submitFundEl.textContent = formatRupiah(amount);
             }
         });
+
+        const grandDigital =
+            event.detail?.grand_digital_total !== undefined
+                ? Number(event.detail.grand_digital_total)
+                : computedGrandDigital;
+
+        root.dataset.digitalAmount = String(grandDigital);
+        renderComparison();
     });
 
     if (!isEditable || !updateUrl) {
         return;
     }
 
-    async function saveFundBreakdown(fundId) {
-        const panel = root.querySelector(`[data-cash-panel="${fundId}"]`);
-        if (!panel) return;
-
-        if (timersByFund.has(fundId)) {
-            clearTimeout(timersByFund.get(fundId));
-            timersByFund.delete(fundId);
+    async function saveBreakdown() {
+        if (saveTimer) {
+            clearTimeout(saveTimer);
+            saveTimer = null;
         }
 
         const breakdown = {};
         let hasInvalid = false;
 
-        panel.querySelectorAll('[data-cash-input]').forEach((input) => {
+        root.querySelectorAll('[data-cash-input]').forEach((input) => {
             const raw = String(input.value ?? '').trim();
             if (raw === '') {
                 breakdown[input.dataset.denomination] = 0;
@@ -268,11 +248,12 @@ function initSmartCashCounter() {
             return;
         }
 
-        if (inFlightByFund.has(fundId)) {
+        if (isSaving) {
+            needsFollowUpSave = true;
             return;
         }
 
-        inFlightByFund.add(fundId);
+        isSaving = true;
         hideError();
         setSaveStatus('saving');
 
@@ -285,10 +266,7 @@ function initSmartCashCounter() {
                     'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
                 },
-                body: JSON.stringify({
-                    fund_id: Number.parseInt(fundId, 10),
-                    breakdown,
-                }),
+                body: JSON.stringify({ breakdown }),
             });
 
             const data = await response.json().catch(() => ({}));
@@ -299,78 +277,77 @@ function initSmartCashCounter() {
             }
 
             if (data.digital_amount !== undefined) {
-                panel.dataset.digitalAmount = String(data.digital_amount);
+                root.dataset.digitalAmount = String(data.digital_amount);
             }
-            renderFundComparison(fundId);
+            root.dataset.hasBreakdown = 'true';
+            renderComparison();
             setSaveStatus('saved');
         } catch {
             setSaveStatus('error');
             showError('Koneksi terputus saat menyimpan hitungan uang fisik.');
         } finally {
-            inFlightByFund.delete(fundId);
+            isSaving = false;
+            if (needsFollowUpSave) {
+                needsFollowUpSave = false;
+                saveBreakdown();
+            }
         }
     }
 
-    function scheduleSave(fundId) {
-        if (timersByFund.has(fundId)) {
-            clearTimeout(timersByFund.get(fundId));
+    function scheduleSave() {
+        if (saveTimer) {
+            clearTimeout(saveTimer);
         }
         setSaveStatus('saving');
-        const timer = setTimeout(() => {
-            saveFundBreakdown(fundId);
+        saveTimer = setTimeout(() => {
+            saveBreakdown();
         }, DEBOUNCE_MS);
-        timersByFund.set(fundId, timer);
     }
 
     root.querySelectorAll('[data-cash-input]').forEach((input) => {
         input.addEventListener('input', () => {
-            const fundId = input.dataset.fundId;
-            renderFundComparison(fundId);
-            scheduleSave(fundId);
+            renderComparison();
+            scheduleSave();
         });
         input.addEventListener('blur', () => {
-            const fundId = input.dataset.fundId;
-            if (timersByFund.has(fundId)) {
-                saveFundBreakdown(fundId);
+            if (saveTimer) {
+                saveBreakdown();
             }
         });
     });
 
     root.querySelectorAll('[data-cash-step]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const fundId = btn.dataset.fundId;
             const denom = btn.dataset.denomination;
             const delta = Number.parseInt(btn.dataset.cashStep, 10);
-            const input = root.querySelector(`[data-cash-input][data-fund-id="${fundId}"][data-denomination="${denom}"]`);
+            const input = root.querySelector(`[data-cash-input][data-denomination="${denom}"]`);
             if (!input) return;
 
             const current = /^\d+$/.test(input.value.trim()) ? Number.parseInt(input.value.trim(), 10) : 0;
             const next = Math.min(MAX_COUNT, Math.max(0, current + delta));
             input.value = String(next);
-            renderFundComparison(fundId);
-            scheduleSave(fundId);
+            renderComparison();
+            scheduleSave();
         });
     });
 
-    root.querySelectorAll('[data-cash-reset]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const fundId = btn.dataset.cashReset;
-            const panel = root.querySelector(`[data-cash-panel="${fundId}"]`);
-            if (!panel) return;
-
-            panel.querySelectorAll('[data-cash-input]').forEach((input) => {
+    const resetBtn = root.querySelector('[data-cash-reset]');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            root.querySelectorAll('[data-cash-input]').forEach((input) => {
                 input.value = '0';
             });
-            renderFundComparison(fundId);
-            saveFundBreakdown(fundId);
+            renderComparison();
+            saveBreakdown();
         });
-    });
+    }
 
-    root.querySelectorAll('[data-cash-save-btn]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            saveFundBreakdown(btn.dataset.cashSaveBtn);
+    const saveBtn = root.querySelector('[data-cash-save-btn]');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+            saveBreakdown();
         });
-    });
+    }
 }
 
 if (document.readyState === 'loading') {

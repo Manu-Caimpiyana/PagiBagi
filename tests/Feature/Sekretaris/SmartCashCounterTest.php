@@ -38,6 +38,7 @@ class SmartCashCounterTest extends TestCase
             'submitted_by' => $sekretaris->id,
             'status' => 'draft',
             'physical_form_handed_over' => false,
+            'physical_amount' => 0,
         ]);
 
         foreach ([$masjid, $pagiBerbagi] as $fund) {
@@ -45,7 +46,6 @@ class SmartCashCounterTest extends TestCase
                 'submission_id' => $submission->id,
                 'fund_id' => $fund->id,
                 'digital_amount' => 0,
-                'physical_amount' => 0,
             ]);
         }
 
@@ -63,7 +63,6 @@ class SmartCashCounterTest extends TestCase
         $guruPj = User::factory()->guruPj()->create(['must_change_password' => false]);
 
         $payload = [
-            'fund_id' => $ctx['masjid']->id,
             'breakdown' => ['10000' => 1],
         ];
 
@@ -82,18 +81,21 @@ class SmartCashCounterTest extends TestCase
         }
     }
 
-    public function test_eight_denominations_calculation_json_storage_and_discrepancy(): void
+    public function test_unified_cash_counter_matches_split_funds_with_single_bill_and_calculates_discrepancy(): void
     {
         $ctx = $this->createDraftContext();
 
-        // Set digital_amount masjid = 262.000 lewat endpoint kontribusi US-05
+        // Kasus nyata: siswa bayar Rp 5.000 ke Masjid + Rp 5.000 ke Pagi Berbagi memakai 1 lembar Rp 10.000,
+        // ditambah kontribusi lain sehingga total gabungan = 262.000 (150k Masjid + 112k Pagi Berbagi).
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.contributions.upsert', $ctx['submission']), [
                 'items' => [
-                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['masjid']->id, 'amount' => 262000],
+                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['masjid']->id, 'amount' => 150000],
+                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['pagiBerbagi']->id, 'amount' => 112000],
                 ],
             ])
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonPath('grand_digital_total', 262000);
 
         // 1*100k + 2*50k + 0*20k + 3*10k + 4*5k + 5*2k + 2*1k + 0*500 = 262.000 (Cocok)
         $breakdown = [
@@ -109,31 +111,25 @@ class SmartCashCounterTest extends TestCase
 
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'physical_amount' => 99999999, // harus diabaikan server
                 'breakdown' => $breakdown,
             ])
             ->assertOk()
             ->assertJsonPath('status', 'saved')
-            ->assertJsonPath('fund_id', $ctx['masjid']->id)
             ->assertJsonPath('digital_amount', 262000)
             ->assertJsonPath('physical_amount', 262000)
             ->assertJsonPath('discrepancy', 0)
             ->assertJsonPath('cash_breakdown.100000', 1)
             ->assertJsonPath('cash_breakdown.1000', 2);
 
-        $fundTotal = SubmissionFundTotal::where('submission_id', $ctx['submission']->id)
-            ->where('fund_id', $ctx['masjid']->id)
-            ->firstOrFail();
-
-        $this->assertSame(262000, $fundTotal->physical_amount);
-        $this->assertSame($breakdown, $fundTotal->cash_breakdown);
+        $freshSubmission = $ctx['submission']->fresh();
+        $this->assertSame(262000, $freshSubmission->physical_amount);
+        $this->assertSame($breakdown, $freshSubmission->cash_breakdown);
 
         // Tambah 1 lembar 5.000 -> Selisih Lebih +5.000
         $breakdown['5000'] = 5;
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => $breakdown,
             ])
             ->assertOk()
@@ -143,7 +139,6 @@ class SmartCashCounterTest extends TestCase
         // Kurangi jadi hanya 250.000 -> Selisih Kurang -12.000
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => ['100000' => 2, '50000' => 1],
             ])
             ->assertOk()
@@ -151,23 +146,20 @@ class SmartCashCounterTest extends TestCase
             ->assertJsonPath('discrepancy', -12000);
     }
 
-    public function test_validation_rejects_negative_decimal_unknown_denomination_and_inactive_fund(): void
+    public function test_validation_rejects_negative_decimal_and_unknown_denominations(): void
     {
         $ctx = $this->createDraftContext();
-        $inactiveFund = Fund::factory()->create(['status' => 'completed']);
 
         $invalidPayloads = [
             // Negatif
-            ['fund_id' => $ctx['masjid']->id, 'breakdown' => ['10000' => -1]],
+            ['breakdown' => ['10000' => -1]],
             // Desimal
-            ['fund_id' => $ctx['masjid']->id, 'breakdown' => ['10000' => 1.5]],
+            ['breakdown' => ['10000' => 1.5]],
             // String non-angka
-            ['fund_id' => $ctx['masjid']->id, 'breakdown' => ['10000' => 'dua']],
+            ['breakdown' => ['10000' => 'dua']],
             // Pecahan di luar 8 pecahan resmi PRD
-            ['fund_id' => $ctx['masjid']->id, 'breakdown' => ['200' => 5]],
-            ['fund_id' => $ctx['masjid']->id, 'breakdown' => ['2500' => 1]],
-            // Dana non-active
-            ['fund_id' => $inactiveFund->id, 'breakdown' => ['10000' => 1]],
+            ['breakdown' => ['200' => 5]],
+            ['breakdown' => ['2500' => 1]],
         ];
 
         foreach ($invalidPayloads as $payload) {
@@ -181,32 +173,28 @@ class SmartCashCounterTest extends TestCase
     {
         $ctx = $this->createDraftContext();
 
-        // Simpan hitungan fisik 50.000
+        // Simpan hitungan fisik gabungan 10.000 (1 lembar Rp 10.000)
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['pagiBerbagi']->id,
-                'breakdown' => ['50000' => 1],
+                'breakdown' => ['10000' => 1],
             ])
             ->assertOk()
-            ->assertJsonPath('discrepancy', 50000);
+            ->assertJsonPath('discrepancy', 10000);
 
-        // Update kontribusi digital jadi 45.000 -> physical_amount tetap 50.000, discrepancy jadi +5.000
+        // Update kontribusi digital: 5.000 Masjid + 5.000 Pagi Berbagi = 10.000 -> selisih 0
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.contributions.upsert', $ctx['submission']), [
                 'items' => [
-                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['pagiBerbagi']->id, 'amount' => 45000],
+                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['masjid']->id, 'amount' => 5000],
+                    ['user_id' => $ctx['siswa']->id, 'fund_id' => $ctx['pagiBerbagi']->id, 'amount' => 5000],
                 ],
             ])
             ->assertOk()
-            ->assertJsonPath("fund_totals.{$ctx['pagiBerbagi']->id}.digital_amount", 45000)
-            ->assertJsonPath("fund_totals.{$ctx['pagiBerbagi']->id}.physical_amount", 50000)
-            ->assertJsonPath("fund_totals.{$ctx['pagiBerbagi']->id}.discrepancy", 5000);
+            ->assertJsonPath('grand_digital_total', 10000)
+            ->assertJsonPath('physical_amount', 10000)
+            ->assertJsonPath('discrepancy', 0);
 
-        $fundTotal = SubmissionFundTotal::where('submission_id', $ctx['submission']->id)
-            ->where('fund_id', $ctx['pagiBerbagi']->id)
-            ->firstOrFail();
-
-        $this->assertSame(1, $fundTotal->cash_breakdown['50000']);
+        $this->assertSame(1, $ctx['submission']->fresh()->cash_breakdown['10000']);
     }
 
     public function test_cash_counter_persists_on_reload_and_locks_when_read_only(): void
@@ -215,7 +203,6 @@ class SmartCashCounterTest extends TestCase
 
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => ['20000' => 3, '500' => 4],
             ])
             ->assertOk();
@@ -223,7 +210,8 @@ class SmartCashCounterTest extends TestCase
         $this->actingAs($ctx['sekretaris'])
             ->get(route('sekretaris.setoran.show', $ctx['submission']))
             ->assertOk()
-            ->assertSee('Smart Cash Counter')
+            ->assertSee('Hitung Pecahan Uang Fisik Rombel')
+            ->assertDontSee('role="tablist"', false)
             ->assertSee('Rp 62.000')
             ->assertSee('Selisih Lebih +Rp 62.000');
 

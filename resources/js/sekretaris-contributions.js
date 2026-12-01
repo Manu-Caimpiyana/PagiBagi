@@ -186,23 +186,6 @@ function initContributionMatrix() {
             if (digitalEl) {
                 digitalEl.textContent = formatRupiah(digitalAmount);
             }
-
-            const cardEl = document.querySelector(`[data-fund-card="${fundId}"]`);
-            const discrepancyEl = document.querySelector(`[data-fund-card-discrepancy="${fundId}"]`);
-            if (cardEl && discrepancyEl) {
-                const physicalAmount = Number(
-                    info.physical_amount !== undefined ? info.physical_amount : cardEl.dataset.physicalAmount || 0,
-                );
-                const discrepancy = physicalAmount - digitalAmount;
-                if (discrepancy === 0) {
-                    discrepancyEl.textContent = 'Selisih: Rp 0';
-                    discrepancyEl.className = 'font-bold text-[#4E6330]';
-                } else {
-                    const sign = discrepancy > 0 ? '+' : '-';
-                    discrepancyEl.textContent = `Selisih: ${sign}${formatRupiah(Math.abs(discrepancy))}`;
-                    discrepancyEl.className = 'font-bold text-[#A84628]';
-                }
-            }
         });
     }
 

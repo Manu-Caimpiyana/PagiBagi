@@ -78,7 +78,6 @@ class CollectionSubmissionRevisionTest extends TestCase
                 'submission_id' => $submission->id,
                 'fund_id' => $fund->id,
                 'digital_amount' => 0,
-                'physical_amount' => 0,
             ]);
         }
 
@@ -145,7 +144,6 @@ class CollectionSubmissionRevisionTest extends TestCase
 
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => ['10000' => 1],
             ])
             ->assertStatus(422);
@@ -221,7 +219,6 @@ class CollectionSubmissionRevisionTest extends TestCase
 
         $this->actingAs($ctx['sekretaris'])
             ->patchJson(route('sekretaris.setoran.cash-counter.update', $ctx['submission']), [
-                'fund_id' => $ctx['masjid']->id,
                 'breakdown' => ['20000' => 1],
             ])
             ->assertOk();

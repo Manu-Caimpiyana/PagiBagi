@@ -17,7 +17,6 @@ class FundSeeder extends Seeder
             [
                 'name' => 'Infak Masjid',
                 'type' => 'masjid',
-                'slug' => 'infak-masjid',
                 'description' => 'Dana rutin pembangunan dan kemakmuran masjid sekolah.',
                 'status' => 'active',
             ]
@@ -28,7 +27,6 @@ class FundSeeder extends Seeder
             [
                 'name' => 'Dana Pagi Berbagi',
                 'type' => 'pagi_berbagi',
-                'slug' => 'dana-pagi-berbagi',
                 'description' => 'Dana bantuan sosial untuk siswa dan warga sekitar sekolah.',
                 'status' => 'active',
             ]

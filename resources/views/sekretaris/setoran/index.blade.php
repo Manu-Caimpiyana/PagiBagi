@@ -21,12 +21,12 @@
 @endsection
 
 @section('hero_actions')
-    @if ($user->rombel_id && $isFriday)
+    @if ($user->rombel_id && $canOpenToday)
         @if (! $todaySubmission)
             <form id="sekretaris-setoran-hero-form-start" method="POST" action="{{ route('sekretaris.setoran.start') }}">
                 @csrf
                 <button id="sekretaris-setoran-hero-btn-start" type="submit" class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#E87B5A] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#D66A4A]">
-                    <span>+ Mulai Setoran Jumat Ini</span>
+                    <span>{{ $isTestingBypass ? '+ Mulai Setoran Hari Ini (Testing)' : '+ Mulai Setoran Jumat Ini' }}</span>
                     <span aria-hidden="true">&rarr;</span>
                 </button>
             </form>
@@ -69,24 +69,35 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] bg-[#FAF3E5] px-6 py-4">
                 <div>
                     <p id="sekretaris-setoran-schedule-label" class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#7C7A72]">
-                        {{ $isFriday ? 'JADWAL SETORAN HARI INI' : 'JADWAL JUMAT BERIKUTNYA' }}
+                        {{ $isFriday ? 'JADWAL SETORAN HARI INI' : ($isTestingBypass ? 'MODE TESTING — SETORAN HARI INI' : 'JADWAL JUMAT BERIKUTNYA') }}
                     </p>
                     <h2 id="sekretaris-setoran-schedule-date" class="tabular-nums mt-1 text-xl font-extrabold tracking-tight text-[#1E252B] sm:text-2xl">
-                        Jumat, {{ $nextFridayDate->translatedFormat('d F Y') }}
+                        @if ($isTestingBypass)
+                            {{ $todayDate->translatedFormat('l, d F Y') }}
+                        @else
+                            Jumat, {{ $nextFridayDate->translatedFormat('d F Y') }}
+                        @endif
                     </h2>
                 </div>
 
-                @if ($user->rombel_id && $isFriday)
-                    @if ($todaySubmission)
-                        @php $badge = $statusBadges[$todaySubmission->status] ?? $statusBadges['draft']; @endphp
-                        <span id="sekretaris-setoran-today-status-badge" class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold {{ $badge['class'] }}">
-                            {{ $badge['label'] }}
-                        </span>
-                    @else
-                        <span id="sekretaris-setoran-today-status-badge" class="inline-flex items-center rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-3 py-1 text-xs font-bold text-[#5C584F]">
-                            Belum Dibuat
-                        </span>
-                    @endif
+                @if ($user->rombel_id && $canOpenToday)
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($isTestingBypass)
+                            <span id="sekretaris-setoran-testing-badge" class="inline-flex items-center rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-3 py-1 text-xs font-bold text-[#346392]">
+                                Mode Testing
+                            </span>
+                        @endif
+                        @if ($todaySubmission)
+                            @php $badge = $statusBadges[$todaySubmission->status] ?? $statusBadges['draft']; @endphp
+                            <span id="sekretaris-setoran-today-status-badge" class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold {{ $badge['class'] }}">
+                                {{ $badge['label'] }}
+                            </span>
+                        @else
+                            <span id="sekretaris-setoran-today-status-badge" class="inline-flex items-center rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-3 py-1 text-xs font-bold text-[#5C584F]">
+                                Belum Dibuat
+                            </span>
+                        @endif
+                    </div>
                 @endif
             </div>
 
@@ -95,26 +106,31 @@
                     <p id="sekretaris-setoran-disabled-note" class="text-sm text-[#4E565E]">
                         Pembukaan setoran Jumat dinonaktifkan sementara hingga rombel ditetapkan oleh Guru PJ.
                     </p>
-                @elseif ($isFriday)
+                @elseif ($canOpenToday)
+                    @if ($isTestingBypass)
+                        <div id="sekretaris-setoran-testing-notice" class="mb-5 rounded-xl border border-[#B9D4F1] bg-[#E7F1FC] px-4 py-3 text-xs leading-relaxed text-[#346392]">
+                            <strong>Mode Testing Aktif:</strong> Hari ini bukan hari Jumat, namun pembukaan dan pengisian setoran diizinkan untuk keperluan pengujian (<code class="font-semibold">PAGIBAGI_ALLOW_NON_FRIDAY_SUBMISSION=true</code>).
+                        </div>
+                    @endif
                     <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                         <div class="max-w-xl">
                             @if (! $todaySubmission)
                                 <h3 id="sekretaris-setoran-today-heading" class="text-sm font-bold text-[#1E252B]">
-                                    Lembar setoran Jumat ini belum dibuka.
+                                    {{ $isTestingBypass ? 'Lembar setoran hari ini belum dibuka.' : 'Lembar setoran Jumat ini belum dibuka.' }}
                                 </h3>
                                 <p id="sekretaris-setoran-today-description" class="mt-1.5 text-sm leading-relaxed text-[#4E565E]">
                                     Siapkan lembar setoran kelas untuk <strong class="tabular-nums">{{ $rombelStudentCount }} siswa aktif</strong> agar bisa langsung menginput infak per siswa dan menghitung uang tunai.
                                 </p>
                             @elseif ($todaySubmission->status === 'draft')
                                 <h3 id="sekretaris-setoran-today-heading" class="text-sm font-bold text-[#1E252B]">
-                                    Draft setoran Jumat ini sudah siap dilanjutkan.
+                                    {{ $isTestingBypass ? 'Draft setoran hari ini sudah siap dilanjutkan.' : 'Draft setoran Jumat ini sudah siap dilanjutkan.' }}
                                 </h3>
                                 <p id="sekretaris-setoran-today-description" class="mt-1.5 text-sm leading-relaxed text-[#4E565E]">
                                     Buka lembar setoran untuk melengkapi input nominal siswa, mengecek Smart Cash Counter, dan mengirim setoran ke Guru PJ.
                                 </p>
                             @else
                                 <h3 id="sekretaris-setoran-today-heading" class="text-sm font-bold text-[#1E252B]">
-                                    Setoran Jumat ini berstatus {{ ($statusBadges[$todaySubmission->status]['label'] ?? $todaySubmission->status) }}.
+                                    Setoran {{ $isTestingBypass ? 'hari ini' : 'Jumat ini' }} berstatus {{ ($statusBadges[$todaySubmission->status]['label'] ?? $todaySubmission->status) }}.
                                 </h3>
                                 <p id="sekretaris-setoran-today-description" class="mt-1.5 text-sm leading-relaxed text-[#4E565E]">
                                     Anda dapat melihat rincian setoran yang telah tercatat dalam mode baca-saja.
@@ -127,7 +143,7 @@
                                 <form id="sekretaris-setoran-form-start" method="POST" action="{{ route('sekretaris.setoran.start') }}">
                                     @csrf
                                     <button id="sekretaris-setoran-btn-start" type="submit" class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#E87B5A] px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#D66A4A]">
-                                        <span>Mulai Setoran Jumat Ini</span>
+                                        <span>{{ $isTestingBypass ? 'Mulai Setoran Hari Ini' : 'Mulai Setoran Jumat Ini' }}</span>
                                         <span aria-hidden="true">&rarr;</span>
                                     </button>
                                 </form>
@@ -174,9 +190,6 @@
                         Rekap setoran mingguan {{ $user->rombel?->name ?? '-' }} &middot; Sekretaris: {{ $user->name }}
                     </p>
                 </div>
-                <a id="sekretaris-setoran-link-change-password" href="{{ route('password.change.edit') }}" class="inline-flex items-center gap-2 rounded-xl border border-[#DDD5C7] bg-[#FAF5EB] px-4 py-2 text-xs font-bold text-[#1E252B] transition hover:bg-[#EFE8D8]">
-                    Ganti Kata Sandi
-                </a>
             </div>
 
             <div class="overflow-x-auto px-6 py-4">

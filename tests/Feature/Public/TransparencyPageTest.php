@@ -23,7 +23,6 @@ class TransparencyPageTest extends TestCase
             'code' => 'INF',
             'name' => 'Infak Masjid',
             'type' => 'masjid',
-            'slug' => 'infak-masjid',
             'status' => 'active',
         ]);
 
@@ -31,7 +30,6 @@ class TransparencyPageTest extends TestCase
             'code' => 'PGB',
             'name' => 'Dana Pagi Berbagi',
             'type' => 'pagi_berbagi',
-            'slug' => 'dana-pagi-berbagi',
             'status' => 'active',
         ]);
 
@@ -66,7 +64,6 @@ class TransparencyPageTest extends TestCase
             'submission_id' => $submission->id,
             'fund_id' => $masjid->id,
             'digital_amount' => 0,
-            'physical_amount' => 1000000,
             'verified_amount' => 1000000,
         ]);
 
@@ -74,7 +71,6 @@ class TransparencyPageTest extends TestCase
             'submission_id' => $submission->id,
             'fund_id' => $pagiBerbagi->id,
             'digital_amount' => 12500,
-            'physical_amount' => 800000,
             'verified_amount' => 800000,
         ]);
 

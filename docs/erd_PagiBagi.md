@@ -4,7 +4,7 @@ Dokumentasi ini disesuaikan dengan ERD serta spesifikasi database (relasi antar 
 
 ## 1. Gambaran umum
 
-Database terdiri dari 11 tabel dan 22 relasi. Garis menghubungkan kolom foreign key (FK) di tabel anak ke kolom id tabel induk. Tabel dikelompokkan menjadi empat area:
+Database terdiri dari 11 tabel dan 20 relasi. Garis menghubungkan kolom foreign key (FK) di tabel anak ke kolom id tabel induk. Tabel dikelompokkan menjadi empat area:
 
 | Area | Tabel | Fungsi berdasarkan struktur |
 |---|---|---|
@@ -86,6 +86,8 @@ Mencatat pengumpulan/setoran berdasarkan rombel dan tanggal pengumpulan.
 | `submitted_by` | `bigint` | relasi ke tabel `users` (`FK`) |
 | `status` | `enum (draft, submitted, revision_requested, verified)` | |
 | `physical_form_handed_over` | `boolean` | |
+| `physical_amount` | `bigint` | default `0`, total uang fisik gabungan rombel dari Smart Cash Counter (`US-07`) |
+| `cash_breakdown` | `json` | nullable, rincian 8 pecahan uang fisik gabungan rombel (`US-07`) |
 | `submitted_at` | `timestamp` | |
 | `verified_by` | `bigint` | nullable, relasi ke tabel `users` (`FK`) |
 | `verified_at` | `timestamp` | |
@@ -106,7 +108,7 @@ Mencatat kontribusi nominal dari pengguna terhadap suatu submission dan dana.
 
 ### 2.6 `submission_fund_totals`
 
-Menyimpan rekap nominal per submission dan per dana, termasuk rincian kas.
+Menyimpan rekap nominal digital dan nominal terverifikasi per submission dan per dana. *(Kolom `physical_amount` dan `cash_breakdown` dipindahkan ke `collection_submissions` melalui migrasi `2026_12_01_000002_move_cash_counter_to_collection_submissions_table.php` karena Smart Cash Counter dihitung gabungan satu rombel.)*
 
 | Kolom | Tipe & Spesifikasi PRD | Constraint / Keterangan |
 |---|---|---|
@@ -114,31 +116,20 @@ Menyimpan rekap nominal per submission dan per dana, termasuk rincian kas.
 | `submission_id` | `bigint` | relasi ke tabel `collection_submissions` (`FK`) |
 | `fund_id` | `bigint` | relasi ke tabel `funds` (`FK`) |
 | `digital_amount` | `bigint` | rupiah (bilangan bulat) |
-| `physical_amount` | `bigint` | rupiah (bilangan bulat) |
 | `verified_amount` | `bigint` | rupiah (bilangan bulat) |
-| `cash_breakdown` | `json` | |
 
 ### 2.7 `funds`
 
-Menyimpan data kategori/program dana.
+Menyimpan data kategori/kantong dana tetap (`masjid` dan `pagi_berbagi`). *(Kolom khusus campaign dihapus melalui migrasi `2026_12_01_000001_remove_campaign_columns_from_funds_table.php`.)*
 
 | Kolom | Tipe & Spesifikasi PRD | Constraint / Keterangan |
 |---|---|---|
 | `id` | `bigint` | AI (auto increment), primary key (`PK`) |
 | `code` | `string (varchar)` | unique (`UK`) |
 | `name` | `string (varchar)` | |
-| `type` | `enum (masjid, pagi_berbagi, campaign)` | |
-| `slug` | `string (varchar)` | unique (`UK`) |
-| `description` | `text` | |
-| `target_amount` | `bigint` | rupiah (bilangan bulat) |
-| `start_date` | `date` | |
-| `end_date` | `date` | |
-| `status` | `enum (draft, pending_approval, active, rejected, completed, cancelled)` | |
-| `cover_path` | `string (varchar)` | |
-| `created_by` | `bigint` | nullable, relasi ke tabel `users` (`FK`) |
-| `approved_by` | `bigint` | nullable, relasi ke tabel `users` (`FK`) |
-| `approved_at` | `timestamp` | |
-| `rejection_note` | `text` | nullable, alasan penolakan campaign oleh kepala sekolah (`US-20`) |
+| `type` | `enum (masjid, pagi_berbagi)` | Jenis kantong dana utama |
+| `description` | `text` | nullable |
+| `status` | `enum (active, inactive)` | default `active` |
 
 ### 2.8 `donation_requests`
 
@@ -220,7 +211,7 @@ Notifikasi bersifat polimorfik (`notifiable_type` dan `notifiable_id`), sehingga
 
 ## 3. Relasi antar tabel
 
-Daftar berikut memuat 22 relasi sesuai tabel Relasi antar tabel pada PRD:
+Daftar berikut memuat 20 relasi antar tabel sesuai struktur database aktif:
 
 | Tabel induk | Tabel anak | Kolom | Makna | Saat induk dihapus |
 |---|---|---|---|---|
@@ -234,8 +225,6 @@ Daftar berikut memuat 22 relasi sesuai tabel Relasi antar tabel pada PRD:
 | `collection_submissions` | `contributions` | `submission_id` | Setoran tempat infak dicatat | `CASCADE` |
 | `users` | `contributions` | `user_id` | Siswa pemberi infak | `RESTRICT` |
 | `funds` | `contributions` | `fund_id` | Dana tujuan infak | `RESTRICT` |
-| `users` | `funds` | `created_by` | Guru PJ pembuat campaign | `SET NULL` |
-| `users` | `funds` | `approved_by` | Kepala sekolah yang menyetujui campaign | `SET NULL` |
 | `users` | `donation_requests` | `requester_user_id` | Akun pengaju (kosong untuk warga tanpa akun) | `SET NULL` |
 | `users` | `donation_requests` | `reviewed_by` | Guru PJ pemeriksa pengajuan | `SET NULL` |
 | `users` | `donation_requests` | `approved_by` | Kepala sekolah penyetuju pengajuan | `SET NULL` |
@@ -249,9 +238,9 @@ Daftar berikut memuat 22 relasi sesuai tabel Relasi antar tabel pada PRD:
 
 ## 4. Keputusan desain (dari PRD)
 
-- Satu tabel dana untuk semua kantong uang. Campaign adalah dana bertipe `campaign`, sehingga infak, pengeluaran, dan saldonya memakai logika yang sama.
+- Satu tabel dana untuk kantong uang utama (`masjid` dan `pagi_berbagi`), sehingga infak, pengeluaran, dan saldonya memakai logika yang sama. *(Catatan 2026-12-01: fitur campaign fundraising dihapus sehingga hanya dana tetap yang aktif digunakan.)*
 - Saldo tidak disimpan, tetapi dihitung dari jumlah `verified_amount` setoran terverifikasi dikurangi jumlah `total_amount` pengeluaran yang disetujui.
-- Tiga angka untuk satu setoran: `digital_amount` (input sekretaris), `physical_amount` (hasil smart cash counter), `verified_amount` (diakui guru PJ). Rincian pecahan disimpan di `cash_breakdown` (JSON).
+- Tiga angka untuk satu setoran: `digital_amount` per dana di `submission_fund_totals` (input sekretaris), `physical_amount` gabungan se-rombel di `collection_submissions` (hasil smart cash counter, dengan rincian 8 pecahan pada `collection_submissions.cash_breakdown`), dan `verified_amount` per dana di `submission_fund_totals` (diakui guru PJ).
 - Persetujuan disimpan langsung di tabel yang disetujui lewat kolom `approved_by`, `approved_at`, dan `rejection_note`; pengajuan bantuan punya dua tahap (`reviewed_*` oleh guru PJ, `approved_*` oleh kepala sekolah).
 - Nominal berupa bilangan bulat rupiah, bukan desimal, agar tidak ada selisih pembulatan.
 - Notifikasi bersifat polimorfik (`notifiable_type` dan `notifiable_id`), sehingga tidak memakai foreign key sungguhan.
@@ -265,14 +254,13 @@ Daftar berikut memuat 22 relasi sesuai tabel Relasi antar tabel pada PRD:
 | Setoran (`collection_submissions.status`) | `draft` -> `submitted` -> `verified`; `submitted` -> `revision_requested` -> `draft` | Sekretaris mengirim (`submitted`). Guru PJ memverifikasi (`verified`) atau meminta revisi (`revision_requested`). Saat sekretaris mulai memperbaiki, status kembali ke `draft`. |
 | Pengajuan bantuan (`donation_requests.status`) | `pending_guru` -> `pending_kepsek` -> `approved` -> `disbursed`; Semua tahap awal -> `rejected`; sebelum diputuskan -> `cancelled` | Guru PJ meneruskan atau menolak. Kepala sekolah menyetujui atau menolak. `disbursed` terisi saat pengeluaran terkait disetujui. |
 | Pengeluaran (`expenses.status`) | `draft` -> `pending_approval` -> `approved`; `pending_approval` -> `rejected` -> `draft`; `cancelled` | Guru PJ mengajukan. Kepala sekolah menyetujui (nomor nota terbit, saldo berkurang) atau menolak. Laporan yang ditolak dapat direvisi dan diajukan lagi. |
-| Campaign (`funds.status`, tipe `campaign`) | `draft` -> `pending_approval` -> `active` -> `completed`; `pending_approval` -> `rejected`; `cancelled` | Guru PJ mengajukan dan menutup. Kepala sekolah menyetujui (dana campaign mulai menerima infak). Dana tetap (`masjid`, `Pagi Berbagi`) selalu `active`. |
+| Dana Utama (`funds.status`) | `active` <-> `inactive` | Dana tetap (`masjid`, `pagi_berbagi`) secara bawaan `active` dan dapat dinonaktifkan (`inactive`) bila tidak lagi menerima setoran. *(Alur status dan kolom campaign dihapus sejak 2026-12-01.)* |
 
 ## 6. Aturan perhitungan dan integritas data (dari PRD)
 
 - **Saldo dana** = jumlah `verified_amount` setoran berstatus `verified` untuk dana itu, dikurangi jumlah `total_amount` pengeluaran berstatus `approved` dari dana itu.
-- **Selisih kas** = `physical_amount` dikurangi `digital_amount`. Nol berarti cocok.
+- **Selisih kas** = `collection_submissions.physical_amount` dikurangi jumlah `submission_fund_totals.digital_amount` seluruh dana aktif pada setoran tersebut. Nol berarti cocok.
 - **Total pengeluaran** = jumlah `subtotal` semua rincian barang; `subtotal` = `quantity` x `unit_price`.
-- **Progres campaign** = saldo masuk dana campaign (setoran terverifikasi) dibagi `target_amount`.
 - **Keunikan data:**
   - Satu setoran per rombel per tanggal (`collection_submissions`: `rombel_id`, `collection_date`).
   - Satu baris infak per setoran, siswa, dan dana (`contributions`: `submission_id`, `user_id`, `fund_id`).
@@ -285,10 +273,10 @@ Daftar berikut memuat 22 relasi sesuai tabel Relasi antar tabel pada PRD:
 
 - Gunakan nilai `enum` persis sebagaimana tercantum pada Bagian 2 dan Bagian 5 (jangan menambah atau mengganti nilai enum di luar PRD tanpa konfirmasi).
 - Terapkan aturan penghapusan (`ON DELETE`: `CASCADE`, `RESTRICT`, `SET NULL`) serta nullability FK sesuai Bagian 2 dan Bagian 3.
-- `contributions` dan `submission_fund_totals` sama-sama menyimpan informasi nominal terkait submission dan fund. Jangan menyamakan keduanya: tabel pertama mencatat kontribusi per siswa, per dana, per setoran (`amount`), sedangkan tabel kedua menyimpan agregat/rekap (`digital_amount`, `physical_amount`, `verified_amount`, `cash_breakdown`).
+- `contributions` dan `submission_fund_totals` sama-sama menyimpan informasi nominal terkait submission dan fund. Jangan menyamakan keduanya: tabel pertama mencatat kontribusi per siswa, per dana, per setoran (`amount`), sedangkan tabel kedua menyimpan agregat/rekap per dana (`digital_amount`, `verified_amount`). Sementara itu, total fisik (`physical_amount`) dan rincian 8 pecahan (`cash_breakdown`) disimpan gabungan satu rombel di `collection_submissions`.
 - Seluruh nominal uang disimpan sebagai bilangan bulat rupiah (`bigint`), bukan desimal.
 - `notifications` menggunakan relasi polimorfik (`notifiable_type`, `notifiable_id`); jangan membuat FK tunggal dari `notifiable_id` ke `users.id`.
-- Unique key tunggal yang tercantum pada ERD & Data Type: `rayons.code`, `users.email`, `users.nis`, `users.nip`, `funds.code`, `funds.slug`, `donation_requests.ticket_code`, dan `expenses.receipt_number`.
+- Unique key tunggal yang tercantum pada ERD & Data Type: `rayons.code`, `users.email`, `users.nis`, `users.nip`, `funds.code`, `donation_requests.ticket_code`, dan `expenses.receipt_number`.
 - Kolom `created_at` dan `updated_at` tidak digambar di ERD; periksa migration/model untuk memastikan penggunaannya.
 - Nullability untuk kolom non-FK yang tidak disebutkan secara eksplisit pada bagian Data Type PRD (seperti `users.email`, `users.nis`, `users.nip`, `submitted_at`, `verified_at`, `approved_at`, `reviewed_at`, `rejection_note`, `receipt_number`, dll.) serta index non-unique perlu diverifikasi bersama migration dan aturan validasi pada User Stories PRD.
 

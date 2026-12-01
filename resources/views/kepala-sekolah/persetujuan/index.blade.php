@@ -45,14 +45,6 @@
             'all' => ['label' => 'Semua', 'count' => $expenseStatusCounts['all']],
         ];
 
-        $campaignFilters = [
-            'pending_approval' => ['label' => 'Menunggu Persetujuan', 'count' => $campaignStatusCounts['pending_approval']],
-            'active' => ['label' => 'Aktif', 'count' => $campaignStatusCounts['active']],
-            'rejected' => ['label' => 'Ditolak', 'count' => $campaignStatusCounts['rejected']],
-            'completed' => ['label' => 'Selesai', 'count' => $campaignStatusCounts['completed']],
-            'all' => ['label' => 'Semua', 'count' => $campaignStatusCounts['all']],
-        ];
-
         $statusBadges = [
             'pending_kepsek' => ['label' => 'Menunggu Kepsek', 'class' => 'border-[#B9D4F1] bg-[#E7F1FC] text-[#346392]'],
             'pending_approval' => ['label' => 'Menunggu Kepsek', 'class' => 'border-[#B9D4F1] bg-[#E7F1FC] text-[#346392]'],
@@ -94,7 +86,7 @@
                             <div class="flex items-center justify-between gap-2">
                                 <p id="kepsek-persetujuan-fund-name-{{ $item['fund']->id }}" class="text-xs font-bold text-[#1E252B]">{{ $item['fund']->name }}</p>
                                 <span id="kepsek-persetujuan-fund-type-{{ $item['fund']->id }}" class="text-[10px] font-bold uppercase tracking-wider text-[#7C7A72]">
-                                    {{ $item['fund']->type === 'campaign' ? 'Campaign' : 'Utama' }}
+                                    Utama
                                 </span>
                             </div>
                             <p id="kepsek-persetujuan-fund-balance-{{ $item['fund']->id }}" class="tabular-nums mt-1 text-base font-extrabold text-[#4E6330]">
@@ -130,15 +122,6 @@
                             {{ $expensesPendingCount }}
                         </span>
                     </div>
-                    <div id="kepsek-persetujuan-queue-campaign" class="flex items-center justify-between rounded-xl border border-[#B9D4F1] bg-[#E7F1FC]/60 px-3.5 py-2.5">
-                        <div>
-                            <p class="text-xs font-extrabold text-[#1E252B]">Usulan Campaign</p>
-                            <p class="text-[11px] text-[#346392]">Menunggu aktivasi program</p>
-                        </div>
-                        <span id="kepsek-persetujuan-queue-campaign-count" class="tabular-nums rounded-full border border-[#B9D4F1] bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#346392]">
-                            {{ $campaignsPendingCount }}
-                        </span>
-                    </div>
                 </div>
             </div>
         </section>
@@ -167,115 +150,10 @@
                             {{ $expensesPendingCount }}
                         </span>
                     </a>
-                    <a
-                        id="kepsek-persetujuan-tab-campaign"
-                        href="{{ route('kepala-sekolah.persetujuan.index', ['tab' => 'campaign']) }}"
-                        class="inline-flex items-center gap-2 border-b-2 pb-3 transition {{ $activeTab === 'campaign' ? 'border-[#1E252B] text-[#1E252B]' : 'border-transparent text-[#7C7A72] hover:text-[#1E252B]' }}"
-                    >
-                        <span>Campaign</span>
-                        <span id="kepsek-persetujuan-tab-campaign-count" class="tabular-nums rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2 py-0.5 text-[10px] text-[#346392]">
-                            {{ $campaignsPendingCount }}
-                        </span>
-                    </a>
                 </div>
             </div>
 
-            @if ($activeTab === 'campaign')
-                {{-- Filter Status & Pencarian Campaign --}}
-                <div id="kepsek-persetujuan-campaign-toolbar" class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD5C7] bg-white px-5 py-3.5 sm:px-6">
-                    <div class="flex flex-wrap items-center gap-2">
-                        @foreach ($campaignFilters as $key => $filter)
-                            <a
-                                id="kepsek-persetujuan-campaign-filter-{{ $key }}"
-                                href="{{ route('kepala-sekolah.persetujuan.index', ['tab' => 'campaign', 'status' => $key, 'search' => $search]) }}"
-                                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition {{ $activeStatus === $key ? 'border-[#2C343C] bg-[#232F3A] text-white' : 'border-[#DDD5C7] bg-[#FAF5EB] text-[#4E565E] hover:border-[#2C343C]' }}"
-                            >
-                                <span>{{ $filter['label'] }}</span>
-                                <span id="kepsek-persetujuan-campaign-filter-count-{{ $key }}" class="tabular-nums text-[10px] opacity-80">({{ $filter['count'] }})</span>
-                            </a>
-                        @endforeach
-                    </div>
-
-                    <form id="kepsek-persetujuan-campaign-search-form" method="GET" action="{{ route('kepala-sekolah.persetujuan.index') }}" class="flex w-full max-w-sm items-center gap-2">
-                        <input id="kepsek-persetujuan-campaign-input-tab" type="hidden" name="tab" value="campaign">
-                        <input id="kepsek-persetujuan-campaign-input-status" type="hidden" name="status" value="{{ $activeStatus }}">
-                        <input
-                            id="kepsek-persetujuan-campaign-input-search"
-                            type="text"
-                            name="search"
-                            value="{{ $search }}"
-                            placeholder="Cari judul atau kode campaign..."
-                            class="w-full rounded-full border border-[#D5CEC0] bg-[#FAF5EB]/60 px-4 py-1.5 text-xs font-semibold text-[#1E252B] outline-none focus:border-[#69A1D4] focus:bg-white"
-                        >
-                        <button id="kepsek-persetujuan-campaign-btn-search" type="submit" class="cursor-pointer rounded-full bg-[#232F3A] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#161F27]">
-                            Cari
-                        </button>
-                    </form>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table id="kepsek-persetujuan-campaign-table" class="w-full min-w-[820px] border-collapse text-left text-xs">
-                        <thead id="kepsek-persetujuan-campaign-thead">
-                            <tr id="kepsek-persetujuan-campaign-thead-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
-                                <th class="py-3 pl-5 pr-3 sm:pl-6">Judul Campaign</th>
-                                <th class="px-3 py-3">Periode</th>
-                                <th class="px-3 py-3 text-right">Target Nominal</th>
-                                <th class="px-3 py-3">Diajukan Oleh</th>
-                                <th class="px-3 py-3">Status</th>
-                                <th class="py-3 pl-3 pr-5 text-right sm:pr-6">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="kepsek-persetujuan-campaign-tbody" class="divide-y divide-[#DDD5C7]">
-                            @forelse ($campaigns as $item)
-                                @php
-                                    $badge = $statusBadges[$item->status] ?? $statusBadges['pending_approval'];
-                                @endphp
-                                <tr id="kepsek-persetujuan-campaign-row-{{ $item->id }}" class="transition hover:bg-[#FAF5EB]/55">
-                                    <td class="py-3.5 pl-5 pr-3 sm:pl-6">
-                                        <p id="kepsek-persetujuan-campaign-name-{{ $item->id }}" class="font-bold text-[#1E252B]">{{ $item->name }}</p>
-                                        <p id="kepsek-persetujuan-campaign-code-{{ $item->id }}" class="tabular-nums font-mono text-[11px] font-semibold text-[#7C7A72]">{{ $item->code }}</p>
-                                    </td>
-                                    <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-[#4E565E]">
-                                        {{ $item->start_date?->translatedFormat('d M Y') }} &ndash; {{ $item->end_date?->translatedFormat('d M Y') }}
-                                    </td>
-                                    <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-extrabold text-[#1E252B]">
-                                        Rp {{ number_format((int) $item->target_amount, 0, ',', '.') }}
-                                    </td>
-                                    <td class="px-3 py-3.5 font-semibold text-[#4E565E]">
-                                        {{ $item->creator?->name ?? 'Guru PJ' }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-3.5">
-                                        <span id="kepsek-persetujuan-campaign-status-{{ $item->id }}" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                            {{ $badge['label'] }}
-                                        </span>
-                                    </td>
-                                    <td class="whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6">
-                                        <a
-                                            id="kepsek-persetujuan-campaign-btn-show-{{ $item->id }}"
-                                            href="{{ route('kepala-sekolah.persetujuan.campaign.show', $item) }}"
-                                            class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#1E252B] transition hover:bg-[#232F3A] hover:text-white"
-                                        >
-                                            Tinjau &rarr;
-                                        </a>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr id="kepsek-persetujuan-campaign-empty-row">
-                                    <td colspan="6" class="px-6 py-10 text-center text-sm text-[#7C7A72]">
-                                        Tidak ada usulan campaign pada filter ini.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                @if ($campaigns->hasPages())
-                    <div id="kepsek-persetujuan-campaign-pagination" class="border-t border-[#EFE8D8] bg-white px-5 py-4 sm:px-6">
-                        {{ $campaigns->links() }}
-                    </div>
-                @endif
-            @elseif ($activeTab === 'pengeluaran')
+            @if ($activeTab === 'pengeluaran')
                 {{-- Filter Status & Pencarian Pengeluaran --}}
                 <div id="kepsek-persetujuan-pengeluaran-toolbar" class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD5C7] bg-white px-5 py-3.5 sm:px-6">
                     <div class="flex flex-wrap items-center gap-2">

@@ -19,7 +19,6 @@ class ExpenseReceiptPdfTest extends TestCase
             'code' => 'PGB',
             'name' => 'Dana Pagi Berbagi',
             'type' => 'pagi_berbagi',
-            'slug' => 'dana-pagi-berbagi',
             'status' => 'active',
         ]);
 

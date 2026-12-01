@@ -7,7 +7,6 @@
     <a id="verifikasi-nav-akun" href="{{ route('guru-pj.akun.index') }}" class="text-white/85 transition hover:text-white">Kelola Akun</a>
     <a id="verifikasi-nav-rombel" href="{{ route('guru-pj.rombel.index') }}" class="text-white/85 transition hover:text-white">Rombel &amp; Rayon</a>
     <span id="verifikasi-nav-pengeluaran" class="cursor-default text-white/75" title="Hadir di US-16">Pengeluaran</span>
-    <span id="verifikasi-nav-campaign" class="cursor-default text-white/75" title="Hadir di US-19">Campaign</span>
 @endsection
 
 @section('header_hero')
@@ -242,22 +241,27 @@
                                 </td>
 
                                 <td class="px-3 py-3.5">
+                                    @php
+                                        $totalDigitalRow = (int) $submission->fundTotals->sum('digital_amount');
+                                        $physicalRow = (int) $submission->physical_amount;
+                                        $hasDiff = $physicalRow !== $totalDigitalRow;
+                                    @endphp
                                     <div id="verifikasi-row-funds-{{ $submission->id }}" class="space-y-1">
                                         @foreach ($submission->fundTotals as $fundTotal)
-                                            @php
-                                                $hasDiff = (int) $fundTotal->physical_amount !== (int) $fundTotal->digital_amount;
-                                            @endphp
                                             <div id="verifikasi-row-{{ $submission->id }}-fund-{{ $fundTotal->id }}" class="tabular-nums flex items-center gap-2 text-[11px]">
                                                 <span class="font-bold text-[#4E565E]">{{ $fundTotal->fund?->name ?? 'Dana' }}:</span>
                                                 <span class="font-extrabold text-[#1E252B]">Rp {{ number_format($fundTotal->digital_amount, 0, ',', '.') }}</span>
-                                                <span class="text-[#7C7A72]">/ Fisik Rp {{ number_format($fundTotal->physical_amount, 0, ',', '.') }}</span>
-                                                @if ($hasDiff)
-                                                    <span id="verifikasi-row-{{ $submission->id }}-diff-{{ $fundTotal->id }}" class="rounded-full border border-[#F2C2B0] bg-[#FCEAE3] px-1.5 py-0.5 text-[10px] font-bold text-[#A84628]">
-                                                        Selisih
-                                                    </span>
-                                                @endif
                                             </div>
                                         @endforeach
+                                        <div id="verifikasi-row-{{ $submission->id }}-physical" class="tabular-nums flex flex-wrap items-center gap-2 border-t border-[#EFE8D8] pt-1 text-[11px]">
+                                            <span class="font-semibold text-[#7C7A72]">Fisik Rombel:</span>
+                                            <span class="font-extrabold text-[#1E252B]">Rp {{ number_format($physicalRow, 0, ',', '.') }}</span>
+                                            @if ($hasDiff)
+                                                <span id="verifikasi-row-{{ $submission->id }}-diff" class="rounded-full border border-[#F2C2B0] bg-[#FCEAE3] px-1.5 py-0.5 text-[10px] font-bold text-[#A84628]">
+                                                    Selisih
+                                                </span>
+                                            @endif
+                                        </div>
                                     </div>
                                 </td>
 

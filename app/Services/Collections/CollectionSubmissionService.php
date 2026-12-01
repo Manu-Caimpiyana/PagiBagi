@@ -40,6 +40,8 @@ class CollectionSubmissionService
                     'submitted_by' => $secretary->id,
                     'status' => 'draft',
                     'physical_form_handed_over' => false,
+                    'physical_amount' => 0,
+                    'cash_breakdown' => null,
                 ]);
             }
 
@@ -70,8 +72,6 @@ class CollectionSubmissionService
                 ],
                 [
                     'digital_amount' => 0,
-                    'physical_amount' => 0,
-                    'cash_breakdown' => null,
                 ]
             );
         }
@@ -109,7 +109,7 @@ class CollectionSubmissionService
 
     /**
      * @param  array<int, array{user_id: int|string, fund_id: int|string, amount?: int|string|null}>  $items
-     * @return array{fund_totals: array<string, array{digital_amount: int, physical_amount: int, discrepancy: int}>, grand_digital_total: int}
+     * @return array{fund_totals: array<string, array{digital_amount: int}>, grand_digital_total: int, physical_amount: int, discrepancy: int}
      */
     public function upsertContributions(CollectionSubmission $submission, array $items): array
     {
@@ -147,7 +147,7 @@ class CollectionSubmissionService
                 $this->recalculateDigitalTotal($submission, (int) $fundId);
             }
 
-            return $this->buildFundSummaryPayload($submission);
+            return $this->buildFundSummaryPayload($submission->fresh());
         });
     }
 
@@ -165,8 +165,6 @@ class CollectionSubmissionService
             ],
             [
                 'digital_amount' => 0,
-                'physical_amount' => 0,
-                'cash_breakdown' => null,
             ]
         );
 
@@ -178,7 +176,7 @@ class CollectionSubmissionService
     }
 
     /**
-     * @return array{fund_totals: array<string, array{digital_amount: int, physical_amount: int, discrepancy: int}>, grand_digital_total: int}
+     * @return array{fund_totals: array<string, array{digital_amount: int}>, grand_digital_total: int, physical_amount: int, discrepancy: int}
      */
     public function buildFundSummaryPayload(CollectionSubmission $submission): array
     {
@@ -197,346 +195,28 @@ class CollectionSubmissionService
             }
 
             $digital = (int) $row->digital_amount;
-            $physical = (int) $row->physical_amount;
 
             $fundTotals[(string) $row->fund_id] = [
                 'digital_amount' => $digital,
-                'physical_amount' => $physical,
-                'discrepancy' => $physical - $digital,
             ];
             $grandDigitalTotal += $digital;
         }
 
+        $physicalAmount = (int) $submission->physical_amount;
+
         return [
             'fund_totals' => $fundTotals,
             'grand_digital_total' => $grandDigitalTotal,
+            'physical_amount' => $physicalAmount,
+            'discrepancy' => $physicalAmount - $grandDigitalTotal,
         ];
-    }
-
-    /**
-     * @param  array<int, int|string>  $excludedUserIds
-     * @return array<int, int>
-     */
-    public function resolveQuickFillTargets(
-        CollectionSubmission $submission,
-        int $fundId,
-        int $amount,
-        array $excludedUserIds,
-        bool $overwrite,
-    ): array {
-        $students = $this->getActiveStudentsForRombel((int) $submission->rombel_id);
-        $existingAmounts = Contribution::query()
-            ->where('submission_id', $submission->id)
-            ->where('fund_id', $fundId)
-            ->pluck('amount', 'user_id')
-            ->all();
-
-        $excludedSet = array_flip(array_map('intval', $excludedUserIds));
-        $targets = [];
-
-        foreach ($students as $student) {
-            $existing = (int) ($existingAmounts[$student->id] ?? 0);
-
-            if (isset($excludedSet[$student->id])) {
-                if ($overwrite && $existing > 0) {
-                    $targets[$student->id] = 0;
-                }
-
-                continue;
-            }
-
-            if (! $overwrite && $existing > 0) {
-                continue;
-            }
-
-            if ($existing !== $amount) {
-                $targets[$student->id] = $amount;
-            }
-        }
-
-        return $targets;
-    }
-
-    /**
-     * @param  array<int, int>  $requestedAmountsByUserId
-     * @return array<int, int>
-     */
-    public function resolveBulkTargetsWithOverwrite(
-        CollectionSubmission $submission,
-        int $fundId,
-        array $requestedAmountsByUserId,
-        bool $overwrite,
-    ): array {
-        $existingAmounts = Contribution::query()
-            ->where('submission_id', $submission->id)
-            ->where('fund_id', $fundId)
-            ->whereIn('user_id', array_keys($requestedAmountsByUserId))
-            ->pluck('amount', 'user_id')
-            ->all();
-
-        $targets = [];
-
-        foreach ($requestedAmountsByUserId as $userId => $newAmount) {
-            $userId = (int) $userId;
-            $newAmount = (int) $newAmount;
-            $existing = (int) ($existingAmounts[$userId] ?? 0);
-
-            if (! $overwrite && $existing > 0) {
-                continue;
-            }
-
-            if ($existing !== $newAmount) {
-                $targets[$userId] = $newAmount;
-            }
-        }
-
-        return $targets;
-    }
-
-    /**
-     * @return array{
-     *     valid: bool,
-     *     errors: array<int, string>,
-     *     affected_count?: int,
-     *     current_fund_total?: int,
-     *     new_fund_total?: int,
-     *     resolved_items?: array<int, array{user_id: int, nis: ?string, name: string, current_amount: int, new_amount: int, will_apply: bool}>
-     * }
-     */
-    public function previewPaste(
-        CollectionSubmission $submission,
-        int $fundId,
-        string $rawText,
-        bool $overwrite,
-    ): array {
-        $students = $this->getActiveStudentsForRombel((int) $submission->rombel_id);
-
-        $byNis = [];
-        $byName = [];
-        foreach ($students as $student) {
-            $nisKey = mb_strtolower(trim((string) ($student->nis ?? '')));
-            if ($nisKey !== '') {
-                $byNis[$nisKey] = $student;
-            }
-
-            $nameKey = mb_strtolower(trim($student->name));
-            $byName[$nameKey][] = $student;
-        }
-
-        $lines = preg_split('/\r\n|\n|\r/', $rawText) ?: [];
-        $errors = [];
-        $parsedRows = [];
-        $seenUserIds = [];
-
-        foreach ($lines as $index => $line) {
-            $lineNumber = $index + 1;
-            if (trim($line) === '') {
-                continue;
-            }
-
-            $columns = $this->splitPasteColumns($line);
-            if ($columns === null || trim($columns[0]) === '' || trim($columns[1]) === '') {
-                $errors[] = "Baris {$lineNumber}: Format harus 2 kolom (NIS/Nama dan Nominal).";
-
-                continue;
-            }
-
-            $identifier = trim($columns[0]);
-            $amount = $this->parseSpreadsheetAmount($columns[1]);
-
-            if ($amount === null) {
-                $errors[] = "Baris {$lineNumber}: Nominal '{$columns[1]}' harus berupa bilangan bulat rupiah >= 0.";
-            }
-
-            $lookupKey = mb_strtolower($identifier);
-            $matchedStudent = null;
-
-            if (isset($byNis[$lookupKey])) {
-                $matchedStudent = $byNis[$lookupKey];
-            } elseif (isset($byName[$lookupKey])) {
-                if (count($byName[$lookupKey]) > 1) {
-                    $errors[] = "Baris {$lineNumber}: Nama '{$identifier}' ditemukan lebih dari satu siswa, gunakan NIS.";
-                } else {
-                    $matchedStudent = $byName[$lookupKey][0];
-                }
-            } else {
-                $errors[] = "Baris {$lineNumber}: NIS atau nama siswa '{$identifier}' tidak dikenal di rombel ini.";
-            }
-
-            if ($matchedStudent !== null) {
-                if (isset($seenUserIds[$matchedStudent->id])) {
-                    $errors[] = "Baris {$lineNumber}: Siswa '{$matchedStudent->name}' duplikat pada baris tempelan.";
-
-                    continue;
-                }
-                $seenUserIds[$matchedStudent->id] = true;
-            }
-
-            if ($matchedStudent !== null && $amount !== null) {
-                $parsedRows[] = [
-                    'student' => $matchedStudent,
-                    'amount' => $amount,
-                ];
-            }
-        }
-
-        if ($errors !== []) {
-            return [
-                'valid' => false,
-                'errors' => $errors,
-            ];
-        }
-
-        if ($parsedRows === []) {
-            return [
-                'valid' => false,
-                'errors' => ['Tidak ada baris data yang valid pada teks tempelan.'],
-            ];
-        }
-
-        $existingAmounts = Contribution::query()
-            ->where('submission_id', $submission->id)
-            ->where('fund_id', $fundId)
-            ->pluck('amount', 'user_id')
-            ->all();
-
-        $currentFundTotal = (int) array_sum(array_map('intval', $existingAmounts));
-        $newFundTotal = $currentFundTotal;
-        $affectedCount = 0;
-        $resolvedItems = [];
-
-        foreach ($parsedRows as $row) {
-            /** @var User $student */
-            $student = $row['student'];
-            $requestedAmount = (int) $row['amount'];
-            $currentAmount = (int) ($existingAmounts[$student->id] ?? 0);
-
-            $willApply = ($overwrite || $currentAmount === 0) && $currentAmount !== $requestedAmount;
-            $finalAmount = $willApply ? $requestedAmount : $currentAmount;
-
-            if ($willApply) {
-                $affectedCount++;
-                $newFundTotal += ($finalAmount - $currentAmount);
-            }
-
-            $resolvedItems[] = [
-                'user_id' => $student->id,
-                'nis' => $student->nis,
-                'name' => $student->name,
-                'current_amount' => $currentAmount,
-                'new_amount' => $requestedAmount,
-                'will_apply' => $overwrite || $currentAmount === 0,
-            ];
-        }
-
-        return [
-            'valid' => true,
-            'errors' => [],
-            'affected_count' => $affectedCount,
-            'current_fund_total' => $currentFundTotal,
-            'new_fund_total' => $newFundTotal,
-            'resolved_items' => $resolvedItems,
-        ];
-    }
-
-    /**
-     * @param  array<int, int>  $targetAmountsByUserId
-     * @return array{fund_totals: array<string, array{digital_amount: int, physical_amount: int, discrepancy: int}>, grand_digital_total: int}
-     */
-    public function applyBulkAmounts(
-        CollectionSubmission $submission,
-        int $fundId,
-        array $targetAmountsByUserId,
-        string $actionLabel,
-    ): array {
-        return DB::transaction(function () use ($submission, $fundId, $targetAmountsByUserId, $actionLabel): array {
-            if ($targetAmountsByUserId !== []) {
-                $existingAmounts = Contribution::query()
-                    ->where('submission_id', $submission->id)
-                    ->where('fund_id', $fundId)
-                    ->whereIn('user_id', array_keys($targetAmountsByUserId))
-                    ->pluck('amount', 'user_id')
-                    ->all();
-
-                $undoSnapshot = [];
-                foreach ($targetAmountsByUserId as $userId => $newAmount) {
-                    $undoSnapshot[(int) $userId] = (int) ($existingAmounts[$userId] ?? 0);
-                }
-
-                session()->put("secretary_bulk_undo.{$submission->id}", [
-                    'fund_id' => $fundId,
-                    'label' => $actionLabel,
-                    'previous_amounts' => $undoSnapshot,
-                    'created_at' => now()->toIso8601String(),
-                ]);
-
-                foreach ($targetAmountsByUserId as $userId => $newAmount) {
-                    $amount = (int) $newAmount;
-                    if ($amount <= 0) {
-                        Contribution::query()
-                            ->where('submission_id', $submission->id)
-                            ->where('user_id', (int) $userId)
-                            ->where('fund_id', $fundId)
-                            ->delete();
-                    } else {
-                        Contribution::updateOrCreate(
-                            [
-                                'submission_id' => $submission->id,
-                                'user_id' => (int) $userId,
-                                'fund_id' => $fundId,
-                            ],
-                            ['amount' => $amount]
-                        );
-                    }
-                }
-
-                $this->recalculateDigitalTotal($submission, $fundId);
-            }
-
-            return $this->buildFundSummaryPayload($submission);
-        });
-    }
-
-    public function undoLastBulkAction(CollectionSubmission $submission): bool
-    {
-        $snapshot = session()->pull("secretary_bulk_undo.{$submission->id}");
-        if (! is_array($snapshot) || empty($snapshot['previous_amounts'])) {
-            return false;
-        }
-
-        DB::transaction(function () use ($submission, $snapshot): void {
-            $fundId = (int) $snapshot['fund_id'];
-
-            foreach ($snapshot['previous_amounts'] as $userId => $previousAmount) {
-                if ((int) $previousAmount <= 0) {
-                    Contribution::query()
-                        ->where('submission_id', $submission->id)
-                        ->where('user_id', (int) $userId)
-                        ->where('fund_id', $fundId)
-                        ->delete();
-                } else {
-                    Contribution::updateOrCreate(
-                        [
-                            'submission_id' => $submission->id,
-                            'user_id' => (int) $userId,
-                            'fund_id' => $fundId,
-                        ],
-                        ['amount' => (int) $previousAmount]
-                    );
-                }
-            }
-
-            $this->recalculateDigitalTotal($submission, $fundId);
-        });
-
-        return true;
     }
 
     /**
      * @param  array<string|int, mixed>  $rawBreakdown
-     * @return array{fund_id: int, digital_amount: int, physical_amount: int, discrepancy: int, cash_breakdown: array<string, int>}
+     * @return array{digital_amount: int, physical_amount: int, discrepancy: int, cash_breakdown: array<string, int>}
      */
-    public function updateCashCounter(CollectionSubmission $submission, int $fundId, array $rawBreakdown): array
+    public function updateCashCounter(CollectionSubmission $submission, array $rawBreakdown): array
     {
         $normalized = [];
         $physicalTotal = 0;
@@ -548,33 +228,26 @@ class CollectionSubmissionService
             $physicalTotal += $denomination * $count;
         }
 
-        return DB::transaction(function () use ($submission, $fundId, $normalized, $physicalTotal): array {
-            $fundTotal = SubmissionFundTotal::query()
-                ->where('submission_id', $submission->id)
-                ->where('fund_id', $fundId)
+        return DB::transaction(function () use ($submission, $normalized, $physicalTotal): array {
+            $locked = CollectionSubmission::query()
+                ->with(['fundTotals.fund'])
+                ->whereKey($submission->id)
                 ->lockForUpdate()
-                ->first();
+                ->firstOrFail();
 
-            if (! $fundTotal) {
-                $fundTotal = SubmissionFundTotal::create([
-                    'submission_id' => $submission->id,
-                    'fund_id' => $fundId,
-                    'digital_amount' => 0,
-                    'physical_amount' => $physicalTotal,
-                    'cash_breakdown' => $normalized,
-                ]);
-            } else {
-                $fundTotal->update([
-                    'physical_amount' => $physicalTotal,
-                    'cash_breakdown' => $normalized,
-                ]);
-            }
+            $locked->update([
+                'physical_amount' => $physicalTotal,
+                'cash_breakdown' => $normalized,
+            ]);
+
+            $digitalTotal = (int) $locked->fundTotals
+                ->filter(fn (SubmissionFundTotal $row): bool => $locked->status !== 'draft' || $row->fund?->status === 'active')
+                ->sum('digital_amount');
 
             return [
-                'fund_id' => $fundId,
-                'digital_amount' => (int) $fundTotal->digital_amount,
-                'physical_amount' => (int) $fundTotal->physical_amount,
-                'discrepancy' => (int) $fundTotal->physical_amount - (int) $fundTotal->digital_amount,
+                'digital_amount' => $digitalTotal,
+                'physical_amount' => $physicalTotal,
+                'discrepancy' => $physicalTotal - $digitalTotal,
                 'cash_breakdown' => $normalized,
             ];
         });
@@ -609,19 +282,16 @@ class CollectionSubmissionService
                 ]);
             }
 
-            foreach ($activeFundTotals as $fundTotal) {
-                if ((int) $fundTotal->physical_amount !== (int) $fundTotal->digital_amount) {
-                    $fundName = $fundTotal->fund?->name ?? 'Dana';
-                    throw ValidationException::withMessages([
-                        'cash_counter' => "Hitungan uang fisik {$fundName} belum cocok dengan catatan digital.",
-                    ]);
-                }
+            if ((int) $locked->physical_amount !== $totalDigital) {
+                throw ValidationException::withMessages([
+                    'cash_counter' => 'Hitungan uang fisik rombel belum cocok dengan total catatan digital.',
+                ]);
+            }
 
-                if ((int) $fundTotal->digital_amount > 0 && empty($fundTotal->cash_breakdown)) {
-                    throw ValidationException::withMessages([
-                        'cash_counter' => 'Rincian pecahan Smart Cash Counter wajib diisi untuk dana yang bernominal.',
-                    ]);
-                }
+            if (empty($locked->cash_breakdown)) {
+                throw ValidationException::withMessages([
+                    'cash_counter' => 'Rincian pecahan Smart Cash Counter wajib diisi sebelum mengirim setoran.',
+                ]);
             }
 
             $now = now();
@@ -644,8 +314,6 @@ class CollectionSubmissionService
                 'physical_form_handed_over' => $physicalFormHandedOver,
                 'status_history' => $history,
             ]);
-
-            session()->forget("secretary_bulk_undo.{$locked->id}");
 
             $guruPjs = User::query()
                 ->where('role', 'guru_pj')
@@ -718,62 +386,5 @@ class CollectionSubmissionService
 
             return $locked->fresh();
         });
-    }
-
-    /**
-     * @return array{0: string, 1: string}|null
-     */
-    private function splitPasteColumns(string $line): ?array
-    {
-        if (str_contains($line, "\t")) {
-            $parts = explode("\t", $line);
-
-            return count($parts) === 2 ? [$parts[0], $parts[1]] : null;
-        }
-
-        if (substr_count($line, ';') === 1 && ! str_contains($line, ',')) {
-            $parts = explode(';', $line);
-
-            return [$parts[0], $parts[1]];
-        }
-
-        if (substr_count($line, ',') === 1 && ! str_contains($line, ';')) {
-            $parts = explode(',', $line);
-
-            return [$parts[0], $parts[1]];
-        }
-
-        return null;
-    }
-
-    private function parseSpreadsheetAmount(string $rawAmount): ?int
-    {
-        $cleaned = trim($rawAmount);
-        $cleaned = preg_replace('/^rp\.?\s*/i', '', $cleaned) ?? $cleaned;
-        $cleaned = trim($cleaned);
-
-        if ($cleaned === '' || str_contains($cleaned, '-')) {
-            return null;
-        }
-
-        if (preg_match('/^\d+$/', $cleaned) === 1) {
-            $value = (int) $cleaned;
-
-            return $value <= 100000000 ? $value : null;
-        }
-
-        if (preg_match('/^\d{1,3}(\.\d{3})+$/', $cleaned) === 1) {
-            $value = (int) str_replace('.', '', $cleaned);
-
-            return $value <= 100000000 ? $value : null;
-        }
-
-        if (preg_match('/^\d{1,3}(,\d{3})+$/', $cleaned) === 1) {
-            $value = (int) str_replace(',', '', $cleaned);
-
-            return $value <= 100000000 ? $value : null;
-        }
-
-        return null;
     }
 }

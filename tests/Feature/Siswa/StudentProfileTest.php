@@ -58,7 +58,6 @@ class StudentProfileTest extends TestCase
             'code' => 'INF',
             'name' => 'Infak Masjid',
             'type' => 'masjid',
-            'slug' => 'infak-masjid',
             'status' => 'active',
         ]);
 
@@ -66,7 +65,6 @@ class StudentProfileTest extends TestCase
             'code' => 'PGB',
             'name' => 'Dana Pagi Berbagi',
             'type' => 'pagi_berbagi',
-            'slug' => 'dana-pagi-berbagi',
             'status' => 'active',
         ]);
 

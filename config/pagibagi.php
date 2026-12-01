@@ -20,4 +20,11 @@ return [
             'separator_type' => 'double-line',
         ],
     ],
+
+    'testing' => [
+        'allow_non_friday_submission' => filter_var(
+            env('PAGIBAGI_ALLOW_NON_FRIDAY_SUBMISSION', false),
+            FILTER_VALIDATE_BOOLEAN
+        ),
+    ],
 ];

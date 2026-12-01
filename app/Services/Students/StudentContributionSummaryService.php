@@ -112,7 +112,7 @@ class StudentContributionSummaryService
     public function getSelectableFunds(): Collection
     {
         return Fund::query()
-            ->whereIn('status', ['active', 'completed'])
+            ->where('status', 'active')
             ->orderBy('id')
             ->get();
     }

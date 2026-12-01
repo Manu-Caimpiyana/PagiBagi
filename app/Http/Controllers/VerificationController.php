@@ -46,7 +46,8 @@ class VerificationController extends Controller
         }
 
         $today = Carbon::today();
-        $defaultMonitorDate = $today->isFriday()
+        $allowNonFriday = (bool) config('pagibagi.testing.allow_non_friday_submission', false);
+        $defaultMonitorDate = ($today->isFriday() || $allowNonFriday)
             ? $today->toDateString()
             : $today->copy()->previous(Carbon::FRIDAY)->toDateString();
 

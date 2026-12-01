@@ -30,8 +30,8 @@ Agent **WAJIB** menggunakan variabel warna berikut (didefinisikan di `resources/
 | Token / Nama | Hex Code | Penggunaan Utama |
 | :--- | :--- | :--- |
 | `bg-sky-hero` | `#74A8DA` (Gradien atas `#5A90C2` → bawah `#78AEE0`) | Latar utama **Hero Section** dan **Footer Landscape**. |
-| `bg-cream` | `#FAF5EB` | Latar utama halaman (Section Laporan & Campaign, Section 4 Peran, Section Bantuan & Lacak Tiket). |
-| `bg-sand` | `#EFE8D8` | Latar kontras hangat (Section Timeline *"Dari Jumat Pagi hingga Transparansi Publik"* & Section *"Kartu Cap Jumat & Jejak Konsistensi"*). |
+| `bg-cream` | `#FAF5EB` | Latar utama halaman (Section Laporan Penyaluran, Section 4 Peran, Section Bantuan & Lacak Tiket). |
+| `bg-sand` | `#EFE8D8` | Latar kontras hangat (Section Timeline *"Dari Jumat Pagi hingga Transparansi Publik"* & Section *"Jejak Konsistensi Partisipasi"*). |
 | `bg-card-white` | `#FFFFFF` | Permukaan dalam kartu interaktif (Kartu Cap Jumat, Papan Konsistensi Rombel, Input Lacak Tiket, Pill Tombol Sekunder). |
 
 ### 2.2. Warna Teks & Ink (Typography Colors)
@@ -82,10 +82,10 @@ Kombinasi tipografi memadukan **Humanist/Geometric Sans-Serif yang bersih** untu
    - Setiap seksi memiliki padding vertikal yang lega (`py-16 lg:py-24`) agar halaman terasa tenang dan tidak penuh sesak.
    - **Urutan Latar Halaman Landing Page (Wajib Dipertahankan):**
      1. **Navbar + Hero Section:** Latar `bg-sky-hero` (`#74A8DA`) → ditutup di bagian bawah oleh **SVG Cloud Silhouette Divider** berwarna `#FAF5EB`.
-     2. **Seksi 2 — Laporan Penyaluran & Campaign Aktif:** Latar `bg-cream` (`#FAF5EB`) → dihiasi siluet semak terakota & awan lembut di kanan bawah.
+     2. **Seksi 2 — Laporan Penyaluran Dana:** Latar `bg-cream` (`#FAF5EB`) → dihiasi siluet semak terakota & awan lembut di kanan bawah.
      3. **Seksi 3 — Dari Jumat Pagi hingga Transparansi Publik:** Latar `bg-sand` (`#EFE8D8`) → dihiasi siluet semak hijau sage di kiri bawah.
      4. **Seksi 4 — Satu Sistem untuk Empat Peran di Sekolah:** Latar `bg-cream` (`#FAF5EB`) → kolom kiri bawah memiliki ilustrasi pohon biru & semak terakota.
-     5. **Seksi 5 — Kartu Cap Jumat & Jejak Konsistensi:** Latar `bg-sand` (`#EFE8D8`) → menampilkan 2 kartu ber-border gelap (`#2C343C`).
+     5. **Seksi 5 — Jejak Konsistensi Partisipasi (Podium Leaderboard):** Latar `bg-sand` (`#EFE8D8`) → menampilkan podium horizontal 3 peringkat teratas (`2 | 1 | 3`) langsung di atas latar sand tanpa card putih pembungkus.
      6. **Seksi 6 — Butuh Bantuan untuk Siswa atau Warga Sekitar?:** Latar `bg-cream` (`#FAF5EB`) → dibagi 2 kolom dengan garis pemisah vertikal tipis.
      7. **Seksi 7 — Footer & Ilustrasi Lanskap Sekolah:** Diawali **SVG Wave/Cloud Top Edge** menuju latar `bg-sky-hero` (`#74A8DA`), ditutup ilustrasi panorama awan krem, pohon biru, semak terakota, dan padang rumput hijau (`#ADB37E`) di bagian paling bawah.
 
@@ -99,7 +99,7 @@ Kombinasi tipografi memadukan **Humanist/Geometric Sans-Serif yang bersih** untu
   - Ikon kotak membulat (`rounded-xl`, `w-9 h-9`, latar putih `#FFFFFF`) berisi simbol koin/donasi (`P` / hati / tangan berbagi) berwarna `#232F3A` & `#E87B5A`.
   - Teks **"Pagi Berbagi"** (`font-bold`, teks gelap `#1E252B` atau putih kontras tinggi sesuai keterbacaan).
 - **Tengah (Navigasi Publik):**
-  - Tautan horizontal bersih: `Transparansi`, `Campaign`, `Cara Kerja`, `Peran`, `Ajukan Bantuan`.
+  - Tautan horizontal bersih: `Transparansi`, `Cara Kerja`, `Peran`, `Ajukan Bantuan`.
   - Ukuran `13px`–`14px`, `font-medium`, jarak antar tautan `gap-6 lg:gap-8`.
 - **Kanan (Aksi Cepat):**
   - Tautan teks `Lacak Tiket` di sebelah kiri tombol.
@@ -122,19 +122,15 @@ Kombinasi tipografi memadukan **Humanist/Geometric Sans-Serif yang bersih** untu
   - Siluet burung putih/biru muda terbang di dekat judul/metrik kanan atas.
   - Pembatas bawah berupa gelombang awan organik berwarna `#FAF5EB`.
 
-### 5.3. Seksi Laporan Penyaluran & Campaign Aktif (Latar `#FAF5EB`)
+### 5.3. Seksi Laporan Penyaluran Dana (Latar `#FAF5EB`)
 - **Header Seksi:**
-  - Eyebrow terracotta: `TRANSPARANSI DANA & CAMPAIGN AKTIF`
-  - Judul H2 (2 baris di kiri): `"Laporan Penyaluran & Campaign Aktif"` beserta sub-deskripsi.
-  - **Filter Tabs (di kanan atas):** Tab teks minimalis (`Semua Dana`, `Infak Masjid`, `Pagi Berbagi`, `Campaign`) dengan garis bawah tipis (`border-b-2 border-[#1E252B]`) pada tab aktif.
-- **Konten Utama (Grid 12 Kolom — `lg:col-span-7` Tabel Kiri + `lg:col-span-5` Campaign Kanan):**
-  - **Kiri — Tabel Editorial Laporan Penyaluran:**
-    - **Bukan tabel berkotak/bordered penuh!** Hanya menggunakan garis horizontal halus (`border-b border-[#DDD5C7]`).
-    - Kolom: `TANGGAL` (`12 Nov 2026`), `URAIAN PENGELUARAN` (judul tebal + sub-baris penerima/keterangan), `SUMBER DANA` (teks berwarna terracotta `#E87B5A` atau sage `#6E824C`), `NO. NOTA` (`NOTA/PB/2026/018` dengan font tabular/mono), dan `NOMINAL` (rata kanan, tebal, contoh `Rp 1.500.000`).
-    - Footer tabel di bawah baris ke-5: keterangan ringkas di kiri & tautan `"Lihat seluruh laporan pengeluaran ->"` di kanan.
-  - **Kanan — Daftar Campaign Aktif (Dipisahkan garis vertikal tipis `border-l border-[#DDD5C7]` di layar besar):**
-    - Menampilkan 2 item campaign secara bertumpuk vertikal (contoh: *"Peduli Banjir Wilayah Selatan"* dan *"Renovasi Tempat Wudu Masjid"*).
-    - Setiap item memuat: badge kategori + sisa hari di kanan atas, judul campaign tebal, deskripsi 2 baris, **progress bar tipis (`h-1.5 rounded-full bg-[#E5DEC9]`)** dengan isian berwarna terracotta (`#E87B5A`) untuk item pertama dan sage green (`#8FA36B`) untuk item kedua, diikuti nominal terkumpul (`Rp 8.750.000`) di kiri dan persentase/target (`87% dari Rp 10 jt`) di kanan.
+  - Eyebrow terracotta: `TRANSPARANSI DANA`
+  - Judul H2 (di kiri): `"Laporan Penyaluran Dana"` beserta sub-deskripsi.
+  - **Filter Tabs (di kanan atas):** Tab teks minimalis (`Semua Dana`, `Infak Masjid`, `Pagi Berbagi`) dengan garis bawah tipis (`border-b-2 border-[#1E252B]`) pada tab aktif.
+- **Konten Utama (Lebar Penuh — Tabel Editorial Laporan Penyaluran):**
+  - **Bukan tabel berkotak/bordered penuh!** Hanya menggunakan garis horizontal halus (`border-b border-[#DDD5C7]`).
+  - Kolom: `TANGGAL` (`12 Nov 2026`), `URAIAN PENGELUARAN` (judul tebal + sub-baris penerima/keterangan), `SUMBER DANA` (teks berwarna terracotta `#E87B5A` atau sage `#6E824C`), `NO. NOTA` (`NOTA/PB/2026/018` dengan font tabular/mono), dan `NOMINAL` (rata kanan, tebal, contoh `Rp 1.500.000`).
+  - Footer tabel di bawah baris ke-5: keterangan ringkas di kiri & tautan `"Lihat Transparansi Lengkap ->"` di kanan.
 
 ### 5.4. Seksi Alur Kerja — "Dari Jumat Pagi hingga Transparansi Publik" (Latar `#EFE8D8`)
 - **Header 2 Kolom:**
@@ -142,7 +138,7 @@ Kombinasi tipografi memadukan **Humanist/Geometric Sans-Serif yang bersih** untu
   - Kanan: Paragraf pengantar tentang bagaimana pencatatan ganda dihapus dan diganti alur 4 langkah yang terverifikasi.
 - **Horizontal 4-Step Stepper:**
   - 4 lingkaran bernomor (`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center text-white`) yang dihubungkan oleh garis horizontal tipis `1px solid #CFC6B4`:
-    - **Langkah `01`:** Lingkaran **Morning Blue** (`#69A1D4`) — Label kecil `Jumat Pagi di Kelas`, Judul **`Input Cepat Sekretaris`**, deskripsi *quick fill / bulk fill* infak siswa.
+    - **Langkah `01`:** Lingkaran **Morning Blue** (`#69A1D4`) — Label kecil `Jumat Pagi di Kelas`, Judul **`Input Infak Sekretaris`**, deskripsi input nominal infak per siswa secara langsung pada lembar setoran.
     - **Langkah `02`:** Lingkaran **Terracotta Coral** (`#E87B5A`) — Label kecil `Hitung Fisik Otomatis`, Judul **`Smart Cash Counter`**, deskripsi hitung pecahan uang kertas & koin hingga cocok dengan angka digital.
     - **Langkah `03`:** Lingkaran **Sage Olive Green** (`#8FA36B`) — Label kecil `Validasi Uang & Map`, Judul **`Verifikasi & Persetujuan`**, deskripsi verifikasi setoran oleh Guru PJ dan persetujuan pengeluaran oleh Kepala Sekolah.
     - **Langkah `04`:** Lingkaran **Charcoal Navy** (`#232F3A`) — Label kecil `Akuntabilitas Sekolah`, Judul **`Nota PDF & Transparansi`**, deskripsi penerbitan nomor nota otomatis dan publikasi ke halaman transparansi.
@@ -156,31 +152,22 @@ Kombinasi tipografi memadukan **Humanist/Geometric Sans-Serif yang bersih** untu
     - **Ilustrasi Pohon Biru & Semak Terakota** di ruang bawah kolom kiri.
   - **Kolom Kanan (4 Baris Editorial Berurutan dengan Pembatas `border-b border-[#DDD5C7]`):**
     - Setiap baris terbagi menjadi **Sub-kolom Nama Peran (kiri)** dengan ikon bulat kecil dan **Sub-kolom Deskripsi & Highlight Fitur (kanan)**:
-      1. **Sekretaris Rombel** (ikon biru `#69A1D4`) — Input setoran Jumat, *Quick Fill & Smart Cash Counter*.
-      2. **Guru Penanggung Jawab** (ikon terracotta `#E87B5A`) — Verifikasi setoran kelas, kelola akun siswa, buat laporan pengeluaran & campaign.
-      3. **Kepala Sekolah** (ikon sage `#8FA36B`) — Persetujuan pengajuan bantuan, pengeluaran, dan campaign beserta pantauan saldo.
-      4. **Siswa** (ikon charcoal `#232F3A`) — Pantau rekap infak pribadi, kartu cap Jumat, papan konsistensi, dan transparansi dana.
+      1. **Sekretaris Rombel** (ikon biru `#69A1D4`) — Input setoran Jumat per siswa & *Smart Cash Counter*.
+      2. **Guru Penanggung Jawab** (ikon terracotta `#E87B5A`) — Verifikasi setoran kelas, kelola akun siswa, dan buat laporan pengeluaran beserta nota PDF.
+      3. **Kepala Sekolah** (ikon sage `#8FA36B`) — Persetujuan pengajuan bantuan dan laporan pengeluaran beserta pantauan saldo.
+      4. **Siswa** (ikon charcoal `#232F3A`) — Pantau rekap infak pribadi, kartu cap Jumat (di halaman profil), papan konsistensi, dan transparansi dana.
 
-### 5.6. Seksi Gamifikasi — "Kartu Cap Jumat & Jejak Konsistensi" (Latar `#EFE8D8`)
+### 5.6. Seksi Gamifikasi — "Jejak Konsistensi Partisipasi" (Latar `#EFE8D8`)
 - **Aturan Etika Visual & Data:**
-  - Sesuai PRD dan mockup, gamifikasi **merayakan konsistensi dan kekompakan partisipasi mingguan**, **BUKAN** memamerkan besar nominal infak pribadi siswa.
-- **Grid 2 Kolom Seimbang (`lg:grid-cols-12`, `gap-8 items-start`):**
-  - **Kolom Kiri (`lg:col-span-5`):**
-    - Eyebrow + Judul H2 dengan **Font Serif Editorial**: `"Kartu Cap Jumat & Jejak Konsistensi"`.
-    - Paragraf penjelasan sistem cap mingguan dan poin konsistensi.
-    - **Komponen 1: Kartu Cap Jumat (Notebook Stamp Card):**
-      - Kotak putih `#FFFFFF`, `border: 1.5px solid #2C343C`, `rounded-xl` (`12px`), `p-5`, bayangan tipis tajam (`shadow-[0_3px_0_#2C343C]` atau tanpa blur berlebihan).
-      - Header dalam kartu: Nama/periode semester di kiri + badge pill hijau muda (`4 Minggu Berturut`) di kanan.
-      - **Grid 4x2 (8 Kotak Cap Jumat):**
-        - Setiap kotak berukuran seragam, `rounded-lg`, menampilkan ikon lingkaran cap (`✓`), label `Jumat 1` s/d `Jumat 8`, dan status singkat.
-        - Kotak yang sudah tercap menggunakan warna pastel lembut bergantian: **Soft Sage** (`bg-[#EDF3E4] border-[#C5D6B0]`), **Soft Sky Blue** (`bg-[#E7F1FC] border-[#B9D4F1]`), dan **Soft Peach/Coral** (`bg-[#FCEAE3] border-[#F2C2B0]`).
-        - Kotak minggu mendatang yang belum terisi berwarna krem pucat (`bg-[#FAF7F0] border-dashed border-[#D6CFC0]`) dengan ikon lingkaran redup.
-  - **Kolom Kanan (`lg:col-span-7`):**
-    - **Komponen 2: Folder Card "Rombel Paling Konsisten" (Tabbed Notebook Folder):**
-      - Memiliki **3 Folder Tabs menempel di bagian atas luar kartu** (`Rombel`, `Rayon`, `Siswa`) dengan border atas & samping `1.5px solid #2C343C` dan `rounded-t-lg`. Tab aktif (`Rombel`) berlatar putih `#FFFFFF` menyatu dengan badan kartu; tab nonaktif berlatar pastel biru (`#E7F1FC`) dan hijau (`#EDF3E4`).
-      - Badan kartu: latar putih `#FFFFFF`, `border: 1.5px solid #2C343C`, `rounded-b-xl rounded-tr-xl`, `p-6`.
-      - Isi daftar peringkat (3 baris utama, misal `PPLG XI-1`, `TJKT X-2`, `DKV XII-1`):
-        - Setiap baris memiliki badge peringkat kotak kecil di kiri, nama rombel & tingkat partisipasi, badge pill status di kanan, persentase (`98%`, `95%`, `92%`), dan **progress bar penuh** dengan warna khas berurutan: **Sage Green (`#8FA36B`)**, **Terracotta (`#E87B5A`)**, dan **Morning Blue (`#69A1D4`)**.
+  - Sesuai PRD, gamifikasi **merayakan konsistensi dan kekompakan partisipasi mingguan**, **BUKAN** memamerkan besar nominal infak pribadi siswa.
+- **Podium Horizontal Tanpa Card Pembungkus (Selaras dengan Gaya Pastoral Editorial):**
+  - Menggunakan judul sans-serif standar (`Plus Jakarta Sans`, `text-2xl sm:text-[32px] font-bold`), bar subjudul + **segmented pill tab switcher** (`Rombel` | `Rayon` berlatar `#FAF5EB` dengan pill aktif Charcoal Navy `#232F3A`), dan tautan cepat `"Lihat Papan Lengkap ->"`.
+  - **Podium 3 Kolom Horizontal (`grid-cols-3 items-end gap-0`, urutan `2 | 1 | 3`):** Tampil langsung di atas latar sand `#EFE8D8` tanpa kartu putih pembungkus.
+    - Setiap posisi menampilkan ikon **trofi SVG**, nama rombel/rayon, persentase keaktifan & poin (`tabular-nums`), dan lencana penghargaan di atas blok podium bertingkat:
+      - **Peringkat 1 (Tengah, tertinggi):** Soft Sage (`#EDF3E4`), border atas `#8FA36B`, angka besar `1` (`#4E6330`), progress bar `#6E824C`.
+      - **Peringkat 2 (Kiri, sedang):** Soft Sky Blue (`#E7F1FC`), border atas `#69A1D4`, angka besar `2` (`#346392`), progress bar `#4A80B0`.
+      - **Peringkat 3 (Kanan, terendah):** Soft Coral (`#FCEAE3`), border atas `#E87B5A`, angka besar `3` (`#A84628`), progress bar `#D66A4A`.
+  - *(Catatan: Komponen Kartu Cap Jumat tetap digunakan di halaman internal Profil Siswa `/siswa/profil` pada `US-23`.)*
 
 ### 5.7. Seksi Pengajuan & Pelacakan — "Butuh Bantuan untuk Siswa atau Warga Sekitar?" (Latar `#FAF5EB`)
 - **Grid 2 Kolom dengan Garis Pemisah Vertikal (`border-l border-[#DDD5C7]`):**

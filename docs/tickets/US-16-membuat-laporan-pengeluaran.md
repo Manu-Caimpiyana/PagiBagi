@@ -13,7 +13,7 @@
 
 ## 1. Objective
 
-Membangun modul pencatatan dan pengajuan **Laporan Pengeluaran Dana** pada dashboard **Guru PJ** (`/guru-pj/pengeluaran`) sehingga setiap penggunaan uang *Infak Masjid*, *Dana Pagi Berbagi*, maupun *Campaign* terdokumentasi lengkap dengan rincian barang (`expense_items`), foto bukti, penanda visibilitas transparansi (`is_public`), serta jalur persetujuan ke Kepala Sekolah.
+Membangun modul pencatatan dan pengajuan **Laporan Pengeluaran Dana** pada dashboard **Guru PJ** (`/guru-pj/pengeluaran`) sehingga setiap penggunaan uang *Infak Masjid* maupun *Dana Pagi Berbagi* terdokumentasi lengkap dengan rincian barang (`expense_items`), foto bukti, penanda visibilitas transparansi (`is_public`), serta jalur persetujuan ke Kepala Sekolah.
 
 **Cakupan Utama:**
 - Daftar laporan pengeluaran Guru PJ dilengkapi filter (`fund_id`, `status`, rentang tanggal) dan ringkasan **saldo tersedia per dana** (`FundBalanceService`).
@@ -56,7 +56,7 @@ Membangun modul pencatatan dan pengajuan **Laporan Pengeluaran Dana** pada dashb
 | Kolom | Tipe Data | Constraint | Penggunaan di US-16 |
 | :--- | :--- | :--- | :--- |
 | `id` | `bigint unsigned` | `PK`, AI | Parameter route `{expense}` |
-| `fund_id` | `bigint unsigned` | `FK -> funds.id` (`RESTRICT`) | Dana sumber yang dipakai (`masjid`, `pagi_berbagi`, atau `campaign`) |
+| `fund_id` | `bigint unsigned` | `FK -> funds.id` (`RESTRICT`) | Dana sumber yang dipakai (`masjid` atau `pagi_berbagi`) |
 | `donation_request_id` | `bigint unsigned` | `NULLABLE`, `FK -> donation_requests.id` (`SET NULL`) | Opsional: menautkan ke pengajuan bantuan berstatus `approved` |
 | `title` | `varchar(255)` | `NOT NULL` | Judul laporan pengeluaran |
 | `purpose_type` | `enum` | `'bantuan_siswa'`, `'bantuan_warga'`, `'kegiatan'`, `'pembangunan_masjid'`, `'operasional'`, `'lainnya'` | Kategori tujuan pengeluaran sesuai ERD |
@@ -115,7 +115,7 @@ Di dalam grup `Route::prefix('guru-pj')->name('guru-pj.')->middleware(['isLogged
 
 ### 4.3. Aturan Validasi Input
 
-- `fund_id`: `required|integer|exists:funds,id` (hanya dana bertipe `masjid`, `pagi_berbagi`, atau `campaign` berstatus `active`/`completed`).
+- `fund_id`: `required|integer|exists:funds,id` (hanya dana bertipe `masjid` atau `pagi_berbagi` berstatus `active`/`completed`).
 - `donation_request_id`: `nullable|integer|exists:donation_requests,id` (wajib berstatus `approved` dan belum tertaut ke `expenses` lain berstatus `pending_approval`/`approved`/`draft`).
 - `title`: `required|string|max:255`
 - `purpose_type`: `required|in:bantuan_siswa,bantuan_warga,kegiatan,pembangunan_masjid,operasional,lainnya`

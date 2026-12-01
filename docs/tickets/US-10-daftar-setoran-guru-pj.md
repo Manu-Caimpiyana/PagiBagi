@@ -17,7 +17,7 @@ Membangun halaman utama **Dashboard Guru PJ** (`/guru-pj/verifikasi`) sebagai pu
 
 **Cakupan Utama:**
 - Menampilkan ringkasan metrik antrean verifikasi (jumlah setoran `submitted` menunggu verifikasi, `revision_requested`, `verified`) serta saldo dana terverifikasi terkini (`FundBalanceService`).
-- Menampilkan daftar setoran kelas (`collection_submissions`) dengan kolom: Rombel, Tanggal Jumat, Rincian Total Digital & Fisik per Dana (`Infak Masjid`, `Dana Pagi Berbagi`, `Campaign`), Waktu Kirim (`submitted_at`), Status, dan tautan ke halaman detail (`US-11`).
+- Menampilkan daftar setoran kelas (`collection_submissions`) dengan kolom: Rombel, Tanggal Jumat, Rincian Total Digital & Fisik per Dana (`Infak Masjid` dan `Dana Pagi Berbagi`), Waktu Kirim (`submitted_at`), Status, dan tautan ke halaman detail (`US-11`).
 - Menyediakan filter berdasarkan **Status** (default/prioritas tab `submitted` beserta `all`, `revision_requested`, `verified`, `draft`), **Tanggal / Rentang Tanggal Jumat**, dan **Rombel**, lengkap dengan pagination standar Laravel (`withQueryString()`).
 - Menyertakan panel **"Rombel Belum Menyetor pada Jumat Terpilih"**: memilih tanggal Jumat target (default Jumat hari ini bila Jumat, atau Jumat terakhir sebelumnya) untuk menampilkan rombel yang memiliki siswa aktif namun belum berstatus `submitted`/`verified` pada tanggal tersebut (membedakan status *"Belum Membuka Setoran"*, *"Masih Draft"*, atau *"Perlu Revisi"* beserta nama sekretaris aktifnya).
 - Menandai notifikasi terkait di tabel `notifications` sebagai dibaca (`read_at = now()`) apabila halaman dibuka melalui tautan notifikasi (`?notification_id=...`).
@@ -63,7 +63,7 @@ Membangun halaman utama **Dashboard Guru PJ** (`/guru-pj/verifikasi`) sebagai pu
 | :--- | :--- | :--- |
 | **Controller** | `App\Http\Controllers\VerificationController` | Menangani request `index` daftar setoran masuk, filter, pagination, pemantauan rombel belum menyetor, dan penandaan notifikasi dibaca. |
 | **Service** | `App\Services\Collections\VerificationService` | Menyediakan query daftar setoran terpaginasi, ringkasan status antrean, dan kalkulasi `getUnsubmittedRombelsForDate(string $fridayDate)`. |
-| **Service** | `App\Services\Funds\FundBalanceService` | Menyediakan ringkasan saldo dana terverifikasi (`masjid`, `pagi_berbagi`, `campaign`) untuk kartu ringkasan atas dashboard Guru PJ. |
+| **Service** | `App\Services\Funds\FundBalanceService` | Menyediakan ringkasan saldo dana terverifikasi (`masjid`, `pagi_berbagi`) untuk kartu ringkasan atas dashboard Guru PJ. |
 
 ### 4.2. Daftar Route (`routes/web.php`)
 
@@ -204,6 +204,9 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/GuruPj/Verificati
 ---
 
 ## 11. Changelog & Catatan
+
+- **2026-12-01 — Penyesuaian Kolom Rincian Dana & Fisik Gabungan Rombel:**
+  - Memperbarui `resources/views/guru-pj/verifikasi/index.blade.php` dan `VerificationListTest.php` agar setiap baris menampilkan total digital per dana diikuti baris **Fisik Rombel** (`collection_submissions.physical_amount`) beserta penanda selisih terhadap total digital gabungan.
 
 - **2026-11-29 — Implementasi & Verifikasi Selesai (`Done`):**
   - Membangun `App\Services\Funds\FundBalanceService` untuk menghitung saldo dana terverifikasi (`verified_amount` setoran `verified` dikurangi `total_amount` pengeluaran `approved`).

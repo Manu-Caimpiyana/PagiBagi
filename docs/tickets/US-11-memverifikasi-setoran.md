@@ -249,6 +249,10 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/GuruPj/VerifySubm
 
 ## 11. Changelog & Catatan
 
+- **2026-12-01 — Penyesuaian Detail Pecahan Gabungan & Default Input Verifikasi:**
+  - Memperbarui `resources/views/guru-pj/verifikasi/show.blade.php` dan `VerifySubmissionTest.php` agar menampilkan 1 kartu **Smart Cash Counter Rombel** (rincian 8 pecahan dari `collection_submissions.cash_breakdown` & perbandingan Total Digital Gabungan vs Total Fisik Gabungan, dilengkapi pill digital per dana).
+  - Form pengesahan Guru PJ tetap menyediakan input nominal sah (`verified_amounts[fund_id]`) per dana dengan nilai bawaan otomatis dari `digital_amount` masing-masing dana (tetap dapat diubah dengan catatan wajib bila berbeda).
+
 - **2026-11-29 — Implementasi & Verifikasi Selesai (`Done`):**
   - Membuat `App\Notifications\SubmissionStatusUpdatedNotification` (extends `BaseAppNotification`) untuk notifikasi hasil verifikasi (`verified`) maupun permintaan revisi (`revision_requested`) ke sekretaris pengirim setoran.
   - Menambahkan `verifySubmission()` dan `requestRevision()` pada `VerificationService` (`DB::transaction` + `lockForUpdate()`, guard status `submitted`, pencatatan `status_history`, dan dispatch notifikasi unik).

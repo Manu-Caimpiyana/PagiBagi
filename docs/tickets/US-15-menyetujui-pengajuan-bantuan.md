@@ -16,7 +16,7 @@
 Membangun halaman pusat **Dashboard Kepala Sekolah** (`/kepala-sekolah/persetujuan`, menggantikan placeholder `DashboardController@kepalaSekolah` dari `US-01`) sekaligus fitur keputusan **Persetujuan Pengajuan Bantuan** agar Kepala Sekolah dapat meninjau pengajuan yang sudah diperiksa Guru PJ (`pending_kepsek`), menetapkan nominal yang disetujui serta dana sumbernya, atau menolaknya disertai alasan sehingga penyaluran dana selalu sesuai kebijakan sekolah.
 
 **Cakupan Utama:**
-- Menyediakan halaman utama `/kepala-sekolah/persetujuan` yang menampilkan ringkasan **saldo tersedia per dana** (`Infak Masjid`, `Dana Pagi Berbagi`, `Campaign` via `FundBalanceService`), jumlah antrean persetujuan (Pengajuan Bantuan, Pengeluaran, Campaign), serta tab daftar **Pengajuan Bantuan** (`pending_kepsek`, `approved`, `rejected`, `disbursed`, `all`).
+- Menyediakan halaman utama `/kepala-sekolah/persetujuan` yang menampilkan ringkasan **saldo tersedia per dana** (`Infak Masjid` dan `Dana Pagi Berbagi` via `FundBalanceService`), jumlah antrean persetujuan (Pengajuan Bantuan dan Pengeluaran), serta tab daftar **Pengajuan Bantuan** (`pending_kepsek`, `approved`, `rejected`, `disbursed`, `all`).
 - Menampilkan detail pengajuan bantuan: kode tiket (`ticket_code`), identitas pengaju (`requester_name`, `requester_type`, `requester_phone`), judul & alasan permohonan, nominal diminta (`amount_requested`), dokumen pendukung (`document_path`), serta hasil pemeriksaan Guru PJ (`reviewer.name`, `reviewed_at`, dan `review_note`).
 - Menyediakan aksi **Setujui Pengajuan (`approved`)**: menetapkan `fund_id` (dana sumber aktif) dan `amount_approved` (`1 <= amount_approved <= amount_requested`), dengan **penolakan keras** apabila `amount_approved > saldo dana sumber saat ini`.
 - Menyediakan aksi **Tolak Pengajuan (`rejected`)** dengan alasan penolakan (`rejection_note`) yang wajib diisi.
@@ -24,14 +24,14 @@ Membangun halaman pusat **Dashboard Kepala Sekolah** (`/kepala-sekolah/persetuju
 
 **Di Luar Cakupan US-15:**
 - Formulir pengajuan oleh warga/siswa (`US-13`) dan pemeriksaan awal oleh Guru PJ (`US-14`).
-- Persetujuan Laporan Pengeluaran (`US-17`) dan Persetujuan Campaign (`US-20`), yang akan melengkapi tab pada halaman pusat `/kepala-sekolah/persetujuan`.
+- Persetujuan Laporan Pengeluaran (`US-17`), yang melengkapi tab pada halaman pusat `/kepala-sekolah/persetujuan`.
 
 ---
 
 ## 2. Acceptance Criteria
 
 - [x] Rute `GET /kepala-sekolah/persetujuan` (`kepala-sekolah.persetujuan.index`) menggantikan placeholder `DashboardController@kepalaSekolah`, hanya dapat diakses oleh `kepala_sekolah` (`middleware(['isLoggedIn', 'role:kepala_sekolah'])`), dan peran lain menerima **HTTP 403**.
-- [x] Halaman pusat `/kepala-sekolah/persetujuan` menampilkan kartu ringkasan **Saldo Dana Terverifikasi** (`FundBalanceService`) dan badge jumlah antrean menunggu persetujuan pada masing-masing tab (Pengajuan Bantuan sebagai tab pertama, diikuti slot tab Pengeluaran `US-17` dan Campaign `US-20`).
+- [x] Halaman pusat `/kepala-sekolah/persetujuan` menampilkan kartu ringkasan **Saldo Dana Terverifikasi** (`FundBalanceService`) dan badge jumlah antrean menunggu persetujuan pada masing-masing tab (Pengajuan Bantuan sebagai tab pertama, diikuti tab Laporan Pengeluaran `US-17`).
 - [x] Daftar Pengajuan Bantuan mendukung filter status (`pending_kepsek` sebagai prioritas utama, `approved`, `rejected`, `disbursed`, `all`) dan pagination standar Laravel (`withQueryString()`).
 - [x] Halaman detail (`/kepala-sekolah/persetujuan/bantuan/{donationRequest}`) menampilkan seluruh data pengajuan termasuk dokumen pendukung (`document_path`) dan hasil pemeriksaan Guru PJ (`reviewer.name`, `reviewed_at`, `review_note`), serta otomatis menandai notifikasi Kepala Sekolah terkait `donation_request_id` sebagai dibaca (`read_at = now()`).
 - [x] Aksi **Setujui** dan **Tolak** hanya diizinkan ketika `$donationRequest->status === 'pending_kepsek'`. Pengajuan yang sudah diputuskan (`approved`, `rejected`, `disbursed`, `cancelled`) bersifat **immutable** dan menolak perubahan (`422`).
@@ -96,7 +96,7 @@ Di dalam grup `Route::prefix('kepala-sekolah')->name('kepala-sekolah.')->middlew
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/kepala-sekolah/persetujuan/index.blade.php` | Header eyebrow Sage (`#6E824C`) `DASHBOARD KEPALA SEKOLAH`, judul H2 *"Pusat Persetujuan & Pantauan Saldo"*.<br/>**Baris Kartu Saldo Dana & Antrean (*Tactile Notebook* `#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`):** menampilkan saldo Infak Masjid, Dana Pagi Berbagi, total Campaign aktif, dan counter antrean persetujuan (`tabular-nums`).<br/>**Navigasi Tab Persetujuan:** Tab `Pengajuan Bantuan` (aktif di `US-15`), serta tab `Laporan Pengeluaran` (`US-17`) dan `Campaign` (`US-20`) dengan badge jumlah antrean masing-masing.<br/>**Tabel Editorial Pengajuan Bantuan** (garis horizontal `#DDD5C7`): `KODE TIKET` (`tabular-nums`), `PENGAJU`, `JUDUL PERMOHONAN`, `NOMINAL DIMINTA`, `DIPERIKSA GURU PJ`, `STATUS`, dan tombol `Tinjau →`. |
+| `resources/views/kepala-sekolah/persetujuan/index.blade.php` | Header eyebrow Sage (`#6E824C`) `DASHBOARD KEPALA SEKOLAH`, judul H2 *"Pusat Persetujuan & Pantauan Saldo"*.<br/>**Baris Kartu Saldo Dana & Antrean (*Tactile Notebook* `#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`):** menampilkan saldo Infak Masjid, Dana Pagi Berbagi, dan counter antrean persetujuan (`tabular-nums`).<br/>**Navigasi Tab Persetujuan:** Tab `Pengajuan Bantuan` (aktif di `US-15`) dan tab `Laporan Pengeluaran` (`US-17`) dengan badge jumlah antrean masing-masing.<br/>**Tabel Editorial Pengajuan Bantuan** (garis horizontal `#DDD5C7`): `KODE TIKET` (`tabular-nums`), `PENGAJU`, `JUDUL PERMOHONAN`, `NOMINAL DIMINTA`, `DIPERIKSA GURU PJ`, `STATUS`, dan tombol `Tinjau →`. |
 | `resources/views/kepala-sekolah/persetujuan/bantuan-show.blade.php` | Grid 2 kolom (`lg:grid-cols-12`):<br/>- **Kiri (`lg:col-span-7`):** Detail permohonan, kotak catatan hasil pemeriksaan Guru PJ (`reviewer.name`, `reviewed_at`, `review_note`), dan pratinjau/tautan unduh dokumen pendukung.<br/>- **Kanan (`lg:col-span-5`):** Kartu keputusan *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `shadow-[0_3px_0_#2C343C]`):<br/>  - Jika `pending_kepsek`: Form **Setujui** (pilih dana sumber + tampilkan saldo tersedia dinamis + input `amount_approved` default = `min(amount_requested, saldo)` + tombol pill Sage/Terracotta *"Setujui Pengajuan"*) dan Form **Tolak** (textarea `rejection_note` wajib + tombol pill Charcoal/Soft Coral *"Tolak Pengajuan"*).<br/>  - Jika sudah diputuskan: ringkasan status keputusan *read-only*. |
 
 ---
@@ -191,7 +191,7 @@ public function approve(
 | Pengajuan sudah berstatus `approved`, `rejected`, `disbursed`, atau `pending_guru` lalu ditembak via POST `/setujui` atau `/tolak` | Ditolak secara server-side karena hanya status `pending_kepsek` yang dapat diputuskan (*immutable*). |
 | Dua tab browser memutuskan pengajuan yang sama bersamaan | `lockForUpdate()` memastikan hanya request pertama yang berhasil; request kedua ditolak bersih. |
 | Kepala Sekolah menekan **Tolak** tanpa mengisi alasan (`rejection_note`) | Validasi menolak (`min:5`) dan mempertahankan halaman agar alasan wajib diisi. |
-| Pengajuan sebelumnya sudah disetujui (`approved`), lalu campaign yang menjadi dana sumbernya ditutup (`completed`) sebelum dicairkan | Laporan pengeluaran (`US-16`) tetap bisa memilih dana yang bersaldo; pencairan akhir tetap dicek di `US-17`. |
+| Pengajuan sebelumnya sudah disetujui (`approved`), lalu saldo dana sumber berkurang sebelum dicairkan | Laporan pengeluaran (`US-16`) tetap mengecek saldo terkini saat diajukan; pencairan akhir tetap dicek di `US-17`. |
 
 ---
 
@@ -225,7 +225,7 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/KepalaSekolah/Don
 ## 11. Changelog & Catatan
 
 - **2026-11-26 — Pembuatan Tiket Lokal & Sinkronisasi ke Notion (`Not started`):**
-  - Tiket `US-15` disusun bersama rangkaian tiket Dashboard Kepala Sekolah (`US-15`, `US-17`, `US-20`) dan disinkronkan di lokal serta Project Board Notion **PagiBagi** ([US-15: Menyetujui Pengajuan Bantuan](https://app.notion.com/p/424269c75b5281f38282e09276967695)).
+  - Tiket `US-15` disusun bersama rangkaian tiket Dashboard Kepala Sekolah (`US-15`, `US-17`) dan disinkronkan di lokal serta Project Board Notion **PagiBagi** ([US-15: Menyetujui Pengajuan Bantuan](https://app.notion.com/p/424269c75b5281f38282e09276967695)).
   - Keputusan desain yang dikonfirmasi user:
     1. Menambahkan kolom **`donation_requests.review_note`** (`text`, nullable) pada `docs/erd_PagiBagi.md` dan `DB-01` agar catatan Guru PJ dapat dibaca Kepala Sekolah.
     2. `amount_approved` dibatasi **`1 <= amount_approved <= amount_requested`** dan **ditolak keras** bila melebihi saldo dana saat ini.
