@@ -42,28 +42,4 @@
             </div>
         </div>
     </section>
-@elseif ((is_array($credential) && ($credential['mode'] ?? null) === 'import') || ($hasImportCredentials ?? false))
-    <section class="pb-notebook-card overflow-hidden p-5 sm:p-6" id="import-credential-banner">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-                <span id="import-credential-banner-badge" class="inline-flex items-center rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#346392]">
-                    Unduh Sekali Pasca-Impor
-                </span>
-                <h3 id="import-credential-banner-title" class="mt-2 text-base font-extrabold text-[#1E252B]">
-                    {{ $credential['title'] ?? 'Daftar Kata Sandi Awal Hasil Impor Tersedia' }}
-                </h3>
-                <p id="import-credential-banner-desc" class="mt-1 text-xs text-[#4E565E]">
-                    File Excel daftar kata sandi awal hanya dapat diunduh <strong>satu kali</strong> dari sesi ini. Setelah diunduh, file otomatis dihapus demi keamanan.
-                </p>
-            </div>
-
-            <a
-                id="import-credential-download-btn"
-                href="{{ route('guru-pj.akun.import.credentials') }}"
-                class="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#232F3A] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#161F27]"
-            >
-                <span>Unduh Daftar Kata Sandi Awal (.xlsx)</span>
-            </a>
-        </div>
-    </section>
 @endif

@@ -132,60 +132,51 @@
                             <th class="py-3 pl-3 pr-5 text-right sm:pr-6">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="guru-pengeluaran-tbody" class="divide-y divide-[#DDD5C7]">
-                        @forelse ($expenses as $item)
-                            @php
-                                $badge = $statusBadges[$item->status] ?? $statusBadges['draft'];
-                            @endphp
-                            <tr id="guru-pengeluaran-row-{{ $item->id }}" class="transition hover:bg-[#FAF5EB]/55">
-                                <td class="tabular-nums whitespace-nowrap py-3.5 pl-5 pr-3 font-semibold text-[#4E565E] sm:pl-6">
-                                    {{ $item->expense_date?->translatedFormat('d M Y') }}
-                                </td>
-                                <td class="px-3 py-3.5">
-                                    <p id="guru-pengeluaran-title-{{ $item->id }}" class="font-bold text-[#1E252B]">{{ $item->title }}</p>
-                                    <p id="guru-pengeluaran-beneficiary-{{ $item->id }}" class="text-[11px] text-[#7C7A72]">Penerima: {{ $item->beneficiary_name }}</p>
-                                </td>
-                                <td class="px-3 py-3.5">
-                                    <p class="font-semibold text-[#1E252B]">{{ $item->fund?->name ?? '-' }}</p>
-                                    <p class="text-[11px] text-[#7C7A72]">{{ $purposeLabels[$item->purpose_type] ?? $item->purpose_type }}</p>
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-extrabold text-[#1E252B]">
-                                    Rp {{ number_format($item->total_amount, 0, ',', '.') }}
-                                </td>
-                                <td class="whitespace-nowrap px-3 py-3.5">
-                                    <span id="guru-pengeluaran-status-{{ $item->id }}" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                        {{ $badge['label'] }}
-                                    </span>
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap px-3 py-3.5 font-mono text-[11px] font-bold text-[#4E565E]">
-                                    {{ $item->receipt_number ?? '-' }}
-                                </td>
-                                <td class="whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6">
-                                    <a
-                                        id="guru-pengeluaran-btn-show-{{ $item->id }}"
-                                        href="{{ route('guru-pj.pengeluaran.show', $item) }}"
-                                        class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#1E252B] transition hover:bg-[#232F3A] hover:text-white"
-                                    >
-                                        Detail &rarr;
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="guru-pengeluaran-empty-row">
-                                <td colspan="7" class="px-6 py-10 text-center text-sm text-[#7C7A72]">
-                                    Belum ada laporan pengeluaran pada filter ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="guru-pengeluaran-tbody" class="divide-y divide-[#DDD5C7]"></tbody>
                 </table>
             </div>
-
-            @if ($expenses->hasPages())
-                <div id="guru-pengeluaran-pagination" class="border-t border-[#EFE8D8] bg-white px-5 py-4 sm:px-6">
-                    {{ $expenses->links() }}
-                </div>
-            @endif
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        const filterForm = document.getElementById('guru-pengeluaran-filter-form');
+        const dt = window.initPagiBagiDataTable('#guru-pengeluaran-table', {
+            ajax: {
+                url: @json(route('guru-pj.pengeluaran.index')),
+                data: function (d) {
+                    d.status = document.getElementById('guru-pengeluaran-input-status')?.value || @json($activeStatus);
+                    d.fund_id = document.getElementById('guru-pengeluaran-select-fund')?.value || '';
+                    d.date_from = document.getElementById('guru-pengeluaran-input-date-from')?.value || '';
+                    d.date_to = document.getElementById('guru-pengeluaran-input-date-to')?.value || '';
+                    d.q = document.getElementById('guru-pengeluaran-input-search')?.value || '';
+                },
+            },
+            order: [[0, 'desc']],
+            columns: [
+                { data: 'expense_date', name: 'expense_date', className: 'whitespace-nowrap py-3.5 pl-5 pr-3 sm:pl-6' },
+                { data: 'title', name: 'title', className: 'px-3 py-3.5' },
+                { data: 'fund_purpose', name: 'fund_purpose', orderable: false, className: 'px-3 py-3.5' },
+                { data: 'total_amount', name: 'total_amount', className: 'whitespace-nowrap px-3 py-3.5 text-right' },
+                { data: 'status', name: 'status', className: 'whitespace-nowrap px-3 py-3.5' },
+                { data: 'receipt_number', name: 'receipt_number', className: 'whitespace-nowrap px-3 py-3.5' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6' },
+            ],
+            language: {
+                emptyTable: 'Belum ada laporan pengeluaran pada filter ini.',
+                zeroRecords: 'Belum ada laporan pengeluaran pada filter ini.',
+                searchPlaceholder: 'Cari judul, penerima, dana, atau nota...',
+            },
+        });
+
+        if (filterForm && dt) {
+            filterForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                dt.ajax.reload();
+            });
+        }
+    });
+</script>
+@endpush

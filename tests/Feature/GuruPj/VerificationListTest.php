@@ -103,9 +103,11 @@ class VerificationListTest extends TestCase
             ->assertSee('X PPLG 1')
             ->assertSee('Rp 110.000');
 
-        // Filter verified + rombelB + date range
+        // Filter verified + rombelB + date range via Yajra DataTables AJAX
         $this->actingAs($guruPj)
-            ->get(route('guru-pj.verifikasi.index', [
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('guru-pj.verifikasi.index', [
+                'table' => 'submissions',
                 'status' => 'verified',
                 'rombel_id' => $rombelB->id,
                 'date_from' => '2026-11-19',
@@ -161,7 +163,11 @@ class VerificationListTest extends TestCase
         $this->assertNotContains('X Sudah Kirim', $names);
         $this->assertNotContains('X Tanpa Siswa', $names);
 
-        $response->assertSee('Sekretaris Satu')
+        $this->actingAs($guruPj)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('guru-pj.verifikasi.index', ['table' => 'monitor', 'monitor_date' => $monitorDate]))
+            ->assertOk()
+            ->assertSee('Sekretaris Satu')
             ->assertSee('Belum Membuka Setoran')
             ->assertSee('Masih Draft');
     }

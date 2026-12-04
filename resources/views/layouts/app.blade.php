@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script>window.__pbDtQueue=window.__pbDtQueue||[];window.pbOnDtReady=function(fn){if(typeof window.onPagiBagiDataTableReady==='function'){window.onPagiBagiDataTableReady(fn);}else{window.__pbDtQueue.push(fn);}};</script>
     @stack('styles')
 </head>
 <body class="min-h-screen bg-[#FAF5EB] text-[#1E252B] antialiased selection:bg-[#FCEAE3] selection:text-[#1E252B]">

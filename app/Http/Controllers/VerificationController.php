@@ -9,9 +9,11 @@ use App\Services\Collections\VerificationService;
 use App\Services\Funds\FundBalanceService;
 use App\Services\Notifications\NotificationDispatcherService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class VerificationController extends Controller
 {
@@ -22,7 +24,7 @@ class VerificationController extends Controller
         private readonly NotificationDispatcherService $notificationDispatcher,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $validated = $request->validate([
             'status' => ['nullable', 'in:all,submitted,revision_requested,verified,draft'],
@@ -31,6 +33,7 @@ class VerificationController extends Controller
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'monitor_date' => ['nullable', 'date'],
             'notification_id' => ['nullable', 'uuid'],
+            'table' => ['nullable', 'in:submissions,monitor'],
         ]);
 
         $user = $request->user();
@@ -61,8 +64,15 @@ class VerificationController extends Controller
             'date_to' => $validated['date_to'] ?? null,
         ];
 
+        if ($request->ajax()) {
+            if (($validated['table'] ?? 'submissions') === 'monitor') {
+                return $this->monitorDataTable($monitorDate);
+            }
+
+            return $this->submissionsDataTable($filters);
+        }
+
         $statusCounts = $this->verificationService->getStatusCounts();
-        $submissions = $this->verificationService->getFilteredSubmissions($filters);
         $unsubmittedRombels = $this->verificationService->getUnsubmittedRombelsForDate($monitorDate);
         $fundBalances = $this->fundBalanceService->getActiveFundBalances();
         $totalVerifiedBalance = (int) $fundBalances->sum('balance');
@@ -73,18 +83,141 @@ class VerificationController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('guru-pj.verifikasi.index', [
-            'user' => $user,
-            'activeStatus' => $activeStatus,
-            'filters' => $filters,
-            'monitorDate' => $monitorDate,
-            'statusCounts' => $statusCounts,
-            'submissions' => $submissions,
-            'unsubmittedRombels' => $unsubmittedRombels,
-            'fundBalances' => $fundBalances,
-            'totalVerifiedBalance' => $totalVerifiedBalance,
-            'rombels' => $rombels,
-        ]);
+        return view('guru-pj.verifikasi.index', compact(
+            'user',
+            'activeStatus',
+            'filters',
+            'monitorDate',
+            'statusCounts',
+            'unsubmittedRombels',
+            'fundBalances',
+            'totalVerifiedBalance',
+            'rombels',
+        ));
+    }
+
+    /**
+     * @param  array{status: string, rombel_id: mixed, date_from: mixed, date_to: mixed}  $filters
+     */
+    private function submissionsDataTable(array $filters): JsonResponse
+    {
+        $statusBadges = [
+            'submitted' => ['label' => 'Menunggu Verifikasi', 'class' => 'border-[#B9D4F1] bg-[#E7F1FC] text-[#346392]'],
+            'revision_requested' => ['label' => 'Perlu Revisi', 'class' => 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]'],
+            'verified' => ['label' => 'Terverifikasi', 'class' => 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]'],
+            'draft' => ['label' => 'Draft', 'class' => 'border-[#D6CFC0] bg-[#EFE8D8] text-[#5C584F]'],
+        ];
+
+        $query = $this->verificationService->getFilteredSubmissionsQuery($filters);
+
+        return DataTables::eloquent($query)
+            ->setRowId(fn (CollectionSubmission $submission): string => 'verifikasi-row-'.$submission->id)
+            ->setRowClass('transition-colors hover:bg-[#FAF5EB]/45')
+            ->addColumn('rombel_info', function (CollectionSubmission $submission): string {
+                $rombelName = e($submission->rombel?->name ?? '-');
+                $academicYear = e($submission->rombel?->academic_year ?? '-');
+                $submitter = $submission->submitter
+                    ? ' &middot; '.e($submission->submitter->name)
+                    : '';
+
+                return '<p id="verifikasi-row-rombel-'.$submission->id.'" class="font-extrabold text-[#1E252B]">'.$rombelName.'</p>'
+                    .'<p id="verifikasi-row-meta-'.$submission->id.'" class="text-[11px] text-[#7C7A72]">TA '.$academicYear.$submitter.'</p>';
+            })
+            ->filterColumn('rombel_info', function ($query, $keyword): void {
+                $like = '%'.$keyword.'%';
+                $query->where(function ($sub) use ($like): void {
+                    $sub->whereHas('rombel', fn ($q) => $q->where('name', 'like', $like)->orWhere('academic_year', 'like', $like))
+                        ->orWhereHas('submitter', fn ($q) => $q->where('name', 'like', $like));
+                });
+            })
+            ->editColumn('collection_date', function (CollectionSubmission $submission): string {
+                return '<span id="verifikasi-row-date-'.$submission->id.'" class="tabular-nums whitespace-nowrap font-semibold text-[#1E252B]">'
+                    .e($submission->collection_date?->translatedFormat('d M Y') ?? '-')
+                    .'</span>';
+            })
+            ->addColumn('fund_breakdown', function (CollectionSubmission $submission): string {
+                $totalDigital = (int) $submission->fundTotals->sum('digital_amount');
+                $physical = (int) $submission->physical_amount;
+                $hasDiff = $physical !== $totalDigital;
+
+                $html = '<div id="verifikasi-row-funds-'.$submission->id.'" class="space-y-1">';
+                foreach ($submission->fundTotals as $ft) {
+                    $fundName = e($ft->fund?->name ?? 'Dana');
+                    $amount = number_format((int) $ft->digital_amount, 0, ',', '.');
+                    $html .= '<div id="verifikasi-row-'.$submission->id.'-fund-'.$ft->id.'" class="tabular-nums flex items-center gap-2 text-[11px]">'
+                        .'<span class="font-bold text-[#4E565E]">'.$fundName.':</span>'
+                        .'<span class="font-extrabold text-[#1E252B]">Rp '.$amount.'</span>'
+                        .'</div>';
+                }
+
+                $diffBadge = $hasDiff
+                    ? '<span id="verifikasi-row-'.$submission->id.'-diff" class="rounded-full border border-[#F2C2B0] bg-[#FCEAE3] px-1.5 py-0.5 text-[10px] font-bold text-[#A84628]">Selisih</span>'
+                    : '';
+
+                $html .= '<div id="verifikasi-row-'.$submission->id.'-physical" class="tabular-nums flex flex-wrap items-center gap-2 border-t border-[#EFE8D8] pt-1 text-[11px]">'
+                    .'<span class="font-semibold text-[#7C7A72]">Fisik Rombel:</span>'
+                    .'<span class="font-extrabold text-[#1E252B]">Rp '.number_format($physical, 0, ',', '.').'</span>'
+                    .$diffBadge
+                    .'</div></div>';
+
+                return $html;
+            })
+            ->editColumn('submitted_at', function (CollectionSubmission $submission): string {
+                if ($submission->submitted_at) {
+                    return '<span id="verifikasi-row-submitted-at-'.$submission->id.'" class="tabular-nums whitespace-nowrap text-[#4E565E]">'
+                        .e($submission->submitted_at->translatedFormat('d M Y, H:i'))
+                        .'</span>';
+                }
+
+                return '<span id="verifikasi-row-submitted-at-'.$submission->id.'" class="text-[#7C7A72]">Belum dikirim</span>';
+            })
+            ->editColumn('status', function (CollectionSubmission $submission) use ($statusBadges): string {
+                $badge = $statusBadges[$submission->status] ?? $statusBadges['draft'];
+                $handover = $submission->physical_form_handed_over
+                    ? '<span id="verifikasi-row-handover-'.$submission->id.'" class="mt-1 block text-[10px] font-semibold text-[#4E6330]">Map fisik diserahkan</span>'
+                    : '';
+
+                return '<span id="verifikasi-row-status-'.$submission->id.'" class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold '.$badge['class'].'">'
+                    .e($badge['label']).'</span>'.$handover;
+            })
+            ->addColumn('action', function (CollectionSubmission $submission): string {
+                $url = e(route('guru-pj.verifikasi.show', $submission));
+
+                return '<a id="verifikasi-btn-show-'.$submission->id.'" href="'.$url.'" class="inline-flex items-center gap-1 rounded-full bg-[#E87B5A] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#D66A4A]">'
+                    .'<span>Periksa &amp; Verifikasi</span><span aria-hidden="true">&rarr;</span></a>';
+            })
+            ->rawColumns(['rombel_info', 'collection_date', 'fund_breakdown', 'submitted_at', 'status', 'action'])
+            ->toJson();
+    }
+
+    private function monitorDataTable(string $monitorDate): JsonResponse
+    {
+        $unsubmittedStatusLabels = [
+            'not_started' => ['label' => 'Belum Membuka Setoran', 'class' => 'border-[#D6CFC0] bg-[#EFE8D8] text-[#5C584F]'],
+            'draft' => ['label' => 'Masih Draft', 'class' => 'border-[#B9D4F1] bg-[#E7F1FC] text-[#346392]'],
+            'revision_requested' => ['label' => 'Perlu Revisi', 'class' => 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]'],
+        ];
+
+        $rows = $this->verificationService->getUnsubmittedRombelsForDate($monitorDate)
+            ->map(function (array $item) use ($unsubmittedStatusLabels): array {
+                $rombel = $item['rombel'];
+                $uBadge = $unsubmittedStatusLabels[$item['submission_status']] ?? $unsubmittedStatusLabels['not_started'];
+
+                return [
+                    'rombel_id' => $rombel->id,
+                    'rombel_name' => $rombel->name,
+                    'rombel_display' => '<span class="font-bold text-[#1E252B]">'.e($rombel->name).'</span>'
+                        .' <span class="ml-1 text-[11px] font-normal text-[#7C7A72]">('.e($rombel->academic_year).')</span>',
+                    'secretary_name' => $item['secretary_name'],
+                    'status_badge' => '<span id="verifikasi-monitor-status-'.$rombel->id.'" class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold '.$uBadge['class'].'">'
+                        .e($uBadge['label']).'</span>',
+                ];
+            });
+
+        return DataTables::collection($rows)
+            ->setRowId(fn (array $row): string => 'verifikasi-monitor-row-'.$row['rombel_id'])
+            ->rawColumns(['rombel_display', 'status_badge'])
+            ->toJson();
     }
 
     public function show(Request $request, CollectionSubmission $submission): View
@@ -100,12 +233,14 @@ class VerificationController extends Controller
         $students = $this->collectionService->getActiveStudentsForRombel((int) $submission->rombel_id);
         $contributionsMap = $this->collectionService->getContributionsMap($submission);
 
-        return view('guru-pj.verifikasi.show', [
-            'user' => $request->user(),
-            'submission' => $submission,
-            'students' => $students,
-            'contributionsMap' => $contributionsMap,
-        ]);
+        $user = $request->user();
+
+        return view('guru-pj.verifikasi.show', compact(
+            'user',
+            'submission',
+            'students',
+            'contributionsMap',
+        ));
     }
 
     public function verify(Request $request, CollectionSubmission $submission): RedirectResponse

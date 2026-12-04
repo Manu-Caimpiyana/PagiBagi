@@ -66,7 +66,7 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($guru);
 
         // Logout then login with uppercase Email + spaces
-        $this->post(route('logout'))->assertRedirect(route('login'));
+        $this->post(route('logout'))->assertRedirect(route('home'));
         $this->assertGuest();
 
         $this->post(route('login.authenticate'), [
@@ -195,7 +195,7 @@ class LoginTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('logout'))
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('home'));
         $this->assertGuest();
     }
 

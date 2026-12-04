@@ -200,61 +200,9 @@
                                 <th class="py-3 pl-3 pr-5 text-right sm:pr-6">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="kepsek-persetujuan-pengeluaran-tbody" class="divide-y divide-[#DDD5C7]">
-                            @forelse ($expenses as $item)
-                                @php
-                                    $badge = $statusBadges[$item->status] ?? $statusBadges['pending_approval'];
-                                @endphp
-                                <tr id="kepsek-persetujuan-pengeluaran-row-{{ $item->id }}" class="transition hover:bg-[#FAF5EB]/55">
-                                    <td class="py-3.5 pl-5 pr-3 font-bold text-[#1E252B] sm:pl-6">
-                                        {{ $item->title }}
-                                    </td>
-                                    <td class="px-3 py-3.5 font-semibold text-[#4E565E]">
-                                        {{ $item->fund?->name ?? '-' }}
-                                    </td>
-                                    <td class="px-3 py-3.5 text-[#4E565E]">
-                                        {{ $item->beneficiary_name }}
-                                    </td>
-                                    <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-[#4E565E]">
-                                        {{ $item->expense_date?->translatedFormat('d M Y') }}
-                                    </td>
-                                    <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-extrabold text-[#1E252B]">
-                                        Rp {{ number_format($item->total_amount, 0, ',', '.') }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-3.5">
-                                        <span id="kepsek-persetujuan-pengeluaran-status-{{ $item->id }}" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                            {{ $badge['label'] }}
-                                        </span>
-                                    </td>
-                                    <td class="tabular-nums whitespace-nowrap px-3 py-3.5 font-mono text-[11px] font-bold text-[#4E565E]">
-                                        {{ $item->receipt_number ?? '-' }}
-                                    </td>
-                                    <td class="whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6">
-                                        <a
-                                            id="kepsek-persetujuan-pengeluaran-btn-show-{{ $item->id }}"
-                                            href="{{ route('kepala-sekolah.persetujuan.pengeluaran.show', $item) }}"
-                                            class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#1E252B] transition hover:bg-[#232F3A] hover:text-white"
-                                        >
-                                            Tinjau &rarr;
-                                        </a>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr id="kepsek-persetujuan-pengeluaran-empty-row">
-                                    <td colspan="8" class="px-6 py-10 text-center text-sm text-[#7C7A72]">
-                                        Tidak ada laporan pengeluaran pada filter ini.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
+                        <tbody id="kepsek-persetujuan-pengeluaran-tbody" class="divide-y divide-[#DDD5C7]"></tbody>
                     </table>
                 </div>
-
-                @if ($expenses->hasPages())
-                    <div id="kepsek-persetujuan-pengeluaran-pagination" class="border-t border-[#EFE8D8] bg-white px-5 py-4 sm:px-6">
-                        {{ $expenses->links() }}
-                    </div>
-                @endif
             @else
                 {{-- Filter Status & Pencarian Pengajuan Bantuan --}}
                 <div id="kepsek-persetujuan-bantuan-toolbar" class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD5C7] bg-white px-5 py-3.5 sm:px-6">
@@ -288,84 +236,104 @@
                     </form>
                 </div>
 
-            <div class="overflow-x-auto">
-                <table id="kepsek-persetujuan-bantuan-table" class="w-full min-w-[820px] border-collapse text-left text-xs">
-                    <thead id="kepsek-persetujuan-bantuan-thead">
-                        <tr id="kepsek-persetujuan-bantuan-thead-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
-                            <th class="py-3 pl-5 pr-3 sm:pl-6">Kode Tiket</th>
-                            <th class="px-3 py-3">Pengaju</th>
-                            <th class="px-3 py-3">Judul Permohonan</th>
-                            <th class="px-3 py-3 text-right">Nominal Diminta</th>
-                            <th class="px-3 py-3">Diperiksa Guru PJ</th>
-                            <th class="px-3 py-3">Status</th>
-                            <th class="py-3 pl-3 pr-5 text-right sm:pr-6">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="kepsek-persetujuan-bantuan-tbody" class="divide-y divide-[#DDD5C7]">
-                        @forelse ($donationRequests as $item)
-                            @php
-                                $badge = $statusBadges[$item->status] ?? $statusBadges['pending_kepsek'];
-                            @endphp
-                            <tr id="kepsek-persetujuan-bantuan-row-{{ $item->id }}" class="transition hover:bg-[#FAF5EB]/55">
-                                <td class="tabular-nums whitespace-nowrap py-3.5 pl-5 pr-3 font-mono font-bold text-[#1E252B] sm:pl-6">
-                                    {{ $item->ticket_code }}
-                                </td>
-                                <td class="px-3 py-3.5">
-                                    <p id="kepsek-persetujuan-bantuan-requester-name-{{ $item->id }}" class="font-bold text-[#1E252B]">{{ $item->requester_name }}</p>
-                                    <p id="kepsek-persetujuan-bantuan-requester-type-{{ $item->id }}" class="text-[11px] text-[#7C7A72]">{{ $typeLabels[$item->requester_type] ?? $item->requester_type }}</p>
-                                </td>
-                                <td class="px-3 py-3.5">
-                                    <p id="kepsek-persetujuan-bantuan-title-{{ $item->id }}" class="font-semibold text-[#1E252B]">{{ $item->title }}</p>
-                                    @if ($item->amount_approved)
-                                        <p id="kepsek-persetujuan-bantuan-approved-{{ $item->id }}" class="tabular-nums text-[11px] font-semibold text-[#4E6330]">
-                                            Disetujui: Rp {{ number_format($item->amount_approved, 0, ',', '.') }}
-                                            @if ($item->fund)
-                                                &middot; {{ $item->fund->name }}
-                                            @endif
-                                        </p>
-                                    @endif
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-bold text-[#1E252B]">
-                                    Rp {{ number_format($item->amount_requested, 0, ',', '.') }}
-                                </td>
-                                <td class="px-3 py-3.5 text-[#4E565E]">
-                                    <p class="font-semibold text-[#1E252B]">{{ $item->reviewer?->name ?? '-' }}</p>
-                                    <p class="tabular-nums text-[11px] text-[#7C7A72]">
-                                        {{ $item->reviewed_at?->translatedFormat('d M Y, H:i') ?? '-' }}
-                                    </p>
-                                </td>
-                                <td class="whitespace-nowrap px-3 py-3.5">
-                                    <span id="kepsek-persetujuan-bantuan-status-{{ $item->id }}" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                        {{ $badge['label'] }}
-                                    </span>
-                                </td>
-                                <td class="whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6">
-                                    <a
-                                        id="kepsek-persetujuan-bantuan-btn-show-{{ $item->id }}"
-                                        href="{{ route('kepala-sekolah.persetujuan.bantuan.show', $item) }}"
-                                        class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#1E252B] transition hover:bg-[#232F3A] hover:text-white"
-                                    >
-                                        Tinjau &rarr;
-                                    </a>
-                                </td>
+                <div class="overflow-x-auto">
+                    <table id="kepsek-persetujuan-bantuan-table" class="w-full min-w-[820px] border-collapse text-left text-xs">
+                        <thead id="kepsek-persetujuan-bantuan-thead">
+                            <tr id="kepsek-persetujuan-bantuan-thead-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
+                                <th class="py-3 pl-5 pr-3 sm:pl-6">Kode Tiket</th>
+                                <th class="px-3 py-3">Pengaju</th>
+                                <th class="px-3 py-3">Judul Permohonan</th>
+                                <th class="px-3 py-3 text-right">Nominal Diminta</th>
+                                <th class="px-3 py-3">Diperiksa Guru PJ</th>
+                                <th class="px-3 py-3">Status</th>
+                                <th class="py-3 pl-3 pr-5 text-right sm:pr-6">Aksi</th>
                             </tr>
-                        @empty
-                            <tr id="kepsek-persetujuan-bantuan-empty-row">
-                                <td colspan="7" class="px-6 py-10 text-center text-sm text-[#7C7A72]">
-                                    Tidak ada pengajuan bantuan pada filter ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            @if ($donationRequests->hasPages())
-                <div id="kepsek-persetujuan-bantuan-pagination" class="border-t border-[#EFE8D8] bg-white px-5 py-4 sm:px-6">
-                    {{ $donationRequests->links() }}
+                        </thead>
+                        <tbody id="kepsek-persetujuan-bantuan-tbody" class="divide-y divide-[#DDD5C7]"></tbody>
+                    </table>
                 </div>
-            @endif
             @endif
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        const ajaxUrl = @json(route('kepala-sekolah.persetujuan.index'));
+        const activeTab = @json($activeTab);
+        const activeStatus = @json($activeStatus);
+
+        if (activeTab === 'pengeluaran') {
+            const form = document.getElementById('kepsek-persetujuan-pengeluaran-search-form');
+            const dt = window.initPagiBagiDataTable('#kepsek-persetujuan-pengeluaran-table', {
+                ajax: {
+                    url: ajaxUrl,
+                    data: function (d) {
+                        d.tab = 'pengeluaran';
+                        d.status = document.getElementById('kepsek-persetujuan-pengeluaran-input-status')?.value || activeStatus;
+                        d.q = document.getElementById('kepsek-persetujuan-pengeluaran-input-search')?.value || '';
+                    },
+                },
+                order: [[3, 'desc']],
+                columns: [
+                    { data: 'title', name: 'title', className: 'py-3.5 pl-5 pr-3 sm:pl-6' },
+                    { data: 'fund_name', name: 'fund_name', orderable: false, className: 'px-3 py-3.5' },
+                    { data: 'beneficiary_name', name: 'beneficiary_name', className: 'px-3 py-3.5' },
+                    { data: 'expense_date', name: 'expense_date', className: 'whitespace-nowrap px-3 py-3.5' },
+                    { data: 'total_amount', name: 'total_amount', className: 'whitespace-nowrap px-3 py-3.5 text-right' },
+                    { data: 'status', name: 'status', className: 'whitespace-nowrap px-3 py-3.5' },
+                    { data: 'receipt_number', name: 'receipt_number', className: 'whitespace-nowrap px-3 py-3.5' },
+                    { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6' },
+                ],
+                language: {
+                    emptyTable: 'Tidak ada laporan pengeluaran pada filter ini.',
+                    zeroRecords: 'Tidak ada laporan pengeluaran pada filter ini.',
+                    searchPlaceholder: 'Cari judul, dana, penerima, atau nota...',
+                },
+            });
+
+            if (form && dt) {
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    dt.ajax.reload();
+                });
+            }
+        } else {
+            const form = document.getElementById('kepsek-persetujuan-bantuan-search-form');
+            const dt = window.initPagiBagiDataTable('#kepsek-persetujuan-bantuan-table', {
+                ajax: {
+                    url: ajaxUrl,
+                    data: function (d) {
+                        d.tab = 'bantuan';
+                        d.status = document.getElementById('kepsek-persetujuan-bantuan-input-status')?.value || activeStatus;
+                        d.q = document.getElementById('kepsek-persetujuan-bantuan-input-search')?.value || '';
+                    },
+                },
+                order: [[4, 'desc']],
+                columns: [
+                    { data: 'ticket_code', name: 'ticket_code', className: 'whitespace-nowrap py-3.5 pl-5 pr-3 sm:pl-6' },
+                    { data: 'requester_name', name: 'requester_name', className: 'px-3 py-3.5' },
+                    { data: 'title', name: 'title', className: 'px-3 py-3.5' },
+                    { data: 'amount_requested', name: 'amount_requested', className: 'whitespace-nowrap px-3 py-3.5 text-right' },
+                    { data: 'reviewed_at', name: 'reviewed_at', className: 'px-3 py-3.5' },
+                    { data: 'status', name: 'status', className: 'whitespace-nowrap px-3 py-3.5' },
+                    { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6' },
+                ],
+                language: {
+                    emptyTable: 'Tidak ada pengajuan bantuan pada filter ini.',
+                    zeroRecords: 'Tidak ada pengajuan bantuan pada filter ini.',
+                    searchPlaceholder: 'Cari tiket, pengaju, atau judul...',
+                },
+            });
+
+            if (form && dt) {
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    dt.ajax.reload();
+                });
+            }
+        }
+    });
+</script>
+@endpush

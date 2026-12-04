@@ -4,12 +4,14 @@ namespace Tests\Feature\KepalaSekolah;
 
 use App\Models\CollectionSubmission;
 use App\Models\DonationRequest;
+use App\Models\Expense;
 use App\Models\Fund;
 use App\Models\Rombel;
 use App\Models\SubmissionFundTotal;
 use App\Models\User;
 use App\Notifications\DonationRequestDecidedNotification;
 use App\Notifications\DonationRequestForwardedNotification;
+use App\Services\Funds\FundBalanceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -146,12 +148,18 @@ class DonationRequestApprovalTest extends TestCase
         $this->actingAs($kepsek)
             ->get(route('kepala-sekolah.persetujuan.index'))
             ->assertOk()
-            ->assertSee('750.000')
+            ->assertSee('750.000');
+
+        $this->actingAs($kepsek)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('kepala-sekolah.persetujuan.index', ['tab' => 'bantuan', 'status' => 'pending_kepsek']))
+            ->assertOk()
             ->assertSee('PB-TIKET-2026-KEP001')
             ->assertDontSee('PB-TIKET-2026-KEP002');
 
         $this->actingAs($kepsek)
-            ->get(route('kepala-sekolah.persetujuan.index', ['status' => 'approved']))
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('kepala-sekolah.persetujuan.index', ['tab' => 'bantuan', 'status' => 'approved']))
             ->assertOk()
             ->assertSee('PB-TIKET-2026-KEP002');
 
@@ -184,11 +192,63 @@ class DonationRequestApprovalTest extends TestCase
             ->assertRedirect(route('kepala-sekolah.persetujuan.bantuan.show', $req));
 
         $req->refresh();
-        $this->assertSame('approved', $req->status);
+        $this->assertSame('disbursed', $req->status);
         $this->assertSame($fund->id, $req->fund_id);
         $this->assertSame(250000, $req->amount_approved);
         $this->assertSame($kepsek->id, $req->approved_by);
         $this->assertNotNull($req->approved_at);
+
+        // Pengeluaran resmi, rincian item, dan nomor nota otomatis terbuat
+        $expense = Expense::query()->where('donation_request_id', $req->id)->first();
+        $this->assertNotNull($expense);
+        $this->assertSame('approved', $expense->status);
+        $this->assertSame($fund->id, $expense->fund_id);
+        $this->assertSame(250000, $expense->total_amount);
+        $this->assertSame('bantuan_warga', $expense->purpose_type);
+        $this->assertSame($req->requester_name, $expense->beneficiary_name);
+        $this->assertSame($req->reviewed_by, $expense->created_by);
+        $this->assertSame($kepsek->id, $expense->approved_by);
+        $this->assertTrue($expense->is_public);
+        $this->assertMatchesRegularExpression('/^NOTA\/PB\/\d{4}\/\d{3}$/', (string) $expense->receipt_number);
+        $this->assertCount(1, $expense->items);
+        $this->assertSame(250000, $expense->items->first()->subtotal);
+
+        // Saldo dana langsung berkurang dari 500.000 menjadi 250.000
+        $balanceService = app(FundBalanceService::class);
+        $this->assertSame(250000, $balanceService->getAvailableBalance($fund->id));
+
+        // Nota PDF langsung bisa diunduh & tombol tampil di halaman detail + pelacakan tiket
+        $this->actingAs($kepsek)
+            ->get(route('kepala-sekolah.persetujuan.bantuan.show', $req))
+            ->assertOk()
+            ->assertSee($expense->receipt_number)
+            ->assertSee('Unduh Nota PDF');
+
+        $this->actingAs($kepsek)
+            ->get(route('pengeluaran.nota-pdf', $expense))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->get(route('bantuan.track', ['ticket_code' => $req->ticket_code]))
+            ->assertOk()
+            ->assertSee('Dana Disalurkan')
+            ->assertSee($expense->receipt_number)
+            ->assertSee('Unduh Nota PDF');
+
+        // Pengaju bantuan (termasuk tamu tanpa login) bisa langsung mengunduh & pratinjau Nota PDF lewat kode tiket
+        $this->post(route('logout'));
+        $this->get(route('bantuan.nota-pdf', $req->ticket_code))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->get(route('bantuan.nota-pdf', [$req->ticket_code, 'mode' => 'preview']))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        // Kode tiket tidak dikenal atau pengajuan belum disetujui mengembalikan 404
+        $pendingReq = $this->createDonationRequest(['status' => 'pending_guru']);
+        $this->get(route('bantuan.nota-pdf', $pendingReq->ticket_code))->assertNotFound();
+        $this->get(route('bantuan.nota-pdf', 'PB-TIKET-2026-TIDAK0'))->assertNotFound();
 
         Notification::assertSentTo($activeGuruPj, DonationRequestDecidedNotification::class);
         Notification::assertNotSentTo($inactiveGuruPj, DonationRequestDecidedNotification::class);

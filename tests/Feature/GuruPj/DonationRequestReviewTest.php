@@ -77,6 +77,11 @@ class DonationRequestReviewTest extends TestCase
 
         $this->actingAs($guruPj)
             ->get(route('guru-pj.pengajuan-bantuan.index', ['status' => 'pending_guru', 'search' => 'AAAAAA']))
+            ->assertOk();
+
+        $this->actingAs($guruPj)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('guru-pj.pengajuan-bantuan.index', ['status' => 'pending_guru', 'q' => 'AAAAAA']))
             ->assertOk()
             ->assertSee('PB-TIKET-2026-AAAAAA')
             ->assertDontSee('PB-TIKET-2026-BBBBBB');

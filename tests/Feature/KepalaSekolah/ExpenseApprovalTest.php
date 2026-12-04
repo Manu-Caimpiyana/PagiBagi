@@ -128,6 +128,11 @@ class ExpenseApprovalTest extends TestCase
 
         $this->actingAs($kepsek)
             ->get(route('kepala-sekolah.persetujuan.index', ['tab' => 'pengeluaran']))
+            ->assertOk();
+
+        $this->actingAs($kepsek)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('kepala-sekolah.persetujuan.index', ['tab' => 'pengeluaran']))
             ->assertOk()
             ->assertSee($expense->title);
 

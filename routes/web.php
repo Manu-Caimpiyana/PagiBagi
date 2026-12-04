@@ -28,6 +28,9 @@ Route::get('/ajukan-bantuan/terkirim', [DonationRequestController::class, 'submi
 Route::get('/lacak-tiket', [DonationRequestController::class, 'track'])
     ->middleware('throttle:30,1')
     ->name('bantuan.track');
+Route::get('/lacak-tiket/{ticketCode}/nota-pdf', [DonationRequestController::class, 'downloadReceiptPdf'])
+    ->middleware('throttle:30,1')
+    ->name('bantuan.nota-pdf');
 Route::get('/transparansi', [TransparencyController::class, 'index'])->name('transparansi.index');
 Route::get('/transparansi/{expense}', [TransparencyController::class, 'show'])->name('transparansi.show');
 
@@ -85,14 +88,6 @@ Route::prefix('guru-pj')
         Route::get('/akun', [StudentAccountController::class, 'index'])->name('akun.index');
         Route::get('/akun/tambah', [StudentAccountController::class, 'create'])->name('akun.create');
         Route::post('/akun', [StudentAccountController::class, 'store'])->name('akun.store');
-
-        Route::get('/akun/impor', [StudentAccountController::class, 'showImportForm'])->name('akun.import.form');
-        Route::get('/akun/impor/template', [StudentAccountController::class, 'downloadTemplate'])->name('akun.import.template');
-        Route::post('/akun/impor/pratinjau', [StudentAccountController::class, 'previewImport'])->name('akun.import.preview');
-        Route::get('/akun/impor/pratinjau', [StudentAccountController::class, 'showImportPreview'])->name('akun.import.preview.show');
-        Route::post('/akun/impor/konfirmasi', [StudentAccountController::class, 'confirmImport'])->name('akun.import.confirm');
-        Route::get('/akun/impor/unduh-kredensial', [StudentAccountController::class, 'downloadImportCredentials'])->name('akun.import.credentials');
-
         Route::patch('/akun/status-massal', [StudentAccountController::class, 'bulkUpdateStatus'])->name('akun.bulk-status');
 
         Route::get('/akun/{user}/edit', [StudentAccountController::class, 'edit'])->name('akun.edit');

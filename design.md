@@ -96,10 +96,10 @@ Kombinasi tipografi memadukan **Humanist/Geometric Sans-Serif yang bersih** untu
 ### 5.1. Navbar (`<x-navbar />`)
 - **Gaya:** Menyatu secara transparan di atas latar biru `bg-sky-hero` (tanpa kotak putih melayang atau shadow berat).
 - **Kiri (Brand Identity):**
-  - Ikon kotak membulat (`rounded-xl`, `w-9 h-9`, latar putih `#FFFFFF`) berisi simbol koin/donasi (`P` / hati / tangan berbagi) berwarna `#232F3A` & `#E87B5A`.
-  - Teks **"Pagi Berbagi"** (`font-bold`, teks gelap `#1E252B` atau putih kontras tinggi sesuai keterbacaan).
+  - Ikon kotak membulat (`rounded-xl`, `w-9 h-9`, latar putih `#FFFFFF`) berisi logo resmi PagiBagi (`public/images/logo-pagibagi.svg` via `<x-brand-logo />`).
+  - Teks **"PagiBagi"** (`font-bold`, teks gelap `#1E252B` atau putih kontras tinggi sesuai keterbacaan).
 - **Tengah (Navigasi Publik):**
-  - Tautan horizontal bersih: `Transparansi`, `Cara Kerja`, `Peran`, `Ajukan Bantuan`.
+  - Tautan horizontal bersih: `Cara Kerja`, `Peran`, `Transparansi`, `Ajukan Bantuan`.
   - Ukuran `13px`–`14px`, `font-medium`, jarak antar tautan `gap-6 lg:gap-8`.
 - **Kanan (Aksi Cepat):**
   - Tautan teks `Lacak Tiket` di sebelah kiri tombol.
@@ -218,6 +218,14 @@ Saat agent membangun halaman selain Landing Page (seperti `/login`, dashboard pe
      - `submitted` / `pending_guru` / `pending_kepsek` / `pending_approval` → Latar **Soft Sky Blue (`#E7F1FC`)**, teks **`#346392`**, border **`#B9D4F1`**.
      - `revision_requested` / `rejected` → Latar **Soft Coral (`#FCEAE3`)**, teks **`#A84628`**, border **`#F2C2B0`**.
      - `draft` / `completed` / `cancelled` → Latar **Warm Sand (`#EFE8D8`)**, teks **`#5C584F`**, border **`#D6CFC0`**.
+4. **Gaya Kustom Yajra DataTables (`.pb-dt-wrapper` di `resources/css/app.css`):**
+   - Seluruh tabel rekapan informasi dashboard menggunakan Yajra DataTables (`jquery` + `datatables.net` via Vite) yang di-style ulang sepenuhnya agar menyatu dengan tema *Warm Editorial* (tanpa tema bawaan biru/abu DataTables):
+     - Baris toolbar atas & bawah memakai latar `#FFFDF9` dengan hairline `#EFE8D8`.
+     - Dropdown jumlah baris & input pencarian berbentuk pill (`rounded-full`, border `#D5CEC0`, latar `#FAF5EB` fokus `#FFFFFF` border `#69A1D4`).
+     - Indikator urutan header menggunakan aksen Terracotta (`#E87B5A`) saat aktif.
+     - Tombol paginasi berbentuk pill bulat (`rounded-full`, aktif Charcoal Navy `#232F3A` teks `#FFFFFF`; normal `#FFFFFF` border `#DDD5C7` hover `#FAF5EB`).
+     - Indikator *processing* berupa pill bergaya buku catatan (`border: 1.5px solid #2C343C`, latar `#FAF5EB`).
+   - Pengecualian: lembar pengisian setoran rombel oleh Sekretaris (`sekretaris/setoran/show.blade.php`) tetap menggunakan tabel matriks input autosave biasa (tanpa DataTables).
 
 ---
 
@@ -230,3 +238,56 @@ Ketika menulis kode Blade, CSS, atau Tailwind untuk **PagiBagi**, agent **DILARA
 - ❌ Membungkus setiap baris tabel atau langkah proses ke dalam kotak-kotak kartu kecil yang sempit; gunakan garis pembatas halus (`border-[#DDD5C7]`) bergaya editorial seperti pada mockup.
 - ❌ Menampilkan perbandingan nominal rupiah antar siswa di halaman publik atau papan peringkat (papan peringkat wajib berfokus pada persentase/poin konsistensi partisipasi).
 - ❌ Menghilangkan elemen ilustrasi organik (pembatas awan `#FAF5EB`, siluet burung, pohon biru, semak terakota/sage, dan lanskap footer) pada halaman publik.
+
+---
+
+## 8. Contoh Konfigurasi CSS Variables / Tailwind (`resources/css/app.css`)
+
+Gunakan token berikut di `resources/css/app.css` agar seluruh komponen Blade merujuk ke nilai warna yang sama:
+
+```css
+@layer base {
+    :root {
+        /* Surfaces */
+        --pb-sky-top: #5A90C2;
+        --pb-sky-main: #74A8DA;
+        --pb-sky-bottom: #78AEE0;
+        --pb-cream: #FAF5EB;
+        --pb-sand: #EFE8D8;
+        --pb-surface-white: #FFFFFF;
+
+        /* Typography / Ink */
+        --pb-ink-primary: #1E252B;
+        --pb-ink-secondary: #4E565E;
+        --pb-ink-muted: #7C7A72;
+
+        /* Brand & Accents */
+        --pb-coral: #E87B5A;
+        --pb-coral-hover: #D66A4A;
+        --pb-coral-tint: #FCEAE3;
+
+        --pb-sage: #8FA36B;
+        --pb-sage-dark: #6E824C;
+        --pb-sage-tint: #EDF3E4;
+
+        --pb-blue: #69A1D4;
+        --pb-blue-dark: #4A80B0;
+        --pb-blue-tint: #E7F1FC;
+
+        --pb-navy: #232F3A;
+        --pb-notebook-border: #2C343C;
+        --pb-divider: #DDD5C7;
+        --pb-meadow: #ADB37E;
+    }
+
+    body {
+        background-color: var(--pb-cream);
+        color: var(--pb-ink-primary);
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+}
+```

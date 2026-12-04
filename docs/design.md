@@ -96,10 +96,10 @@ Kombinasi tipografi memadukan **Humanist/Geometric Sans-Serif yang bersih** untu
 ### 5.1. Navbar (`<x-navbar />`)
 - **Gaya:** Menyatu secara transparan di atas latar biru `bg-sky-hero` (tanpa kotak putih melayang atau shadow berat).
 - **Kiri (Brand Identity):**
-  - Ikon kotak membulat (`rounded-xl`, `w-9 h-9`, latar putih `#FFFFFF`) berisi simbol koin/donasi (`P` / hati / tangan berbagi) berwarna `#232F3A` & `#E87B5A`.
-  - Teks **"Pagi Berbagi"** (`font-bold`, teks gelap `#1E252B` atau putih kontras tinggi sesuai keterbacaan).
+  - Ikon kotak membulat (`rounded-xl`, `w-9 h-9`, latar putih `#FFFFFF`) berisi logo resmi PagiBagi (`public/images/logo-pagibagi.svg` via `<x-brand-logo />`).
+  - Teks **"PagiBagi"** (`font-bold`, teks gelap `#1E252B` atau putih kontras tinggi sesuai keterbacaan).
 - **Tengah (Navigasi Publik):**
-  - Tautan horizontal bersih: `Transparansi`, `Cara Kerja`, `Peran`, `Ajukan Bantuan`.
+  - Tautan horizontal bersih: `Cara Kerja`, `Peran`, `Transparansi`, `Ajukan Bantuan`.
   - Ukuran `13px`–`14px`, `font-medium`, jarak antar tautan `gap-6 lg:gap-8`.
 - **Kanan (Aksi Cepat):**
   - Tautan teks `Lacak Tiket` di sebelah kiri tombol.
@@ -218,6 +218,14 @@ Saat agent membangun halaman selain Landing Page (seperti `/login`, dashboard pe
      - `submitted` / `pending_guru` / `pending_kepsek` / `pending_approval` → Latar **Soft Sky Blue (`#E7F1FC`)**, teks **`#346392`**, border **`#B9D4F1`**.
      - `revision_requested` / `rejected` → Latar **Soft Coral (`#FCEAE3`)**, teks **`#A84628`**, border **`#F2C2B0`**.
      - `draft` / `completed` / `cancelled` → Latar **Warm Sand (`#EFE8D8`)**, teks **`#5C584F`**, border **`#D6CFC0`**.
+4. **Gaya Kustom Yajra DataTables (`.pb-dt-wrapper` di `resources/css/app.css`):**
+   - Seluruh tabel rekapan informasi dashboard menggunakan Yajra DataTables (`jquery` + `datatables.net` via Vite) yang di-style ulang sepenuhnya agar menyatu dengan tema *Warm Editorial* (tanpa tema bawaan biru/abu DataTables):
+     - Baris toolbar atas & bawah memakai latar `#FFFDF9` dengan hairline `#EFE8D8`.
+     - Dropdown jumlah baris & input pencarian berbentuk pill (`rounded-full`, border `#D5CEC0`, latar `#FAF5EB` fokus `#FFFFFF` border `#69A1D4`).
+     - Indikator urutan header menggunakan aksen Terracotta (`#E87B5A`) saat aktif.
+     - Tombol paginasi berbentuk pill bulat (`rounded-full`, aktif Charcoal Navy `#232F3A` teks `#FFFFFF`; normal `#FFFFFF` border `#DDD5C7` hover `#FAF5EB`).
+     - Indikator *processing* berupa pill bergaya buku catatan (`border: 1.5px solid #2C343C`, latar `#FAF5EB`).
+   - Pengecualian: lembar pengisian setoran rombel oleh Sekretaris (`sekretaris/setoran/show.blade.php`) tetap menggunakan tabel matriks input autosave biasa (tanpa DataTables).
 
 ---
 

@@ -28,7 +28,7 @@ Dari alur tersebut muncul beberapa masalah:
 Projek ini menjadi solusi dengan menawarkan beberapa fitur:
 
 - Login untuk empat peran: siswa, sekretaris, guru PJ, kepala sekolah.
-- Manajemen akun oleh guru PJ: membuat akun siswa (satu per satu atau impor Excel), menunjuk sekretaris, reset kata sandi, dan menonaktifkan akun. Tidak ada pendaftaran mandiri.
+- Manajemen akun oleh guru PJ: membuat akun siswa satu per satu, menunjuk sekretaris, reset kata sandi, dan menonaktifkan akun. Tidak ada pendaftaran mandiri.
 - Dashboard sekretaris: input nominal per siswa (autosave), smart cash counter.
 - Dashboard guru PJ: verifikasi setoran, laporan pengeluaran, nota PDF otomatis.
 - Dashboard kepala sekolah: persetujuan pengeluaran dan pengajuan bantuan.
@@ -116,8 +116,7 @@ flowchart TD
     E -- Ya --> G["Kepala sekolah menerima<br/>notifikasi"]
     G --> H{"Setujui<br/>pengajuan?"}
     H -- Tidak --> F
-    H -- Ya --> I(["Disetujui: nominal dan<br/>dana sumber ditetapkan"])
-    I --> J["Lanjut ke laporan<br/>pengeluaran"]
+    H -- Ya --> I(["Disetujui: nominal & dana ditetapkan,<br/>status langsung disbursed, pengeluaran<br/>& nomor nota PDF terbit otomatis"])
 ```
 
 **Laporan pengeluaran (kanan):**
@@ -140,11 +139,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A(["Guru PJ mulai"]) --> B{"Cara menambah<br/>akun siswa?"}
-    B -- Satu per satu --> C["Isi NIS, nama,<br/>rombel, rayon"]
-    B -- Impor Excel --> D["Unggah file,<br/>tinjau pratinjau"]
+    A(["Guru PJ mulai"]) --> C["Isi NIS, nama,<br/>rombel, rayon"]
     C --> E["Sistem membuat akun<br/>dan kata sandi awal"]
-    D --> E
     E --> F["Guru PJ membagikan<br/>kata sandi awal ke siswa"]
     F --> G(["Siswa login pertama,<br/>wajib ganti kata sandi"])
     E --> H{"Jadikan<br/>sekretaris?"}
@@ -292,7 +288,7 @@ flowchart LR
 | --- | --- | --- |
 | Akun pengguna (`users.is_active`) | `aktif` <-> `nonaktif`; Dihapus lembut (`deleted_at`) hanya bila akun salah buat | Guru PJ menonaktifkan siswa yang lulus atau pindah dan dapat mengaktifkannya kembali. Akun yang pernah menyetor tidak dihapus permanen. |
 | Setoran (`collection_submissions.status`) | `draft` -> `submitted` -> `verified`; `submitted` -> `revision_requested` -> `draft` | Sekretaris mengirim (`submitted`). Guru PJ memverifikasi (`verified`) atau meminta revisi (`revision_requested`). Saat sekretaris mulai memperbaiki, status kembali ke `draft`. |
-| Pengajuan bantuan (`donation_requests.status`) | `pending_guru` -> `pending_kepsek` -> `approved` -> `disbursed`; Semua tahap awal -> `rejected`; sebelum diputuskan -> `cancelled` | Guru PJ meneruskan atau menolak. Kepala sekolah menyetujui atau menolak. `disbursed` terisi saat pengeluaran terkait disetujui. |
+| Pengajuan bantuan (`donation_requests.status`) | `pending_guru` -> `pending_kepsek` -> `disbursed` *(otomatis mencatat pengeluaran & nota saat disetujui Kepsek; `approved` tetap didukung untuk data historis)*; Semua tahap awal -> `rejected`; sebelum diputuskan -> `cancelled` | Guru PJ meneruskan atau menolak. Kepala sekolah menyetujui (langsung menerbitkan pengeluaran resmi + nota + `disbursed`) atau menolak. |
 | Pengeluaran (`expenses.status`) | `draft` -> `pending_approval` -> `approved`; `pending_approval` -> `rejected` -> `draft`; `cancelled` | Guru PJ mengajukan. Kepala sekolah menyetujui (nomor nota terbit, saldo berkurang) atau menolak. Laporan yang ditolak dapat direvisi dan diajukan lagi. |
 
 ### Aturan perhitungan dan integritas data:
@@ -331,16 +327,18 @@ Sebagai pengguna (siswa, sekretaris, guru PJ, atau kepala sekolah), Saya ingin m
 Sebagai guru PJ, Saya ingin membuat, mengubah, dan menonaktifkan akun siswa serta menunjuk sekretaris tiap rombel. Jadi, hanya siswa kelas kami yang bisa masuk, dan sekretaris selalu orang yang tepat.
 
 **Detail Flow:**
-1. Buka menu Akun lalu pilih Tambah siswa, atau Impor Excel untuk banyak siswa sekaligus.
-2. Isi NIS, nama, rombel, dan rayon. Untuk impor, unggah file lalu periksa pratinjau sebelum disimpan.
-3. Sistem membuat akun dengan peran siswa dan kata sandi awal acak, yang ditampilkan sekali agar dapat dibagikan ke siswa (usulan: dapat diunduh sebagai daftar).
+1. Buka menu Akun lalu pilih Tambah siswa.
+2. Isi NIS, nama, rombel, dan rayon.
+3. Sistem membuat akun dengan peran siswa dan kata sandi awal acak, yang ditampilkan sekali agar dapat dibagikan ke siswa.
 4. Untuk menunjuk sekretaris: buka akun siswa, pilih Jadikan sekretaris. Sekretaris lama pada rombel yang sama otomatis kembali menjadi siswa.
 5. Untuk siswa yang lupa kata sandi: pilih Reset kata sandi; sistem membuat kata sandi awal baru.
 6. Untuk siswa yang lulus atau pindah: pilih Nonaktifkan. Untuk pindah rombel: ubah rombel pada akun.
 
+> **Catatan Pembaruan (2026-12-03):** Fitur **Impor Excel siswa** telah **dihapus seluruhnya** sesuai permintaan user; pembuatan akun siswa dilakukan satu per satu oleh Guru PJ melalui formulir Tambah Siswa.
+
 **Kriteria Penerimaan:**
 - Tidak ada pendaftaran mandiri; akun siswa dan sekretaris hanya dibuat oleh guru PJ.
-- NIS harus unik; impor menampilkan baris yang gagal beserta alasannya dan tidak menyimpan baris yang salah.
+- NIS harus unik.
 - Kata sandi awal tersimpan sebagai hash, hanya tampil sekali, dan pengguna wajib menggantinya saat login pertama (`must_change_password`).
 - Guru PJ hanya dapat mengelola akun berperan siswa dan sekretaris; akun guru PJ dan kepala sekolah tidak dapat diubah dari menu ini.
 - Pergantian peran dan penonaktifan tidak menghapus riwayat setoran; akun nonaktif tidak bisa login dan tidak muncul di lembar setoran.
@@ -507,8 +505,8 @@ Sebagai warga sekolah, warga sekitar, atau siswa, Saya ingin mengajukan permohon
 **Detail Flow:**
 1. Buka formulir pengajuan (siswa dapat login, pengunjung tanpa akun).
 2. Isi nama, jenis pengaju, kontak, judul, alasan, dan nominal yang diminta; unggah dokumen pendukung.
-3. Kirim; sistem memberi kode tiket.
-4. Pantau status kapan saja dengan kode tiket.
+3. Kirim; sistem memberi kode tiket beserta **peringatan (*warning*) jelas agar pemohon segera menyalin (*copy*) dan menyimpan kode tiket** (`US-28`).
+4. Pantau status kapan saja dengan kode tiket (dan unduh Nota PDF resmi bila bantuan sudah disetujui/dicairkan).
 
 **Kriteria Penerimaan:**
 - Kolom wajib divalidasi.
@@ -538,8 +536,10 @@ Sebagai kepala sekolah, Saya ingin menyetujui atau menolak pengajuan bantuan. Ja
 **Detail Flow:**
 1. Buka notifikasi dan detail pengajuan beserta catatan guru.
 2. Pilih Setujui: isi nominal disetujui (boleh lebih kecil dari yang diminta) dan pilih dana sumber; atau Tolak dengan alasan.
-3. Status menjadi `approved` atau `rejected`.
-4. Guru PJ diberi tahu agar menyiapkan laporan pengeluaran.
+3. Status menjadi `disbursed` (jika disetujui) atau `rejected`; saat disetujui, sistem langsung mencatat laporan pengeluaran (`expenses.status = 'approved'`), menerbitkan nomor nota otomatis (`NOTA/PB/YYYY/NNN`), dan langsung mengurangi saldo dana sumber.
+4. Guru PJ menerima notifikasi beserta nomor nota yang telah terbit dan dapat langsung mengunduh Nota PDF.
+
+> **Catatan Pembaruan (2026-12-03):** Atas permintaan user, persetujuan pengajuan bantuan oleh Kepala Sekolah kini langsung mencatat pengeluaran resmi, mengurangi saldo dana, mengubah status tiket menjadi `disbursed`, dan menerbitkan Nota PDF secara otomatis tanpa perlu membuat ulang laporan pengeluaran secara terpisah.
 
 **Kriteria Penerimaan:**
 - Sistem memperingatkan bila nominal melebihi saldo dana sumber.
@@ -593,7 +593,7 @@ Sebagai guru PJ, Saya ingin mengunduh nota PDF dari pengeluaran yang sudah diset
 **Kriteria Penerimaan:**
 - Nota hanya dapat dibuat untuk pengeluaran `approved`.
 - Isi nota sama persis dengan data laporan.
-- Nota dapat diunduh ulang kapan saja dengan isi yang sama.
+- Nota dapat diunduh ulang kapan saja dengan isi yang sama oleh Guru PJ & Kepala Sekolah (`/pengeluaran/{expense}/nota-pdf`), serta oleh pemohon/siswa melalui halaman Lacak Tiket (`/lacak-tiket/{ticketCode}/nota-pdf`) untuk tiket bantuan yang telah dicairkan.
 
 #### 6. Fundraising campaign *(Dihapus / Tidak Digunakan)*
 
@@ -639,7 +639,7 @@ Sebagai siswa, Saya ingin mendapat poin, lencana, dan melihat peringkat. Jadi, s
 **Detail Flow:**
 1. Setiap setoran `verified` menghasilkan poin partisipasi bagi siswa yang berinfak.
 2. Lencana diberikan otomatis saat syarat terpenuhi.
-3. Papan peringkat menampilkan siswa, rombel, dan rayon.
+3. Papan peringkat menampilkan **rombel dan rayon** (papan peringkat siswa individu ditiadakan demi etika & privasi; siswa melihat kartu cap Jumat, poin, dan lencana pribadinya di halaman profil).
 
 **Kriteria Penerimaan:**
 - Peringkat berdasarkan partisipasi, bukan besar nominal (usulan, agar tidak membebani siswa).
@@ -670,13 +670,13 @@ Sebagai guru PJ atau kepala sekolah, Saya ingin diberi tahu setiap ada yang perl
 
 | No | Hal | Asumsi dalam dokumen ini | Dikonfirmasi oleh |
 | --- | --- | --- | --- |
-| 1 | Pengelola akun dan data master | Guru PJ membuat dan mengelola akun siswa dan sekretaris (termasuk impor Excel, reset kata sandi, penonaktifan) serta data rombel dan rayon. Tidak ada pendaftaran mandiri. | Guru PJ |
+| 1 | Pengelola akun dan data master | Guru PJ membuat dan mengelola akun siswa dan sekretaris (tambah satuan, reset kata sandi, penonaktifan) serta data rombel dan rayon. Tidak ada pendaftaran mandiri. | Guru PJ |
 | 2 | Kata sandi awal akun | Dibuat acak oleh sistem, ditampilkan sekali kepada guru PJ, dan wajib diganti saat login pertama. Alternatif: memakai NIS sebagai kata sandi awal (lebih mudah tetapi kurang aman). | Guru PJ |
 | 3 | Akun guru PJ dan kepala sekolah | Dibuat oleh pengembang lewat seeder atau perintah khusus, bukan lewat menu Akun. | Kepala sekolah |
 | 4 | Pecahan uang pada smart cash counter | 100.000, 50.000, 20.000, 10.000, 5.000, 2.000, 1.000, dan 500. | Guru PJ |
 | 5 | Pengeluaran dari dana masjid | Memakai alur persetujuan kepala sekolah yang sama seperti dana Pagi Berbagi. | Kepala sekolah |
 | 6 | Aturan poin gamifikasi | 10 poin untuk tiap Jumat siswa berinfak (dana apa pun); bonus 5 poin untuk 4 Jumat berturut-turut. Lencana awal: Infak Pertama, Konsisten 4 Minggu, Satu Kelas Kompak (rombel), Rayon Teraktif (rayon). | Guru PJ |
-| 7 | Setoran dengan selisih uang | Boleh dikirim bila disertai catatan alasan; guru PJ memutuskan saat verifikasi. | Guru PJ |
+| 7 | Setoran dengan selisih uang | **Ditolak sistem saat dikirim (`US-08`)** — total fisik gabungan rombel wajib cocok (`selisih Rp 0`) dengan total digital sebelum dapat dikirim ke Guru PJ; penyesuaian dengan catatan hanya dapat dilakukan oleh Guru PJ saat verifikasi (`US-11`). | Guru PJ |
 | 8 | Nominal infak standar | Tidak ditetapkan sistem; sekretaris mengisi nominal infak tiap siswa langsung pada lembar setoran. | Guru PJ |
 | 9 | Privasi penerima bantuan di halaman publik | Nama dapat disamarkan menjadi inisial, dan pengeluaran dapat ditandai tidak publik. | Kepala sekolah |
 | 10 | Batas pengeluaran | Pengeluaran tidak boleh melebihi saldo dana sumber. | Kepala sekolah |

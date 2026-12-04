@@ -16,8 +16,8 @@
 Membangun fitur **Pengiriman Setoran Kelas ke Guru PJ** beserta pencatatan **Serah Terima Map Fisik** agar sekretaris hanya dapat mengirim setoran (`submitted`) apabila seluruh nominal digital telah cocok 100% dengan hitungan uang fisik (`Smart Cash Counter`), langsung mengunci lembar setoran menjadi *read-only*, mencatat waktu kirim serta riwayat status, dan mengirimkan notifikasi real-time ke seluruh Guru PJ aktif.
 
 **Cakupan Utama:**
-- Menyediakan panel ringkasan pra-kirim pada lembar setoran sekretaris (`/sekretaris/setoran/{submission}`) yang memeriksa kesiapan seluruh dana: total digital tidak nol dan setiap dana memiliki `physical_amount === digital_amount`.
-- **Memblokir pengiriman** (baik di tombol UI maupun di validasi server `422`) apabila masih ada dana yang memiliki selisih (`physical_amount !== digital_amount`), sehingga hitungan wajib dicocokkan terlebih dahulu.
+- Menyediakan panel ringkasan pra-kirim pada lembar setoran sekretaris (`/sekretaris/setoran/{submission}`) yang memeriksa kesiapan setoran gabungan rombel: total digital tidak nol dan `collection_submissions.physical_amount === SUM(submission_fund_totals.digital_amount)`.
+- **Memblokir pengiriman** (baik di tombol UI maupun di validasi server `422`) apabila total uang fisik gabungan masih berselisih terhadap total digital gabungan (`physical_amount !== grand_digital_total`), sehingga hitungan wajib dicocokkan terlebih dahulu.
 - Menyediakan opsi centang **"Map fisik sudah diserahkan"** (`physical_form_handed_over`) baik saat mengirim setoran maupun menyusul saat sekretaris menyerahkan map & uang fisik ke Guru PJ (selama status `draft` atau `submitted`).
 - Mengubah status setoran menjadi `'submitted'`, mencatat `submitted_at = now()`, mengunci input infak & Smart Cash Counter menjadi *read-only*, menambahkan entri kronologis ke `collection_submissions.status_history`, dan mengirim `SubmissionSubmittedNotification` ke seluruh `guru_pj` aktif melalui `NotificationDispatcherService`.
 
@@ -32,8 +32,8 @@ Membangun fitur **Pengiriman Setoran Kelas ke Guru PJ** beserta pencatatan **Ser
 - [x] Aksi `POST /sekretaris/setoran/{submission}/kirim` dan `PATCH /sekretaris/setoran/{submission}/map-fisik` hanya dapat diakses oleh `sekretaris` dari `rombel_id` pemilik setoran (`middleware(['isLoggedIn', 'role:sekretaris'])`); sekretaris kelas lain menerima **HTTP 403**.
 - [x] **Blokir selisih kas:** Pengiriman ditolak keras di tombol UI maupun server (`422`) apabila:
   - Total `SUM(digital_amount)` seluruh dana pada setoran bernilai `0` (setoran kosong tidak dapat dikirim), **atau**
-  - Terdapat dana aktif dengan `physical_amount !== digital_amount`, **atau**
-  - Terdapat dana dengan `digital_amount > 0` yang belum memiliki rincian `cash_breakdown`.
+  - `collection_submissions.physical_amount !== SUM(digital_amount)` gabungan seluruh dana aktif, **atau**
+  - `collection_submissions.cash_breakdown` belum diisi.
 - [x] Sekretaris dapat mencentang `physical_form_handed_over` saat mengirim setoran **atau** memperbaruinya kemudian lewat `PATCH /sekretaris/setoran/{submission}/map-fisik` sebelum setoran diverifikasi Guru PJ (`status IN ('draft', 'submitted')`).
 - [x] Saat pengiriman berhasil dalam `DB::transaction` (`lockForUpdate()`):
   - `status` berubah dari `'draft'` menjadi `'submitted'`, `submitted_at = now()`, dan `physical_form_handed_over` tersimpan sesuai pilihan.
@@ -51,8 +51,8 @@ Membangun fitur **Pengiriman Setoran Kelas ke Guru PJ** beserta pencatatan **Ser
 
 | Tabel | Akses | Kolom yang Dibaca / Diubah di US-08 |
 | :--- | :--- | :--- |
-| `collection_submissions` | Baca & Tulis | Validasi `rombel_id` & `status = 'draft'`; update `status = 'submitted'`, `submitted_at`, `physical_form_handed_over`, `status_history` |
-| `submission_fund_totals` | Baca | Cek seluruh baris dana setoran: pastikan `SUM(digital_amount) > 0` dan setiap dana memenuhi `physical_amount === digital_amount` |
+| `collection_submissions` | Baca & Tulis | Validasi `rombel_id`, `status = 'draft'`, `physical_amount`, & `cash_breakdown`; update `status = 'submitted'`, `submitted_at`, `physical_form_handed_over`, `status_history` |
+| `submission_fund_totals` | Baca | Hitung `SUM(digital_amount)` seluruh dana aktif (`> 0`) untuk dibandingkan dengan `collection_submissions.physical_amount` |
 | `users` | Baca | Daftar seluruh akun `guru_pj` aktif (`is_active = true`) penerima notifikasi |
 | `notifications` | Tulis | Notifikasi `SubmissionSubmittedNotification` ke seluruh `guru_pj` aktif |
 
@@ -81,7 +81,7 @@ Di dalam grup `Route::prefix('sekretaris')->name('sekretaris.')->middleware(['is
 
 - **`submit`:**
   - `physical_form_handed_over`: `nullable|boolean` (default `false` jika tidak dicentang).
-  - Validasi server atas kecocokan kas: untuk semua baris `submission_fund_totals` milik setoran (terhadap seluruh dana `active`), `physical_amount === digital_amount`, serta total `SUM(digital_amount) > 0`.
+  - Validasi server atas kecocokan kas: total `SUM(digital_amount) > 0`, `collection_submissions.physical_amount === SUM(digital_amount)`, dan `collection_submissions.cash_breakdown` tidak kosong.
 - **`markPhysicalFormHandedOver`:**
   - `physical_form_handed_over`: `required|boolean` (hanya saat `status IN ('draft', 'submitted')`).
 
@@ -100,7 +100,7 @@ Di dalam grup `Route::prefix('sekretaris')->name('sekretaris.')->middleware(['is
 ```mermaid
 flowchart TD
     A["Sekretaris selesai input (US-05) & Smart Cash Counter (US-07)"] --> B["Periksa Panel Pra-Kirim di /sekretaris/setoran/{submission}"]
-    B --> C{"Total digital > 0 dan semua dana physical_amount == digital_amount?"}
+    B --> C{"Total digital > 0 dan physical_amount rombel == SUM(digital_amount)?"}
     C -- "Tidak" --> BLK["Blokir tombol Kirim & tampilkan instruksi samakan hitungan"]
     C -- "Ya" --> D["Opsional centang Map fisik diserahkan -> klik Kirim Setoran"]
     D --> E["DB::transaction: lock setoran & cek ulang kecocokan semua dana"]
@@ -141,19 +141,16 @@ public function submitToGuruPj(
             ]);
         }
 
-        foreach ($locked->fundTotals as $fundTotal) {
-            if ((int) $fundTotal->physical_amount !== (int) $fundTotal->digital_amount) {
-                $fundName = $fundTotal->fund?->name ?? 'Dana';
-                throw ValidationException::withMessages([
-                    'cash_counter' => "Hitungan uang fisik {$fundName} belum cocok dengan catatan digital.",
-                ]);
-            }
+        if ((int) $locked->physical_amount !== $totalDigital) {
+            throw ValidationException::withMessages([
+                'cash_counter' => 'Hitungan uang fisik rombel belum cocok dengan total catatan digital gabungan.',
+            ]);
+        }
 
-            if ((int) $fundTotal->digital_amount > 0 && empty($fundTotal->cash_breakdown)) {
-                throw ValidationException::withMessages([
-                    'cash_counter' => 'Rincian pecahan Smart Cash Counter wajib diisi untuk dana yang bernominal.',
-                ]);
-            }
+        if (empty($locked->cash_breakdown)) {
+            throw ValidationException::withMessages([
+                'cash_counter' => 'Rincian pecahan Smart Cash Counter wajib diisi sebelum mengirim setoran.',
+            ]);
         }
 
         $now = now();

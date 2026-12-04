@@ -100,89 +100,54 @@
             </form>
         </section>
 
-        {{-- Tabel Editorial Daftar Rayon --}}
+        {{-- Panel Edit Rayon (Muncul saat tombol Edit diklik) --}}
+        <section id="rayon-edit-panel" class="pb-notebook-card hidden border-[#2C343C] bg-[#FAF5EB] p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#4A80B0]">UBAH DATA RAYON</p>
+                    <h2 id="rayon-edit-heading" class="mt-0.5 text-base font-extrabold text-[#1E252B]">Edit Rayon</h2>
+                </div>
+                <button id="rayon-edit-close" type="button" class="cursor-pointer rounded-full border border-[#DDD5C7] bg-white px-3 py-1 text-xs font-semibold text-[#4E565E] hover:border-[#2C343C]">
+                    Tutup
+                </button>
+            </div>
+
+            <form id="rayon-edit-form" method="POST" action="" class="mt-4 grid gap-3 md:grid-cols-12 md:items-end">
+                @csrf
+                @method('PUT')
+                <div class="md:col-span-3">
+                    <label for="rayon-edit-code" class="block text-[11px] font-bold text-[#1E252B]">Kode</label>
+                    <input id="rayon-edit-code" type="text" name="code" required maxlength="50" class="mt-1 w-full rounded-xl border border-[#DDD5C7] bg-white px-3 py-2 font-mono text-xs uppercase text-[#1E252B]">
+                </div>
+                <div class="md:col-span-3">
+                    <label for="rayon-edit-name" class="block text-[11px] font-bold text-[#1E252B]">Nama Rayon</label>
+                    <input id="rayon-edit-name" type="text" name="name" required maxlength="100" class="mt-1 w-full rounded-xl border border-[#DDD5C7] bg-white px-3 py-2 text-xs font-semibold text-[#1E252B]">
+                </div>
+                <div class="md:col-span-3">
+                    <label for="rayon-edit-mentor" class="block text-[11px] font-bold text-[#1E252B]">Pembina</label>
+                    <input id="rayon-edit-mentor" type="text" name="mentor_name" required maxlength="120" class="mt-1 w-full rounded-xl border border-[#DDD5C7] bg-white px-3 py-2 text-xs font-semibold text-[#1E252B]">
+                </div>
+                <div class="flex gap-2 md:col-span-3">
+                    <button id="rayon-edit-submit" type="submit" class="cursor-pointer rounded-full bg-[#E87B5A] px-4 py-2 text-xs font-bold text-white hover:bg-[#D66A4A]">Simpan</button>
+                    <button id="rayon-edit-cancel" type="button" class="cursor-pointer rounded-full border border-[#DDD5C7] bg-white px-4 py-2 text-xs font-semibold text-[#4E565E]">Batal</button>
+                </div>
+            </form>
+        </section>
+
+        {{-- Tabel Editorial Daftar Rayon (Yajra DataTables) --}}
         <section id="rayon-table-section" class="pb-dashboard-card overflow-hidden">
-            <div class="overflow-x-auto px-6 py-4">
-                <table id="rayon-table" class="w-full border-collapse text-left">
+            <div class="overflow-x-auto">
+                <table id="rayon-table" class="w-full min-w-[680px] border-collapse text-left">
                     <thead id="rayon-table-head">
-                        <tr id="rayon-table-head-row" class="border-b border-[#DDD5C7] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
-                            <th class="py-3 pr-4">Kode</th>
+                        <tr id="rayon-table-head-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
+                            <th class="py-3 pl-6 pr-4">Kode</th>
                             <th class="py-3 pr-4">Nama Rayon</th>
                             <th class="py-3 pr-4">Pembina Rayon</th>
                             <th class="py-3 pr-4">Siswa Aktif</th>
-                            <th class="py-3 text-right">Aksi</th>
+                            <th class="py-3 pr-6 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="rayon-table-body" class="divide-y divide-[#DDD5C7] text-sm">
-                        @forelse ($rayons as $rayon)
-                            <tr id="rayon-row-{{ $rayon->id }}" class="transition hover:bg-[#FAF5EB]/55">
-                                <td id="rayon-code-{{ $rayon->id }}" class="whitespace-nowrap py-4 pr-4 font-mono text-xs font-bold text-[#346392]">
-                                    {{ $rayon->code }}
-                                </td>
-                                <td id="rayon-name-{{ $rayon->id }}" class="py-4 pr-4 font-bold text-[#1E252B]">
-                                    {{ $rayon->name }}
-                                </td>
-                                <td id="rayon-mentor-{{ $rayon->id }}" class="py-4 pr-4 text-xs text-[#4E565E]">
-                                    {{ $rayon->mentor_name }}
-                                </td>
-                                <td id="rayon-students-count-{{ $rayon->id }}" class="tabular-nums whitespace-nowrap py-4 pr-4 text-xs font-bold text-[#1E252B]">
-                                    {{ $rayon->active_students_count }} siswa
-                                </td>
-                                <td class="py-4 text-right">
-                                    <div class="flex flex-wrap justify-end gap-1.5 text-[11px] font-semibold">
-                                        <button
-                                            id="rayon-btn-edit-{{ $rayon->id }}"
-                                            type="button"
-                                            data-edit-rayon="{{ $rayon->id }}"
-                                            class="cursor-pointer rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#1E252B] transition hover:bg-[#FAF5EB]"
-                                        >
-                                            Edit
-                                        </button>
-
-                                        <form id="rayon-form-delete-{{ $rayon->id }}" method="POST" action="{{ route('guru-pj.rayon.destroy', $rayon) }}" class="inline" onsubmit="return confirm('Hapus rayon {{ addslashes($rayon->name) }}? Hanya berhasil jika tidak direferensikan siswa.');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button id="rayon-btn-delete-{{ $rayon->id }}" type="submit" class="cursor-pointer rounded-lg border border-[#F2C2B0] bg-white px-2.5 py-1 text-[#A84628] transition hover:bg-[#FCEAE3]">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-
-                            {{-- Inline Edit Row --}}
-                            <tr id="edit-rayon-row-{{ $rayon->id }}" class="hidden bg-[#FAF5EB]">
-                                <td colspan="5" class="px-4 py-4">
-                                    <form id="rayon-edit-form-{{ $rayon->id }}" method="POST" action="{{ route('guru-pj.rayon.update', $rayon) }}" class="grid gap-3 md:grid-cols-12 md:items-end">
-                                        @csrf
-                                        @method('PUT')
-                                        <div class="md:col-span-3">
-                                            <label for="rayon-edit-code-{{ $rayon->id }}" class="block text-[11px] font-bold text-[#1E252B]">Kode</label>
-                                            <input id="rayon-edit-code-{{ $rayon->id }}" type="text" name="code" value="{{ $rayon->code }}" required maxlength="50" class="mt-1 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 py-2 font-mono text-xs uppercase">
-                                        </div>
-                                        <div class="md:col-span-3">
-                                            <label for="rayon-edit-name-{{ $rayon->id }}" class="block text-[11px] font-bold text-[#1E252B]">Nama Rayon</label>
-                                            <input id="rayon-edit-name-{{ $rayon->id }}" type="text" name="name" value="{{ $rayon->name }}" required maxlength="100" class="mt-1 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 py-2 text-xs">
-                                        </div>
-                                        <div class="md:col-span-3">
-                                            <label for="rayon-edit-mentor-{{ $rayon->id }}" class="block text-[11px] font-bold text-[#1E252B]">Pembina</label>
-                                            <input id="rayon-edit-mentor-{{ $rayon->id }}" type="text" name="mentor_name" value="{{ $rayon->mentor_name }}" required maxlength="120" class="mt-1 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 py-2 text-xs">
-                                        </div>
-                                        <div class="flex gap-2 md:col-span-3">
-                                            <button id="rayon-edit-submit-{{ $rayon->id }}" type="submit" class="cursor-pointer rounded-full bg-[#E87B5A] px-4 py-2 text-xs font-bold text-white">Simpan</button>
-                                            <button id="rayon-edit-cancel-{{ $rayon->id }}" type="button" data-cancel-rayon="{{ $rayon->id }}" class="cursor-pointer rounded-full border border-[#DDD5C7] bg-white px-4 py-2 text-xs font-semibold text-[#4E565E]">Batal</button>
-                                        </div>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="rayon-table-empty-row">
-                                <td colspan="5" class="py-12 text-center text-sm text-[#7C7A72]">
-                                    Belum ada data rayon terdaftar.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="rayon-table-body" class="divide-y divide-[#DDD5C7] text-sm"></tbody>
                 </table>
             </div>
         </section>
@@ -191,17 +156,50 @@
 
 @push('scripts')
 <script>
-    document.querySelectorAll('[data-edit-rayon]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const row = document.getElementById('edit-rayon-row-' + btn.dataset.editRayon);
-            if (row) row.classList.toggle('hidden');
-        });
+    const editPanel = document.getElementById('rayon-edit-panel');
+    const editForm = document.getElementById('rayon-edit-form');
+    const editCode = document.getElementById('rayon-edit-code');
+    const editName = document.getElementById('rayon-edit-name');
+    const editMentor = document.getElementById('rayon-edit-mentor');
+    const editHeading = document.getElementById('rayon-edit-heading');
+
+    function closeEditPanel() {
+        if (editPanel) editPanel.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-edit-rayon]');
+        if (!btn || !editPanel || !editForm) return;
+        editForm.action = btn.dataset.updateUrl || '';
+        if (editCode) editCode.value = btn.dataset.code || '';
+        if (editName) editName.value = btn.dataset.name || '';
+        if (editMentor) editMentor.value = btn.dataset.mentorName || '';
+        if (editHeading) editHeading.textContent = 'Edit Rayon: ' + (btn.dataset.name || '');
+        editPanel.classList.remove('hidden');
+        editPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 
-    document.querySelectorAll('[data-cancel-rayon]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const row = document.getElementById('edit-rayon-row-' + btn.dataset.cancelRayon);
-            if (row) row.classList.add('hidden');
+    document.getElementById('rayon-edit-cancel')?.addEventListener('click', closeEditPanel);
+    document.getElementById('rayon-edit-close')?.addEventListener('click', closeEditPanel);
+
+    window.pbOnDtReady(function () {
+        window.initPagiBagiDataTable('#rayon-table', {
+            ajax: {
+                url: @json(route('guru-pj.rayon.index')),
+            },
+            order: [[1, 'asc']],
+            columns: [
+                { data: 'code', name: 'code', className: 'py-4 pl-6 pr-4 whitespace-nowrap' },
+                { data: 'name', name: 'name', className: 'py-4 pr-4' },
+                { data: 'mentor_name', name: 'mentor_name', className: 'py-4 pr-4' },
+                { data: 'active_students_count', name: 'active_students_count', searchable: false, className: 'py-4 pr-4 whitespace-nowrap' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'py-4 pr-6 text-right' },
+            ],
+            language: {
+                emptyTable: 'Belum ada data rayon terdaftar.',
+                zeroRecords: 'Belum ada data rayon yang cocok.',
+                searchPlaceholder: 'Cari kode, nama rayon, atau pembina...',
+            },
         });
     });
 </script>

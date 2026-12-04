@@ -36,7 +36,7 @@ Membangun modul pengelolaan **Data Master Rombel, Rayon, dan Pergantian Tahun Aj
 - [x] Fitur **Pindah Rombel Massal** (`/guru-pj/rombel/pindah-massal`) hanya mengizinkan target rombel yang berstatus `is_active = true`, memperbarui `users.rombel_id` siswa terpilih dalam satu `DB::transaction`, dan otomatis mengubah `role = 'sekretaris'` menjadi `'siswa'` bagi akun sekretaris yang ikut dipindahkan.
 - [x] Pembuatan dan pengubahan **Rayon** memvalidasi keunikan `code` (uppercase/trimmed), beserta `name` dan `mentor_name`.
 - [x] Penghapusan (`DELETE`) pada Rombel maupun Rayon **ditolak keras** apabila masih direferensikan oleh `users` (termasuk akun nonaktif/soft-deleted) atau `collection_submissions`.
-- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu *Tactile Notebook* border `#2C343C`, tabel editorial bergaris `#DDD5C7`, badge Soft Sage / Warm Sand, `tabular-nums`, tanpa jQuery).
+- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu *Tactile Notebook* border `#2C343C`, tabel editorial Yajra DataTables `.pb-dt-wrapper` bergaris `#DDD5C7`, badge Soft Sage / Warm Sand, `tabular-nums`).
 
 ---
 
@@ -103,9 +103,9 @@ Di dalam grup `Route::prefix('guru-pj')->name('guru-pj.')->middleware(['isLogged
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/guru-pj/rombel/index.blade.php` | Header eyebrow Sage `DATA MASTER SEKOLAH`, judul H2 *"Kelola Rombel & Tahun Ajaran"*, tombol cepat *"Pindah Rombel Massal →"* dan form/modal tambah rombel.<br/>**Filter:** Tahun Ajaran, Tingkat (`10/11/12`), Status (`Aktif` / `Nonaktif` / `Semua`).<br/>**Tabel Editorial (`#DDD5C7`):** `NAMA ROMBEL`, `TAHUN AJARAN` (`tabular-nums`), `TINGKAT`, `SISWA AKTIF`, `SEKRETARIS`, `STATUS`, dan aksi `Edit`, `Nonaktifkan/Aktifkan`, `Hapus`. |
+| `resources/views/guru-pj/rombel/index.blade.php` | Header eyebrow Sage `DATA MASTER SEKOLAH`, judul H2 *"Kelola Rombel & Tahun Ajaran"*, tombol cepat *"Pindah Rombel Massal →"*, form tambah rombel, dan panel edit `pb-notebook-card`.<br/>**Filter:** Tahun Ajaran, Tingkat (`10/11/12`), Status (`Aktif` / `Nonaktif` / `Semua`).<br/>**Tabel Editorial Yajra DataTables (`#rombel-table`, `#DDD5C7`):** `NAMA ROMBEL`, `TAHUN AJARAN` (`tabular-nums`), `TINGKAT`, `SISWA AKTIF`, `SEKRETARIS`, `STATUS`, dan aksi `Edit`, `Nonaktifkan/Aktifkan`, `Hapus`. |
 | `resources/views/guru-pj/rombel/bulk-move.blade.php` | Kartu *Tactile Notebook* pemilih rombel asal (filter daftar siswa), daftar siswa dengan checkbox *"Pilih Semua"* (Vanilla JS), dan pemilih rombel tujuan yang berstatus `aktif`, dilengkapi banner info bahwa sekretaris yang ikut pindah otomatis menjadi `siswa`. |
-| `resources/views/guru-pj/rayon/index.blade.php` | Header data master Rayon, kartu ringkas tambah rayon baru (`name`, `code`, `mentor_name`), dan tabel editorial daftar rayon beserta jumlah anggota siswa aktif serta tombol aksi `Edit` / `Hapus`. |
+| `resources/views/guru-pj/rayon/index.blade.php` | Header data master Rayon, kartu ringkas tambah & panel edit rayon (`name`, `code`, `mentor_name`), dan tabel editorial **Yajra DataTables (`#rayon-table`)** daftar rayon beserta jumlah anggota siswa aktif serta tombol aksi `Edit` / `Hapus`. |
 
 ---
 
@@ -207,6 +207,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/GuruPj/MasterData
 - **2026-11-26 — Pembuatan Tiket Lokal & Sinkronisasi ke Notion (`Not started`):**
   - Tiket `US-03` dibuat sinkron di lokal dan Project Board Notion **PagiBagi** ([US-03: Mengelola Rombel, Rayon, dan Tahun Ajaran](https://app.notion.com/p/424269c75b52819ca80cc5efb8f0312c)).
   - Keputusan desain yang dikonfirmasi user: menambahkan kolom **`rombels.is_active`** (`boolean`, default `true`) pada `docs/erd_PagiBagi.md` dan `DB-01` agar penonaktifan rombel tahun ajaran lama eksplisit serta aman untuk histori.
+- **2026-12-04 — Migrasi Tabel Rombel & Rayon ke Yajra DataTables (`US-27`):**
+  - `RombelController@index` dan `RayonController@index` kini melayani JSON server-side Yajra DataTables (`#rombel-table`, `#rayon-table`) dengan panel edit `pb-notebook-card` terintegrasi dan pengiriman variabel view via `compact(...)`.
 - **2026-11-29 — Implementasi Penuh & Penyelesaian Tiket (`Done`):**
   - Mengimplementasi `AcademicTransitionService`, `RombelController`, `RayonController`, 11 rute `/guru-pj/rombel*` & `/guru-pj/rayon*` di `routes/web.php`, serta menautkan menu `Rombel & Rayon` pada view Guru PJ.
   - Membangun 3 Blade view (`guru-pj/rombel/index`, `guru-pj/rombel/bulk-move`, `guru-pj/rayon/index`) sesuai `docs/design.md`.

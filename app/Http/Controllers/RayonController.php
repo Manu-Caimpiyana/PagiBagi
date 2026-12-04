@@ -4,27 +4,49 @@ namespace App\Http\Controllers;
 
 use App\Models\Rayon;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class RayonController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View|JsonResponse
     {
-        $rayons = Rayon::query()
-            ->withCount([
-                'users as active_students_count' => fn ($query) => $query
-                    ->whereIn('role', ['siswa', 'sekretaris'])
-                    ->where('is_active', true),
-            ])
-            ->orderBy('name')
-            ->get();
+        if ($request->ajax()) {
+            $csrf = csrf_token();
+            $query = Rayon::query()
+                ->select('rayons.*')
+                ->withCount([
+                    'users as active_students_count' => fn ($q) => $q
+                        ->whereIn('role', ['siswa', 'sekretaris'])
+                        ->where('is_active', true),
+                ]);
 
-        return view('guru-pj.rayon.index', [
-            'rayons' => $rayons,
-        ]);
+            return DataTables::eloquent($query)
+                ->setRowId(fn (Rayon $rayon): string => 'rayon-row-'.$rayon->id)
+                ->setRowClass('transition hover:bg-[#FAF5EB]/55')
+                ->editColumn('code', fn (Rayon $rayon): string => '<span id="rayon-code-'.$rayon->id.'" class="whitespace-nowrap font-mono text-xs font-bold text-[#346392]">'.e($rayon->code).'</span>')
+                ->editColumn('name', fn (Rayon $rayon): string => '<span id="rayon-name-'.$rayon->id.'" class="font-bold text-[#1E252B]">'.e($rayon->name).'</span>')
+                ->editColumn('mentor_name', fn (Rayon $rayon): string => '<span id="rayon-mentor-'.$rayon->id.'" class="text-xs text-[#4E565E]">'.e($rayon->mentor_name).'</span>')
+                ->editColumn('active_students_count', fn (Rayon $rayon): string => '<span id="rayon-students-count-'.$rayon->id.'" class="tabular-nums whitespace-nowrap text-xs font-bold text-[#1E252B]">'.(int) $rayon->active_students_count.' siswa</span>')
+                ->addColumn('action', function (Rayon $rayon) use ($csrf): string {
+                    $id = $rayon->id;
+                    $safeNameJs = e(addslashes($rayon->name));
+                    $csrfInput = '<input type="hidden" name="_token" value="'.e($csrf).'">';
+
+                    return '<div class="flex flex-wrap justify-end gap-1.5 text-[11px] font-semibold">'
+                        .'<button id="rayon-btn-edit-'.$id.'" type="button" data-edit-rayon="'.$id.'" data-update-url="'.e(route('guru-pj.rayon.update', $rayon)).'" data-code="'.e($rayon->code).'" data-name="'.e($rayon->name).'" data-mentor-name="'.e($rayon->mentor_name).'" class="cursor-pointer rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#1E252B] transition hover:bg-[#FAF5EB]">Edit</button>'
+                        .'<form id="rayon-form-delete-'.$id.'" method="POST" action="'.e(route('guru-pj.rayon.destroy', $rayon)).'" class="inline" onsubmit="return confirm(\'Hapus rayon '.$safeNameJs.'? Hanya berhasil jika tidak direferensikan siswa.\');">'.$csrfInput.'<input type="hidden" name="_method" value="DELETE"><button id="rayon-btn-delete-'.$id.'" type="submit" class="cursor-pointer rounded-lg border border-[#F2C2B0] bg-white px-2.5 py-1 text-[#A84628] transition hover:bg-[#FCEAE3]">Hapus</button></form>'
+                        .'</div>';
+                })
+                ->rawColumns(['code', 'name', 'mentor_name', 'active_students_count', 'action'])
+                ->toJson();
+        }
+
+        return view('guru-pj.rayon.index');
     }
 
     public function store(Request $request): RedirectResponse

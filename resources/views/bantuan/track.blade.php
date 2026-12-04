@@ -83,11 +83,39 @@
                             </div>
                         @endif
 
+                        @php
+                            $approvedExpense = $donationRequest->expenses?->firstWhere('status', 'approved');
+                        @endphp
                         @if (in_array($donationRequest->status, ['approved', 'disbursed'], true) && $donationRequest->amount_approved)
-                            <div id="bantuan-track-approved-alert" class="rounded-xl border border-[#C5D6B0] bg-[#EDF3E4] px-4 py-3 text-xs text-[#4E6330]">
-                                Nominal Disetujui: <strong id="bantuan-track-approved-amount" class="tabular-nums">Rp {{ number_format($donationRequest->amount_approved, 0, ',', '.') }}</strong>
-                                @if ($donationRequest->fund)
-                                    &middot; Sumber Dana: <strong>{{ $donationRequest->fund->name }}</strong>
+                            <div id="bantuan-track-approved-alert" class="flex flex-col justify-between gap-3 rounded-xl border border-[#C5D6B0] bg-[#EDF3E4] px-4 py-3 text-xs text-[#4E6330] sm:flex-row sm:items-center">
+                                <div>
+                                    Nominal Disetujui: <strong id="bantuan-track-approved-amount" class="tabular-nums">Rp {{ number_format($donationRequest->amount_approved, 0, ',', '.') }}</strong>
+                                    @if ($donationRequest->fund)
+                                        &middot; Sumber Dana: <strong>{{ $donationRequest->fund->name }}</strong>
+                                    @endif
+                                    @if ($approvedExpense?->receipt_number)
+                                        &middot; No. Nota: <strong id="bantuan-track-receipt-number" class="tabular-nums font-mono text-[#1E252B]">{{ $approvedExpense->receipt_number }}</strong>
+                                    @endif
+                                </div>
+
+                                @if ($approvedExpense?->receipt_number)
+                                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                                        <a
+                                            id="bantuan-track-btn-download-nota"
+                                            href="{{ route('bantuan.nota-pdf', $donationRequest->ticket_code) }}"
+                                            class="inline-flex items-center rounded-full bg-[#E87B5A] px-4 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#D66A4A]"
+                                        >
+                                            Unduh Nota PDF
+                                        </a>
+                                        <a
+                                            id="bantuan-track-btn-preview-nota"
+                                            href="{{ route('bantuan.nota-pdf', [$donationRequest->ticket_code, 'mode' => 'preview']) }}"
+                                            target="_blank"
+                                            class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#1E252B] transition hover:bg-[#FAF5EB]"
+                                        >
+                                            Pratinjau
+                                        </a>
+                                    </div>
                                 @endif
                             </div>
                         @endif

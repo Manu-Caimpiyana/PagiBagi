@@ -45,7 +45,7 @@ Membangun fitur peninjauan dan keputusan **Persetujuan Laporan Pengeluaran** ole
   - Saldo dana terkait otomatis berkurang sebesar `total_amount`.
   - Notifikasi database (`ExpenseDecidedNotification`) terkirim ke pembuat laporan (`created_by` / Guru PJ).
 - [x] Saat **Tolak:** kolom `rejection_note` wajib diisi (minimal 5 karakter); status menjadi `'rejected'`, `approved_by = auth()->id()`, `approved_at = null`, dan notifikasi terkirim ke Guru PJ.
-- [ ] Ketika status sudah `approved`, halaman detail Kepala Sekolah menampilkan nomor nota dan tombol **Unduh Nota PDF** / **Pratinjau** (`pengeluaran.nota-pdf` dari `US-18`).
+- [x] Ketika status sudah `approved`, halaman detail Kepala Sekolah menampilkan nomor nota dan tombol **Unduh Nota PDF** / **Pratinjau** (`pengeluaran.nota-pdf` dari `US-18`).
 - [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu keputusan *Tactile Notebook* border `#2C343C`, tabel editorial bergaris `#DDD5C7`, badge status Soft Sky Blue / Soft Sage / Soft Coral, angka rupiah & nomor nota `tabular-nums`).
 
 ---
@@ -100,7 +100,7 @@ Di dalam grup `Route::prefix('kepala-sekolah')->name('kepala-sekolah.')->middlew
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/kepala-sekolah/persetujuan/index.blade.php` *(diperluas)* | Mengaktifkan tab **Laporan Pengeluaran** dengan tabel editorial (`JUDUL`, `DANA SUMBER`, `PENERIMA MANFAAT`, `TANGGAL`, `TOTAL`, `STATUS`, `NO. NOTA`, dan tombol `Tinjau →`). |
+| `resources/views/kepala-sekolah/persetujuan/index.blade.php` *(diperluas)* | Mengaktifkan tab **Laporan Pengeluaran** dengan tabel editorial **Yajra DataTables (`#kepsek-persetujuan-pengeluaran-table`, `US-27`)** (`JUDUL`, `DANA SUMBER`, `PENERIMA MANFAAT`, `TANGGAL`, `TOTAL`, `STATUS`, `NO. NOTA`, dan tombol `Tinjau →`). |
 | `resources/views/kepala-sekolah/persetujuan/pengeluaran-show.blade.php` | Grid 2 kolom (`lg:grid-cols-12`):<br/>- **Kiri (`lg:col-span-7`):** Metadata laporan, tautan kode tiket bantuan (jika ada), tabel editorial rincian barang (`expense_items`), pratinjau/tautan foto bukti (`proof_path`), dan badge transparansi publik (`is_public`).<br/>- **Kanan (`lg:col-span-5`):** Kartu keputusan *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `shadow-[0_3px_0_#2C343C]`):<br/>  - Menampilkan perbandingan **Saldo Dana Saat Ini** vs **Total Pengeluaran** (`tabular-nums`); jika saldo kurang, tampilkan banner peringatan Soft Coral.<br/>  - Jika `pending_approval`: Form **Setujui Pengeluaran** (tombol pill Sage/Terracotta *"Setujui & Terbitkan Nomor Nota"*) dan Form **Tolak** (textarea `rejection_note` wajib + tombol pill Charcoal/Soft Coral *"Tolak Laporan"*).<br/>  - Jika `approved`: Tampilkan nomor nota resmi (`NOTA/PB/...`), nama penyetuju & waktu, serta tombol **"Unduh Nota PDF"** & **"Pratinjau / Cetak"** (`US-18`). |
 
 ---
@@ -260,6 +260,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/KepalaSekolah/Exp
 
 ---
 
+- **2026-12-04 — Migrasi Tab Pengeluaran ke Yajra DataTables (`US-27`) & Sinkronisasi Checklist:**
+  - Tab Laporan Pengeluaran di `/kepala-sekolah/persetujuan?tab=pengeluaran` (`#kepsek-persetujuan-pengeluaran-table`) kini ditenagai Yajra DataTables server-side AJAX (`US-27`), pengiriman data view memakai `compact(...)`, dan tombol Unduh/Pratinjau Nota PDF (`US-18`) telah terintegrasi penuh.
 - **2026-11-29 — Implementasi & Verifikasi (`Done`):**
   - Mengimplementasikan `ReceiptNumberGeneratorService` (`NOTA/PB/{YYYY}/{001}`), `ExpenseDecidedNotification`, `ExpenseApprovalService` (`getStatusCounts()`, `getFilteredExpenses()`, `approve()`, `reject()` dengan cek ulang saldo ketat & pembaruan `donation_requests.status = 'disbursed'`), serta memperluas `ApprovalController` dan route `kepala-sekolah.persetujuan.pengeluaran.*`.
   - Mengaktifkan tab **Laporan Pengeluaran** pada `resources/views/kepala-sekolah/persetujuan/index.blade.php` dan membangun `pengeluaran-show.blade.php` sesuai `docs/design.md`.

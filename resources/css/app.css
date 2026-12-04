@@ -107,3 +107,235 @@
 .pb-nav-scroll::-webkit-scrollbar {
     display: none;
 }
+
+/* =====================================================================
+ * Yajra DataTables — Warm Editorial & Pastoral School Theme (design.md)
+ * ===================================================================== */
+.pb-dt-wrapper {
+    width: 100%;
+    position: relative;
+}
+
+.pb-dt-wrapper .dt-layout-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+}
+
+@media (min-width: 640px) {
+    .pb-dt-wrapper .dt-layout-row {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+}
+
+.pb-dt-wrapper .dt-layout-row.dt-layout-table {
+    padding: 0;
+    display: block;
+    overflow-x: auto;
+}
+
+.pb-dt-wrapper .dt-layout-row:first-child {
+    border-bottom: 1px solid #EFE8D8;
+    background-color: #FFFDF9;
+}
+
+.pb-dt-wrapper .dt-layout-row:last-child {
+    border-top: 1px solid #EFE8D8;
+    background-color: #FFFDF9;
+}
+
+.pb-dt-wrapper .dt-length {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #4E565E;
+}
+
+.pb-dt-wrapper .dt-length select {
+    appearance: auto;
+    border-radius: 9999px;
+    border: 1px solid #D5CEC0;
+    background-color: #FFFFFF;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #1E252B;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    transition: border-color 150ms ease;
+}
+
+.pb-dt-wrapper .dt-length select:focus {
+    border-color: #69A1D4;
+}
+
+.pb-dt-wrapper .dt-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #4E565E;
+}
+
+.pb-dt-wrapper .dt-search input[type="search"] {
+    width: 14rem;
+    max-width: 100%;
+    border-radius: 9999px;
+    border: 1px solid #D5CEC0;
+    background-color: #FAF5EB;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #1E252B;
+    outline: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.pb-dt-wrapper .dt-search input[type="search"]::placeholder {
+    color: #9B968C;
+    font-weight: 500;
+}
+
+.pb-dt-wrapper .dt-search input[type="search"]:focus {
+    border-color: #69A1D4;
+    background-color: #FFFFFF;
+}
+
+.pb-dt-wrapper table.dataTable {
+    width: 100% !important;
+    border-collapse: collapse;
+    margin: 0 !important;
+}
+
+.pb-dt-wrapper table.dataTable thead th {
+    position: relative;
+    cursor: default;
+    user-select: none;
+}
+
+.pb-dt-wrapper table.dataTable thead th.dt-orderable-asc,
+.pb-dt-wrapper table.dataTable thead th.dt-orderable-desc {
+    cursor: pointer;
+    padding-right: 1.5rem;
+    transition: color 150ms ease;
+}
+
+.pb-dt-wrapper table.dataTable thead th.dt-orderable-asc:hover,
+.pb-dt-wrapper table.dataTable thead th.dt-orderable-desc:hover {
+    color: #1E252B;
+}
+
+.pb-dt-wrapper table.dataTable thead th .dt-column-order {
+    position: absolute;
+    right: 0.4rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 0.65;
+    font-size: 0.55rem;
+    color: #C5BEB0;
+}
+
+.pb-dt-wrapper table.dataTable thead th .dt-column-order::before {
+    content: "▲";
+}
+
+.pb-dt-wrapper table.dataTable thead th .dt-column-order::after {
+    content: "▼";
+}
+
+.pb-dt-wrapper table.dataTable thead th.dt-ordering-asc .dt-column-order::before {
+    color: #E87B5A;
+}
+
+.pb-dt-wrapper table.dataTable thead th.dt-ordering-desc .dt-column-order::after {
+    color: #E87B5A;
+}
+
+.pb-dt-wrapper table.dataTable tbody td.dt-empty {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #7C7A72;
+}
+
+.pb-dt-wrapper .dt-info {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #7C7A72;
+    font-variant-numeric: tabular-nums;
+}
+
+.pb-dt-wrapper .dt-paging nav {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.pb-dt-wrapper .dt-paging .dt-paging-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.65rem;
+    border-radius: 9999px;
+    border: 1px solid #DDD5C7;
+    background-color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #4E565E;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.pb-dt-wrapper .dt-paging .dt-paging-button:hover:not(.disabled):not(.current) {
+    background-color: #FAF5EB;
+    border-color: #2C343C;
+    color: #1E252B;
+}
+
+.pb-dt-wrapper .dt-paging .dt-paging-button.current {
+    background-color: #232F3A;
+    border-color: #232F3A;
+    color: #FFFFFF;
+}
+
+.pb-dt-wrapper .dt-paging .dt-paging-button.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.pb-dt-wrapper .dt-paging .ellipsis {
+    padding: 0 0.35rem;
+    color: #7C7A72;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.pb-dt-wrapper .dt-processing {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    border-radius: 9999px;
+    border: 1.5px solid #2C343C;
+    background-color: #FAF5EB;
+    padding: 0.45rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #1E252B;
+    box-shadow: 0 8px 20px -8px rgba(30, 37, 43, 0.25);
+}

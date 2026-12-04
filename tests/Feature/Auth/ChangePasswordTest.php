@@ -36,7 +36,7 @@ class ChangePasswordTest extends TestCase
 
         // Logging out is still allowed
         $this->post(route('logout'))
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('home'));
         $this->assertGuest();
     }
 

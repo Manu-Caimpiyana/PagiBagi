@@ -6,10 +6,12 @@ use App\Models\Expense;
 use App\Services\Expenses\ExpenseService;
 use App\Services\Funds\FundBalanceService;
 use App\Services\Pdf\ExpenseReceiptPdfService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class ExpenseController extends Controller
 {
@@ -18,33 +20,102 @@ class ExpenseController extends Controller
         private readonly FundBalanceService $fundBalanceService,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $validated = $request->validate([
             'fund_id' => ['nullable', 'integer', 'exists:funds,id'],
             'status' => ['nullable', 'in:all,draft,pending_approval,approved,rejected,cancelled'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
-            'search' => ['nullable', 'string', 'max:100'],
         ]);
 
         $activeStatus = $validated['status'] ?? 'all';
+        $searchFilter = is_string($request->query('search')) ? trim((string) $request->query('search')) : '';
         $filters = [
             'fund_id' => $validated['fund_id'] ?? null,
             'status' => $activeStatus,
             'date_from' => $validated['date_from'] ?? null,
             'date_to' => $validated['date_to'] ?? null,
-            'search' => $validated['search'] ?? '',
+            'search' => $searchFilter,
         ];
 
-        return view('guru-pj.pengeluaran.index', [
-            'expenses' => $this->expenseService->getFilteredExpenses($filters),
-            'statusCounts' => $this->expenseService->getStatusCounts(),
-            'fundBalances' => $this->fundBalanceService->getActiveFundBalances(),
-            'selectableFunds' => $this->expenseService->getSelectableFunds(),
-            'filters' => $filters,
-            'activeStatus' => $activeStatus,
-        ]);
+        if ($request->ajax()) {
+            $statusBadges = [
+                'draft' => ['label' => 'Draft', 'class' => 'border-[#D6CFC0] bg-[#EFE8D8] text-[#5C584F]'],
+                'pending_approval' => ['label' => 'Menunggu Kepsek', 'class' => 'border-[#B9D4F1] bg-[#E7F1FC] text-[#346392]'],
+                'approved' => ['label' => 'Disetujui', 'class' => 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]'],
+                'rejected' => ['label' => 'Ditolak', 'class' => 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]'],
+                'cancelled' => ['label' => 'Dibatalkan', 'class' => 'border-[#D6CFC0] bg-[#EFE8D8] text-[#5C584F]'],
+            ];
+
+            $purposeLabels = [
+                'bantuan_siswa' => 'Bantuan Siswa',
+                'bantuan_warga' => 'Bantuan Warga',
+                'kegiatan' => 'Kegiatan Sekolah',
+                'pembangunan_masjid' => 'Pembangunan Masjid',
+                'operasional' => 'Operasional',
+                'lainnya' => 'Lainnya',
+            ];
+
+            $ajaxFilters = $filters;
+            $ajaxFilters['search'] = trim((string) $request->query('q', ''));
+            $query = $this->expenseService->getFilteredExpensesQuery($ajaxFilters);
+
+            return DataTables::eloquent($query)
+                ->setRowId(fn (Expense $item): string => 'guru-pengeluaran-row-'.$item->id)
+                ->setRowClass('transition hover:bg-[#FAF5EB]/55')
+                ->editColumn('expense_date', fn (Expense $item): string => '<span class="tabular-nums whitespace-nowrap font-semibold text-[#4E565E]">'.e($item->expense_date?->translatedFormat('d M Y') ?? '-').'</span>')
+                ->editColumn('title', function (Expense $item): string {
+                    return '<p id="guru-pengeluaran-title-'.$item->id.'" class="font-bold text-[#1E252B]">'.e($item->title).'</p>'
+                        .'<p id="guru-pengeluaran-beneficiary-'.$item->id.'" class="text-[11px] text-[#7C7A72]">Penerima: '.e($item->beneficiary_name).'</p>';
+                })
+                ->filterColumn('title', function ($q, $keyword): void {
+                    $like = '%'.$keyword.'%';
+                    $q->where(function ($sub) use ($like): void {
+                        $sub->where('title', 'like', $like)
+                            ->orWhere('beneficiary_name', 'like', $like)
+                            ->orWhere('receipt_number', 'like', $like);
+                    });
+                })
+                ->addColumn('fund_purpose', function (Expense $item) use ($purposeLabels): string {
+                    $fundName = e($item->fund?->name ?? '-');
+                    $purpose = e($purposeLabels[$item->purpose_type] ?? $item->purpose_type);
+
+                    return '<p class="font-semibold text-[#1E252B]">'.$fundName.'</p>'
+                        .'<p class="text-[11px] text-[#7C7A72]">'.$purpose.'</p>';
+                })
+                ->filterColumn('fund_purpose', function ($q, $keyword): void {
+                    $like = '%'.$keyword.'%';
+                    $q->where(function ($sub) use ($like): void {
+                        $sub->whereHas('fund', fn ($f) => $f->where('name', 'like', $like))
+                            ->orWhere('purpose_type', 'like', $like);
+                    });
+                })
+                ->editColumn('total_amount', fn (Expense $item): string => '<span class="tabular-nums whitespace-nowrap font-extrabold text-[#1E252B]">Rp '.number_format((int) $item->total_amount, 0, ',', '.').'</span>')
+                ->editColumn('status', function (Expense $item) use ($statusBadges): string {
+                    $badge = $statusBadges[$item->status] ?? $statusBadges['draft'];
+
+                    return '<span id="guru-pengeluaran-status-'.$item->id.'" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold '.$badge['class'].'">'.e($badge['label']).'</span>';
+                })
+                ->editColumn('receipt_number', fn (Expense $item): string => '<span class="tabular-nums whitespace-nowrap font-mono text-[11px] font-bold text-[#4E565E]">'.e($item->receipt_number ?? '-').'</span>')
+                ->addColumn('action', function (Expense $item): string {
+                    return '<a id="guru-pengeluaran-btn-show-'.$item->id.'" href="'.e(route('guru-pj.pengeluaran.show', $item)).'" class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#1E252B] transition hover:bg-[#232F3A] hover:text-white">Detail &rarr;</a>';
+                })
+                ->rawColumns(['expense_date', 'title', 'fund_purpose', 'total_amount', 'status', 'receipt_number', 'action'])
+                ->toJson();
+        }
+
+        $statusCounts = $this->expenseService->getStatusCounts();
+        $fundBalances = $this->fundBalanceService->getActiveFundBalances();
+        $selectableFunds = $this->expenseService->getSelectableFunds();
+
+        return view('guru-pj.pengeluaran.index', compact(
+            'statusCounts',
+            'fundBalances',
+            'selectableFunds',
+            'filters',
+            'activeStatus',
+        ));
     }
 
     public function create(Request $request): View
@@ -56,13 +127,19 @@ class ExpenseController extends Controller
             $donationRequestId = null;
         }
 
-        return view('guru-pj.pengeluaran.create', [
-            'expense' => null,
-            'funds' => $this->expenseService->getSelectableFunds(),
-            'fundBalanceMap' => $this->buildFundBalanceMap(),
-            'linkableDonationRequests' => $linkableRequests,
-            'selectedDonationRequestId' => $donationRequestId,
-        ]);
+        $expense = null;
+        $funds = $this->expenseService->getSelectableFunds();
+        $fundBalanceMap = $this->buildFundBalanceMap();
+        $linkableDonationRequests = $linkableRequests;
+        $selectedDonationRequestId = $donationRequestId;
+
+        return view('guru-pj.pengeluaran.create', compact(
+            'expense',
+            'funds',
+            'fundBalanceMap',
+            'linkableDonationRequests',
+            'selectedDonationRequestId',
+        ));
     }
 
     public function store(Request $request): RedirectResponse
@@ -90,10 +167,9 @@ class ExpenseController extends Controller
     {
         $expense->load(['fund', 'donationRequest', 'creator', 'approver', 'items']);
 
-        return view('guru-pj.pengeluaran.show', [
-            'expense' => $expense,
-            'availableBalance' => $this->fundBalanceService->getAvailableBalance((int) $expense->fund_id),
-        ]);
+        $availableBalance = $this->fundBalanceService->getAvailableBalance((int) $expense->fund_id);
+
+        return view('guru-pj.pengeluaran.show', compact('expense', 'availableBalance'));
     }
 
     public function edit(Expense $expense): View
@@ -104,13 +180,18 @@ class ExpenseController extends Controller
 
         $expense->load(['items', 'fund', 'donationRequest']);
 
-        return view('guru-pj.pengeluaran.edit', [
-            'expense' => $expense,
-            'funds' => $this->expenseService->getSelectableFunds(),
-            'fundBalanceMap' => $this->buildFundBalanceMap(),
-            'linkableDonationRequests' => $this->expenseService->getLinkableDonationRequests($expense->donation_request_id),
-            'selectedDonationRequestId' => $expense->donation_request_id,
-        ]);
+        $funds = $this->expenseService->getSelectableFunds();
+        $fundBalanceMap = $this->buildFundBalanceMap();
+        $linkableDonationRequests = $this->expenseService->getLinkableDonationRequests($expense->donation_request_id);
+        $selectedDonationRequestId = $expense->donation_request_id;
+
+        return view('guru-pj.pengeluaran.edit', compact(
+            'expense',
+            'funds',
+            'fundBalanceMap',
+            'linkableDonationRequests',
+            'selectedDonationRequestId',
+        ));
     }
 
     public function update(Request $request, Expense $expense): RedirectResponse

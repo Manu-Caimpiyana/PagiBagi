@@ -16,9 +16,9 @@
 Membangun modul manajemen akun siswa dan sekretaris pada dashboard **Guru PJ** (`/guru-pj/akun`) agar hanya siswa terdaftar yang dapat masuk ke sistem **PagiBagi (Pagi Berbagi)** dan setiap rombel aktif memiliki sekretaris yang tepat, tanpa adanya pendaftaran mandiri.
 
 **Cakupan Utama:**
-- Daftar akun `siswa` dan `sekretaris` dengan pencarian (`NIS` / `Nama`), filter (`Rombel`, `Rayon`, `Peran`, `Status`), pagination standar Laravel, serta **banner peringatan** untuk rombel yang memiliki siswa aktif namun belum memiliki sekretaris aktif.
+- Daftar akun `siswa` dan `sekretaris` dengan pencarian (`NIS` / `Nama`), filter (`Rombel`, `Rayon`, `Peran`, `Status`), tabel server-side **Yajra DataTables** (`US-27`), serta **banner peringatan** untuk rombel yang memiliki siswa aktif namun belum memiliki sekretaris aktif.
 - Pembuatan akun siswa **satu per satu** (`NIS`, `Nama`, `Rombel`, `Rayon`) dengan kata sandi awal acak 8 karakter yang hanya ditampilkan sekali dan wajib diganti saat login pertama (`must_change_password = true`).
-- **Impor massal via Excel (`.xlsx`)** menggunakan `phpoffice/phpspreadsheet` dengan alur unduh template (termasuk sheet referensi Rombel & Rayon), unggah + halaman pratinjau validasi menyeluruh, aturan ***all-or-nothing*** (menolak seluruh impor jika ada minimal 1 baris gagal), serta tombol **unduh sekali** daftar kata sandi awal hasil impor (`.xlsx`).
+- *(Pembaruan 2026-12-03)* Fitur **Impor massal siswa via Excel (`.xlsx`)** beserta seluruh service, export, route, view, dan test terkait telah **dihapus seluruhnya** sesuai permintaan user.
 - Pengelolaan peran **Sekretaris**: menunjuk siswa aktif sebagai sekretaris rombelnya (sekretaris lama pada rombel yang sama otomatis turun menjadi `siswa`), mencabut peran sekretaris secara manual, serta *auto-demote* menjadi `siswa` apabila sekretaris dipindah rombel atau dinonaktifkan.
 - Siklus hidup akun: ubah data siswa (termasuk pindah rombel satuan), **reset kata sandi** (menghasilkan kata sandi awal acak baru + `must_change_password = true`), **aktifkan/nonaktifkan satuan maupun massal**, serta ***soft delete* (`deleted_at`)** khusus untuk akun salah buat yang belum pernah memiliki riwayat setoran/infak.
 - Proteksi ketat: Guru PJ **hanya** dapat melihat dan mengelola akun berperan `siswa` dan `sekretaris`; akun `guru_pj` dan `kepala_sekolah` tidak ditampilkan dan tidak dapat diubah/dihapus dari menu ini.
@@ -32,15 +32,12 @@ Membangun modul manajemen akun siswa dan sekretaris pada dashboard **Guru PJ** (
 ## 2. Acceptance Criteria
 
 - [x] Tidak ada pendaftaran mandiri; pembuatan akun `siswa` dan `sekretaris` hanya dapat dilakukan oleh pengguna ber-peran `guru_pj` melalui `/guru-pj/akun`.
-- [x] Daftar akun di `/guru-pj/akun` hanya menampilkan akun dengan `role IN ('siswa', 'sekretaris')` dan `deleted_at IS NULL`, dilengkapi pencarian `NIS`/`Nama`, filter `Rombel`, `Rayon`, `Peran`, `Status`, dan pagination standar Laravel.
+- [x] Daftar akun di `/guru-pj/akun` hanya menampilkan akun dengan `role IN ('siswa', 'sekretaris')` dan `deleted_at IS NULL`, dilengkapi pencarian `NIS`/`Nama`, filter `Rombel`, `Rayon`, `Peran`, `Status`, dan tabel server-side **Yajra DataTables** (`US-27`).
 - [x] Guru PJ **tidak dapat** melihat, mengedit, mereset kata sandi, mengubah status/peran, maupun menghapus akun ber-peran `guru_pj` atau `kepala_sekolah` (percobaan akses langsung melalui manipulasi ID URL menghasilkan `403` atau `404`).
 - [x] Form tambah dan edit siswa memvalidasi 4 field wajib (`NIS`, `Nama`, `Rombel`, `Rayon`) dengan `NIS` unik di tabel `users` (termasuk terhadap baris *soft-deleted* karena constraint `UNIQUE(nis)` di MySQL).
-- [x] Pembuatan akun baru (satuan maupun impor) menetapkan `role = 'siswa'`, `is_active = true`, `must_change_password = true`, dan menghasilkan kata sandi awal acak **8 karakter** tanpa karakter ambigu (`0/O/1/I/l`) yang disimpan dalam bentuk hash (`bcrypt`).
+- [x] Pembuatan akun baru menetapkan `role = 'siswa'`, `is_active = true`, `must_change_password = true`, dan menghasilkan kata sandi awal acak **8 karakter** tanpa karakter ambigu (`0/O/1/I/l`) yang disimpan dalam bentuk hash (`bcrypt`).
 - [x] Kata sandi awal hasil pembuatan akun satuan atau reset kata sandi hanya ditampilkan **sekali** pada layar (via flash session) disertai tombol salin, dan tidak pernah disimpan dalam bentuk plaintext di database.
-- [x] Fitur **Unduh Template Excel (`.xlsx`)** menyediakan kolom `nis`, `nama`, `rombel`, `tahun_ajaran`, `rayon` pada Sheet 1 beserta Sheet 2 berisi daftar referensi Rombel dan Rayon yang tersedia di database.
-- [x] Fitur **Impor Excel** menampilkan halaman pratinjau seluruh baris beserta status (`Valid` / `Gagal`) dan alasan kegagalan per baris (`NIS` kosong/duplikat di DB/duplikat di file, nama kosong, rombel tidak ditemukan atau ambigu lintas tahun ajaran, rayon tidak ditemukan).
-- [x] Impor Excel menerapkan kebijakan ***all-or-nothing***: apabila terdapat minimal 1 baris gagal pada pratinjau (atau saat re-validasi ketika konfirmasi), tombol simpan dinonaktifkan dan sistem tidak menyimpan satu pun baris hingga Guru PJ memperbaiki file dan mengunggah ulang.
-- [x] Setelah konfirmasi impor berhasil (seluruh baris valid disimpan dalam satu `DB::transaction`), sistem menyediakan tombol **Unduh Daftar Kata Sandi Awal (`.xlsx`)** yang hanya dapat diunduh **satu kali** dari penyimpanan sesi sementara (otomatis terhapus setelah diunduh).
+- [x] *(Pembaruan 2026-12-03)* Seluruh rute, tombol, view, service, export, dan pengujian fitur Impor Siswa via Excel telah dihapus bersih (rute `/guru-pj/akun/impor*` tidak lagi terdaftar).
 - [x] Penunjukan **Jadikan Sekretaris** hanya berlaku untuk akun `siswa` yang berstatus `is_active = true` dan memiliki `rombel_id`; dalam satu `DB::transaction`, sekretaris lama pada `rombel_id` yang sama otomatis kembali menjadi `siswa`.
 - [x] Tersedia aksi **Cabut Sekretaris** secara manual untuk menurunkan `sekretaris` kembali menjadi `siswa`.
 - [x] Apabila akun ber-peran `sekretaris` dipindahkan ke rombel lain (melalui Edit) atau dinonaktifkan (melalui toggle satuan maupun aksi massal), perannya otomatis berubah menjadi `siswa`.
@@ -48,7 +45,7 @@ Membangun modul manajemen akun siswa dan sekretaris pada dashboard **Guru PJ** (
 - [x] Aksi **Reset Kata Sandi** menghasilkan kata sandi awal acak baru (8 karakter), menyimpan hash-nya, menyetel `must_change_password = true`, dan menampilkannya sekali di layar.
 - [x] Aksi **Nonaktifkan / Aktifkan Kembali** tersedia baik secara satuan maupun **massal** (*bulk select* checkbox); akun nonaktif (`is_active = false`) tidak dapat login (sesuai `US-01`) dan tidak muncul pada daftar siswa lembar setoran, tanpa menghapus riwayat setoran.
 - [x] Aksi **Hapus (*Soft Delete*)** mengisi `deleted_at` khusus untuk akun salah buat **hanya jika** siswa belum pernah memiliki catatan pada `contributions` maupun `collection_submissions` (`submitted_by`). Jika sudah memiliki riwayat, penghapusan ditolak dengan pesan yang mengarahkan Guru PJ untuk menggunakan **Nonaktifkan**.
-- [x] Seluruh tampilan blade mematuhi `docs/design.md` (latar `#FAF5EB`, tabel editorial bergaris `#DDD5C7`, kartu border `#2C343C`, badge status & peran sesuai token palet, angka NIS memakai `tabular-nums`, tanpa jQuery/Yajra DataTables).
+- [x] Seluruh tampilan blade mematuhi `docs/design.md` (latar `#FAF5EB`, tabel editorial Yajra DataTables `.pb-dt-wrapper` bergaris `#DDD5C7`, kartu border `#2C343C`, badge status & peran sesuai token palet, angka NIS memakai `tabular-nums`).
 
 ---
 
@@ -61,31 +58,31 @@ Membangun modul manajemen akun siswa dan sekretaris pada dashboard **Guru PJ** (
 | Kolom | Tipe Data | Constraint | Penggunaan di US-02 |
 | :--- | :--- | :--- | :--- |
 | `id` | `bigint unsigned` | `PK`, AI | Identifier aksi edit, reset sandi, ubah peran, toggle/bulk status, soft delete |
-| `name` | `varchar(255)` | `NOT NULL` | Input wajib tambah/edit/impor & target pencarian |
+| `name` | `varchar(255)` | `NOT NULL` | Input wajib tambah/edit & target pencarian |
 | `email` | `varchar(255)` | `NULLABLE`, `UNIQUE` | Tidak diisi pada form US-02 (`NULL` untuk siswa/sekretaris) |
-| `nis` | `varchar(50)` | `NULLABLE`, `UNIQUE` | Input wajib & unik pada tambah/edit/impor; target pencarian |
+| `nis` | `varchar(50)` | `NULLABLE`, `UNIQUE` | Input wajib & unik pada tambah/edit; target pencarian |
 | `nip` | `varchar(50)` | `NULLABLE`, `UNIQUE` | Tidak digunakan oleh siswa/sekretaris (`NULL`) |
-| `password` | `varchar(255)` | `NOT NULL` | Diisi hash kata sandi awal acak (8 karakter) saat buat akun, impor, dan reset sandi |
+| `password` | `varchar(255)` | `NOT NULL` | Diisi hash kata sandi awal acak (8 karakter) saat buat akun dan reset sandi |
 | `role` | `enum` | `'siswa'`, `'sekretaris'`, `'guru_pj'`, `'kepala_sekolah'` | Scope US-02 hanya `'siswa'` & `'sekretaris'`; diubah saat tunjuk/cabut/auto-demote sekretaris |
 | `phone` | `varchar(30)` | `NULLABLE` | Tidak diisi pada form US-02 |
-| `rayon_id` | `bigint unsigned` | `NULLABLE`, `FK -> rayons.id` (`SET NULL`) | Input wajib tambah/edit/impor & filter daftar akun |
-| `rombel_id` | `bigint unsigned` | `NULLABLE`, `FK -> rombels.id` (`SET NULL`) | Input wajib tambah/edit/impor, filter, & penentu lingkup sekretaris per rombel |
+| `rayon_id` | `bigint unsigned` | `NULLABLE`, `FK -> rayons.id` (`SET NULL`) | Input wajib tambah/edit & filter daftar akun |
+| `rombel_id` | `bigint unsigned` | `NULLABLE`, `FK -> rombels.id` (`SET NULL`) | Input wajib tambah/edit, filter, & penentu lingkup sekretaris per rombel |
 | `is_active` | `boolean` | `DEFAULT true` | Diubah lewat toggle satuan & aksi massal; akun `false` tidak bisa ditunjuk jadi sekretaris |
-| `must_change_password` | `boolean` | `DEFAULT true` | Diset `true` saat akun dibuat (manual/impor) dan saat reset kata sandi |
+| `must_change_password` | `boolean` | `DEFAULT true` | Diset `true` saat akun dibuat dan saat reset kata sandi |
 | `deleted_at` | `timestamp` | `NULLABLE` | Diisi lewat `SoftDeletes` hanya untuk akun salah buat tanpa riwayat setoran/infak |
 
 ### 3.2. Tabel Pendukung (Baca Saja di US-02)
 
 | Tabel | Kolom yang Dibaca | Tujuan di US-02 |
 | :--- | :--- | :--- |
-| `rombels` | `id`, `name`, `academic_year`, `grade_level` | Dropdown form & filter, pencocokan impor Excel (`name` + `academic_year`), sheet referensi template, serta deteksi rombel tanpa sekretaris |
-| `rayons` | `id`, `name`, `code`, `mentor_name` | Dropdown form & filter, pencocokan impor Excel (`name` atau `code`), dan sheet referensi template |
+| `rombels` | `id`, `name`, `academic_year`, `grade_level`, `is_active` | Dropdown form & filter, serta deteksi rombel tanpa sekretaris |
+| `rayons` | `id`, `name`, `code`, `mentor_name` | Dropdown form & filter |
 | `contributions` | `user_id` | Guard *soft delete*: melarang penghapusan akun yang sudah memiliki riwayat infak (`exists()`) |
 | `collection_submissions` | `submitted_by` | Guard *soft delete*: melarang penghapusan akun yang pernah membuat/mengirim setoran sebagai sekretaris (`exists()`) |
 
 ### 3.3. Definisi Deteksi "Rombel Belum Punya Sekretaris"
 
-Karena tabel `rombels` pada `docs/erd_PagiBagi.md` tidak memiliki kolom `is_active`, rombel yang dipantau pada banner peringatan adalah rombel yang:
+Meskipun `rombels` telah memiliki kolom `is_active` (ditambahkan pada `US-03` & `DB-01`), deteksi rombel yang dipantau pada banner peringatan difokuskan pada rombel yang:
 1. Memiliki minimal 1 akun siswa aktif (`users.role IN ('siswa', 'sekretaris')`, `users.is_active = true`, `users.deleted_at IS NULL`), **DAN**
 2. Tidak memiliki akun sekretaris aktif (`users.role = 'sekretaris'`, `users.is_active = true`, `users.deleted_at IS NULL`).
 
@@ -99,27 +96,18 @@ Sesuai konvensi `docs/arsitektur-dan-struktur-folder.md`, logika pemrosesan Exce
 
 | Lapisan | Class | Tanggung Jawab |
 | :--- | :--- | :--- |
-| **Controller** | `App\Http\Controllers\StudentAccountController` | Mengelola seluruh HTTP request CRUD akun siswa/sekretaris, filter/pagination, tunjuk/cabut sekretaris, reset sandi, aksi massal status, soft delete guard, serta orkestrasi alur impor Excel. |
+| **Controller** | `App\Http\Controllers\StudentAccountController` | Mengelola seluruh HTTP request CRUD akun siswa/sekretaris, filter/pagination, tunjuk/cabut sekretaris, reset sandi, aksi massal status, dan soft delete guard. |
 | **Service** | `App\Services\Accounts\PasswordGeneratorService` | Menghasilkan kata sandi awal acak 8 karakter yang aman dan mudah dibaca (tanpa karakter ambigu `0`, `O`, `1`, `I`, `l`), minimal memuat huruf besar, huruf kecil, dan angka. |
-| **Service** | `App\Services\Accounts\StudentImportService` | Membaca file `.xlsx` dengan `PhpOffice\PhpSpreadsheet\IOFactory`, memvalidasi header & seluruh baris (NIS unik di DB termasuk soft-deleted & unik internal file, pemetaan rombel + tahun ajaran, pemetaan rayon), menghasilkan ringkasan pratinjau, serta menyimpan seluruh baris secara *all-or-nothing* dalam `DB::transaction`. |
-| **Export** | `App\Exports\StudentImportTemplateExport` | Menyusun workbook `.xlsx` template impor (Sheet 1 `Data Siswa`: header `nis`, `nama`, `rombel`, `tahun_ajaran`, `rayon` + 1 baris contoh; Sheet 2 `Referensi`: daftar Rombel & Rayon dari database). |
-| **Export** | `App\Exports\InitialCredentialsExport` | Menyusun workbook `.xlsx` daftar kredensial sementara (`No`, `NIS`, `Nama`, `Rombel`, `Rayon`, `Kata Sandi Awal`, `Catatan`) dengan styling rapi untuk diunduh sekali setelah impor berhasil. |
 
 ### 4.2. Daftar Route (`routes/web.php`)
 
-Seluruh rute berada di dalam grup `Route::prefix('guru-pj')->name('guru-pj.')->middleware(['isLoggedIn', 'role:guru_pj'])`. Sesuai standar `docs/arsitektur-dan-struktur-folder.md`, seluruh rute statis (`/tambah`, `/impor/*`, `/status-massal`) **WAJIB diletakkan sebelum** rute berparameter `{user}` agar tidak tertangkap sebagai parameter ID.
+Seluruh rute berada di dalam grup `Route::prefix('guru-pj')->name('guru-pj.')->middleware(['isLoggedIn', 'role:guru_pj'])`. Sesuai standar `docs/arsitektur-dan-struktur-folder.md`, seluruh rute statis (`/tambah`, `/status-massal`) **WAJIB diletakkan sebelum** rute berparameter `{user}` agar tidak tertangkap sebagai parameter ID.
 
 | HTTP | URL | Named Route | Controller@Method | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/guru-pj/akun` | `guru-pj.akun.index` | `StudentAccountController@index` | Daftar akun siswa & sekretaris (filter, cari, pagination, banner peringatan) |
 | `GET` | `/guru-pj/akun/tambah` | `guru-pj.akun.create` | `StudentAccountController@create` | Form tambah akun siswa satu per satu |
 | `POST` | `/guru-pj/akun` | `guru-pj.akun.store` | `StudentAccountController@store` | Simpan siswa baru + generate kata sandi awal acak |
-| `GET` | `/guru-pj/akun/impor` | `guru-pj.akun.import.form` | `StudentAccountController@showImportForm` | Halaman unggah file Excel impor siswa |
-| `GET` | `/guru-pj/akun/impor/template` | `guru-pj.akun.import.template` | `StudentAccountController@downloadTemplate` | Unduh template `.xlsx` + sheet referensi Rombel & Rayon |
-| `POST` | `/guru-pj/akun/impor/pratinjau` | `guru-pj.akun.import.preview` | `StudentAccountController@previewImport` | Parse & validasi `.xlsx`, simpan payload pratinjau ke session, redirect ke tampilan pratinjau (PRG) |
-| `GET` | `/guru-pj/akun/impor/pratinjau` | `guru-pj.akun.import.preview.show` | `StudentAccountController@showImportPreview` | Tampilkan tabel pratinjau seluruh baris (`Valid` / `Gagal` + alasan error) |
-| `POST` | `/guru-pj/akun/impor/konfirmasi` | `guru-pj.akun.import.confirm` | `StudentAccountController@confirmImport` | Simpan seluruh baris valid (*all-or-nothing*) dalam `DB::transaction` |
-| `GET` | `/guru-pj/akun/impor/unduh-kredensial` | `guru-pj.akun.import.credentials` | `StudentAccountController@downloadImportCredentials` | Unduh sekali file `.xlsx` daftar kata sandi awal hasil impor, lalu hapus dari session |
 | `PATCH` | `/guru-pj/akun/status-massal` | `guru-pj.akun.bulk-status` | `StudentAccountController@bulkUpdateStatus` | Aktifkan / nonaktifkan banyak akun siswa sekaligus |
 | `GET` | `/guru-pj/akun/{user}/edit` | `guru-pj.akun.edit` | `StudentAccountController@edit` | Form ubah data akun siswa/sekretaris |
 | `PUT` | `/guru-pj/akun/{user}` | `guru-pj.akun.update` | `StudentAccountController@update` | Perbarui data akun (auto-demote jika sekretaris pindah rombel) |
@@ -142,15 +130,6 @@ Seluruh rute berada di dalam grup `Route::prefix('guru-pj')->name('guru-pj.')->m
   - `rombel_id`: `required|integer|exists:rombels,id`
   - `rayon_id`: `required|integer|exists:rayons,id`
   - Jika `$user->role === 'sekretaris'` dan `$validated['rombel_id'] != $user->rombel_id`: set `$user->role = 'siswa'` secara otomatis dan sertakan catatan pada flash message bahwa peran sekretaris dicabut karena pindah rombel.
-- **`previewImport` (Unggah File Excel):**
-  - `file`: `required|file|mimes:xlsx|max:2048` (maksimal 2 MB, format `.xlsx`).
-  - Batas maksimal baris data: `500` baris per unggahan (menjaga performa & waktu eksekusi request).
-  - Header wajib pada baris 1 (case-insensitive, trim spasi): `nis`, `nama`, `rombel`, `rayon` (kolom `tahun_ajaran` bersifat opsional namun direkomendasikan di template).
-  - Validasi per baris data:
-    - `nis`: wajib, maks 50 karakter, tidak boleh duplikat dengan baris lain di file, dan tidak boleh sudah ada di tabel `users` (termasuk `deleted_at IS NOT NULL`).
-    - `nama`: wajib, maks 255 karakter.
-    - `rombel` (+ `tahun_ajaran`): wajib cocok dengan data di tabel `rombels` (case-insensitive). Jika `tahun_ajaran` dikosongkan dan ada lebih dari 1 rombel bernama sama di tahun ajaran berbeda, baris ditandai **Gagal** dengan pesan *"Nama rombel ditemukan di lebih dari satu tahun ajaran; isi kolom tahun_ajaran."*
-    - `rayon`: wajib cocok dengan `rayons.name` atau `rayons.code` (case-insensitive).
 - **`bulkUpdateStatus` (Aksi Massal Status):**
   - `action`: `required|in:activate,deactivate`
   - `user_ids`: `required|array|min:1`
@@ -162,16 +141,14 @@ Seluruh rute berada di dalam grup `Route::prefix('guru-pj')->name('guru-pj.')->m
 
 ## 5. View (Blade)
 
-Seluruh halaman menggunakan master layout `resources/views/layouts/app.blade.php` dan mematuhi **Design System `docs/design.md`** (*Warm Editorial & Pastoral School*, Tailwind v4 + Vite, tanpa jQuery/DataTables):
+Seluruh halaman menggunakan master layout `resources/views/layouts/app.blade.php` dan mematuhi **Design System `docs/design.md`** (*Warm Editorial & Pastoral School*, Tailwind v4 + Vite, dengan Yajra DataTables `.pb-dt-wrapper` pada daftar akun sejak `US-27`):
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/guru-pj/akun/index.blade.php` | Header seksi dengan eyebrow terracotta `MANAJEMEN AKUN`, judul H2 *"Daftar Akun Siswa & Sekretaris"*, tombol aksi utama pill Terracotta (`#E87B5A`) *"Tambah Siswa"* & tombol sekunder putih border `#2C343C` *"Impor Excel"*.<br/>Di bawah header: **Banner Peringatan Soft Coral (`#FCEAE3` border `#F2C2B0`)** bila ada rombel yang memiliki siswa aktif tetapi belum punya sekretaris.<br/>Jika baru membuat akun, mereset sandi, atau menyelesaikan impor: tampilkan **Kartu Kredensial Sekali Tampil** (`partials/credential-banner.blade.php`).<br/>Baris filter (pencarian `NIS/Nama`, dropdown `Rombel`, `Rayon`, `Peran`, `Status`) + toolbar aksi massal (*Aktifkan Terpilih* / *Nonaktifkan Terpilih*) yang muncul saat minimal 1 checkbox dipilih.<br/>**Tabel Editorial** bergaris horizontal `#DDD5C7` (tanpa kartu per baris) dengan kolom: Checkbox, `NIS` (`tabular-nums`), `Nama Siswa`, `Rombel & Rayon`, `Peran` (badge Soft Sky Blue `#E7F1FC` untuk `Sekretaris`, Warm Sand `#EFE8D8` untuk `Siswa`), `Status` (badge Soft Sage `#EDF3E4` untuk `Aktif`, Warm Sand `#EFE8D8` untuk `Nonaktif` + indikator kecil *"Belum ganti sandi"* bila `must_change_password = true`), dan menu `Aksi` (Edit, Jadikan/Cabut Sekretaris, Reset Sandi, Aktifkan/Nonaktifkan, Hapus). Ditutup pagination Laravel standar. |
-| `resources/views/guru-pj/akun/partials/credential-banner.blade.php` | Kartu bergaya *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`):<br/>- **Mode Satuan / Reset Sandi:** Menampilkan `Nama`, `NIS`, dan `Kata Sandi Awal` (font monospace `tabular-nums`) beserta tombol *"Salin Kredensial"* (Clipboard API vanilla JS) dan peringatan *"Kata sandi ini hanya ditampilkan sekali. Bagikan ke siswa karena mereka wajib menggantinya saat login pertama."*<br/>- **Mode Pasca-Impor:** Menampilkan jumlah akun berhasil dibuat + tombol pill Charcoal Navy (`#232F3A`) **"Unduh Daftar Kata Sandi Awal (.xlsx)"** beserta catatan bahwa file hanya dapat diunduh satu kali. |
+| `resources/views/guru-pj/akun/index.blade.php` | Header seksi dengan eyebrow terracotta `MANAJEMEN AKUN`, judul H2 *"Daftar Akun Siswa & Sekretaris"*, tombol aksi utama pill Terracotta (`#E87B5A`) *"Tambah Siswa"*.<br/>Di bawah header: **Banner Peringatan Soft Coral (`#FCEAE3` border `#F2C2B0`)** bila ada rombel yang memiliki siswa aktif tetapi belum punya sekretaris.<br/>Jika baru membuat akun atau mereset sandi: tampilkan **Kartu Kredensial Sekali Tampil** (`partials/credential-banner.blade.php`).<br/>Baris filter (pencarian `NIS/Nama`, dropdown `Rombel`, `Rayon`, `Peran`, `Status`) + toolbar aksi massal (*Aktifkan Terpilih* / *Nonaktifkan Terpilih*) yang muncul saat minimal 1 checkbox dipilih.<br/>**Tabel Editorial Yajra DataTables (`#akun-table`)** bergaris horizontal `#DDD5C7` (server-side AJAX via `StudentAccountController@index`) dengan kolom: Checkbox, `NIS` (`tabular-nums`), `Nama Siswa`, `Rombel & Rayon`, `Peran` (badge Soft Sky Blue `#E7F1FC` untuk `Sekretaris`, Warm Sand `#EFE8D8` untuk `Siswa`), `Status` (badge Soft Sage `#EDF3E4` untuk `Aktif`, Warm Sand `#EFE8D8` untuk `Nonaktif` + indikator kecil *"Belum ganti sandi"* bila `must_change_password = true`), dan menu `Aksi` (Edit, Jadikan/Cabut Sekretaris, Reset Sandi, Aktifkan/Nonaktifkan, Hapus). |
+| `resources/views/guru-pj/akun/partials/credential-banner.blade.php` | Kartu bergaya *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`): Menampilkan `Nama`, `NIS`, dan `Kata Sandi Awal` (font monospace `tabular-nums`) beserta tombol *"Salin Kredensial"* (Clipboard API vanilla JS) dan peringatan *"Kata sandi ini hanya ditampilkan sekali. Bagikan ke siswa karena mereka wajib menggantinya saat login pertama."* |
 | `resources/views/guru-pj/akun/create.blade.php` | Kartu form (`#FFFFFF`, border `#2C343C`, `rounded-xl`, `max-w-2xl`) di atas latar `#FAF5EB` dengan 4 input wajib (`NIS`, `Nama Lengkap`, `Rombel`, `Rayon`), informasi bahwa kata sandi awal acak akan dibuat otomatis oleh sistem, tombol pill Terracotta *"Simpan Akun Siswa"*, dan tautan batal ke daftar akun. |
 | `resources/views/guru-pj/akun/edit.blade.php` | Form serupa `create.blade.php` yang terisi data akun saat ini. Jika akun sedang ber-peran `sekretaris`, tampilkan info badge Soft Sky Blue (`#E7F1FC`) yang menjelaskan *"Mengubah rombel akun ini akan otomatis mencabut peran sekretarisnya."* |
-| `resources/views/guru-pj/akun/import.blade.php` | Halaman unggah `.xlsx` berisi: (1) Kartu panduan format kolom (`nis`, `nama`, `rombel`, `tahun_ajaran`, `rayon`) & aturan *all-or-nothing*, (2) Tombol pill sekunder **"Unduh Template Excel (.xlsx)"** yang menyertakan sheet referensi Rombel & Rayon, (3) Input unggah file `.xlsx` (maks. 2 MB / 500 baris) dan tombol pill Terracotta *"Unggah & Pratinjau"*. |
-| `resources/views/guru-pj/akun/import-preview.blade.php` | Ringkasan angka pratinjau (`Total Baris`, `Valid` bertint Soft Sage, `Gagal` bertint Soft Coral) dengan `tabular-nums`.<br/>Jika `Gagal > 0`: tampilkan banner error Soft Coral (*"Impor tidak dapat dilanjutkan karena masih ada baris bermasalah. Perbaiki file Excel lalu unggah ulang."*), tombol *"Konfirmasi & Simpan Impor"* dinonaktifkan (`disabled`), dan tampilkan tombol *"Unggah Ulang File"*.<br/>Jika `Gagal == 0` dan `Valid > 0`: tampilkan tombol pill Terracotta *"Konfirmasi & Simpan {N} Akun Siswa"*.<br/>Tabel editorial pratinjau menampilkan nomor baris Excel, `NIS`, `Nama`, `Rombel`, `Rayon`, `Status`, dan kolom `Keterangan / Alasan Error` (baris bermasalah ditonjolkan dengan latar Soft Coral lembut `#FCEAE3/50`). |
 
 ---
 
@@ -225,14 +202,6 @@ Route::prefix('guru-pj')
         Route::get('akun', [StudentAccountController::class, 'index'])->name('akun.index');
         Route::get('akun/tambah', [StudentAccountController::class, 'create'])->name('akun.create');
         Route::post('akun', [StudentAccountController::class, 'store'])->name('akun.store');
-
-        Route::get('akun/impor', [StudentAccountController::class, 'showImportForm'])->name('akun.import.form');
-        Route::get('akun/impor/template', [StudentAccountController::class, 'downloadTemplate'])->name('akun.import.template');
-        Route::post('akun/impor/pratinjau', [StudentAccountController::class, 'previewImport'])->name('akun.import.preview');
-        Route::get('akun/impor/pratinjau', [StudentAccountController::class, 'showImportPreview'])->name('akun.import.preview.show');
-        Route::post('akun/impor/konfirmasi', [StudentAccountController::class, 'confirmImport'])->name('akun.import.confirm');
-        Route::get('akun/impor/unduh-kredensial', [StudentAccountController::class, 'downloadImportCredentials'])->name('akun.import.credentials');
-
         Route::patch('akun/status-massal', [StudentAccountController::class, 'bulkUpdateStatus'])->name('akun.bulk-status');
 
         Route::get('akun/{user}/edit', [StudentAccountController::class, 'edit'])->name('akun.edit');
@@ -452,7 +421,13 @@ Pengujian otomatis ditulis menggunakan PHPUnit dengan `RefreshDatabase`:
   - Memasang `phpoffice/phpspreadsheet` (`^5.12`) di `composer.json`.
   - Membangun `PasswordGeneratorService`, `StudentImportService`, `StudentImportTemplateExport`, `InitialCredentialsExport`, `StudentAccountController`, dan 17 rute `/guru-pj/akun*` di `routes/web.php` (serta menautkan menu `Kelola Akun` pada dashboard Guru PJ).
   - Membangun 6 Blade view di `resources/views/guru-pj/akun/` (`index`, `create`, `edit`, `import`, `import-preview`, dan `partials/credential-banner`) sesuai `docs/design.md`.
-  - Menulis dan meluluskan 3 suite feature test (`StudentAccountManagementTest`, `StudentSecretaryRoleTest`, `StudentImportTest`) dengan total keseluruhan **45 passed (377 assertions)**, `npm run build` sukses, dan `vendor/bin/pint --test` lulus. Status diperbarui menjadi `Done`.
+- **2026-12-04 — Migrasi Tabel Daftar Akun ke Yajra DataTables (`US-27`) & Sinkronisasi Dokumentasi:**
+  - `StudentAccountController@index` mendukung respons JSON server-side Yajra DataTables (`#akun-table`) dengan sinkronisasi checkbox bulk-select pasca `draw.dt`, dan seluruh view dikirim menggunakan `compact(...)`.
+  - Menghapus sisa rujukan fitur Impor Excel dari Bagian 3–5 & 7 tiket serta memperbarui catatan `rombels.is_active`.
+- **2026-12-03 — Penghapusan Fitur Impor Siswa via Excel:**
+  - Menghapus seluruh komponen fitur impor siswa Excel sesuai permintaan user: `StudentImportService`, `StudentImportTemplateExport`, `InitialCredentialsExport`, 6 route `/guru-pj/akun/impor*`, 6 method impor & session key di `StudentAccountController`, view `import.blade.php` & `import-preview.blade.php`, tombol "Impor Excel" di `index.blade.php`, blok pasca-impor di `partials/credential-banner.blade.php`, serta `StudentImportTest.php`.
+  - Menambahkan pengujian regresi `test_student_import_routes_and_button_are_removed` di `StudentAccountManagementTest.php` (`php artisan test --filter=Student`: **29 passed, 234 assertions**, `npm run build` sukses).
+  - Paket `phpoffice/phpspreadsheet` tetap dipertahankan karena digunakan oleh fitur Ekspor Laporan Keuangan (`US-12` / `FinancialReportWorkbookExport`).
 
 ---
 

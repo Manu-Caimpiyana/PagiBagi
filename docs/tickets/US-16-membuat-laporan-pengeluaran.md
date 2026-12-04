@@ -43,7 +43,7 @@ Membangun modul pencatatan dan pengajuan **Laporan Pengeluaran Dana** pada dashb
 - [x] Apabila mengedit/mengajukan laporan dan mengunggah foto bukti baru, file bukti lama pada disk `public` (`expenses/proofs/...`) dihapus agar tidak menumpuk.
 - [x] Laporan berstatus `rejected` menampilkan `rejection_note` dari Kepala Sekolah dengan jelas, dapat diedit (kembali ke `draft`), dan dapat diajukan ulang.
 - [x] Laporan berstatus `draft` atau `rejected` dapat dibatalkan (`status = 'cancelled'`). Laporan berstatus `pending_approval`, `approved`, atau `cancelled` **tidak dapat diedit maupun dibatalkan**.
-- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu form `#FFFFFF` border `#2C343C`, tabel editorial bergaris `#DDD5C7`, badge status sesuai token enum PRD, angka rupiah `tabular-nums`, tanpa jQuery).
+- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu form `#FFFFFF` border `#2C343C`, tabel editorial Yajra DataTables `.pb-dt-wrapper` bergaris `#DDD5C7` pada daftar pengeluaran sejak `US-27`, badge status sesuai token enum PRD, angka rupiah `tabular-nums`).
 
 ---
 
@@ -136,7 +136,7 @@ Di dalam grup `Route::prefix('guru-pj')->name('guru-pj.')->middleware(['isLogged
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/guru-pj/pengeluaran/index.blade.php` | Header eyebrow Terracotta `PENGELOLAAN DANA`, judul H2 *"Laporan Pengeluaran Dana"*, tombol pill Terracotta *"Buat Laporan Pengeluaran"*.<br/>Kartu ringkasan saldo tersedia per dana (`tabular-nums`), filter `Dana`, `Status`, rentang tanggal, dan tabel editorial daftar laporan pengeluaran dengan badge status. |
+| `resources/views/guru-pj/pengeluaran/index.blade.php` | Header eyebrow Terracotta `PENGELOLAAN DANA`, judul H2 *"Laporan Pengeluaran Dana"*, tombol pill Terracotta *"Buat Laporan Pengeluaran"*.<br/>Kartu ringkasan saldo tersedia per dana (`tabular-nums`), filter `Dana`, `Status`, rentang tanggal, dan tabel editorial **Yajra DataTables (`#guru-pengeluaran-table`, `US-27`)** daftar laporan pengeluaran dengan badge status. |
 | `resources/views/guru-pj/pengeluaran/create.blade.php` & `edit.blade.php` | Menggunakan partial `partials/form-fields.blade.php` di dalam kartu *Tactile Notebook* (`#FFFFFF`, border `#2C343C`, `rounded-xl`).<br/>Jika status `rejected`, tampilkan banner alasan penolakan Kepala Sekolah (`Soft Coral`) di bagian atas form. |
 | `resources/views/guru-pj/pengeluaran/partials/form-fields.blade.php` | Field metadata pengeluaran + **Panel Saldo Dana Sumber Real-time** (berubah warna menjadi peringatan Soft Coral bila total sementara > saldo dana).<br/>Jika memilih `donation_request_id` (atau datang dari tautan pengajuan disetujui), otomatis menyarankan `title`, `beneficiary_name`, dan `fund_id`.<br/>**Tabel Rincian Barang Dinamis (Vanilla JS):** tambah/hapus baris item, kalkulasi otomatis `subtotal` dan `Total Pengeluaran` (`tabular-nums`), unggah file bukti (`JPG/PNG/PDF` maks. 5 MB), checkbox `is_public`, dan 2 tombol aksi: **"Simpan sebagai Draft"** (Charcoal/Outline) & **"Ajukan Persetujuan Kepala Sekolah"** (Terracotta `#E87B5A`). |
 | `resources/views/guru-pj/pengeluaran/show.blade.php` | Tampilan detail lengkap laporan: metadata, sumber dana, tautan kode tiket bantuan (bila ada), tabel rincian barang (`tabular-nums`), pratinjau/tautan unduh foto bukti, status persetujuan/penolakan, serta tombol **"Ajukan Persetujuan"** / **"Edit"** / **"Batalkan"** (sesuai status) atau **"Unduh Nota PDF"** bila `approved` (`US-18`). |
@@ -326,6 +326,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/GuruPj/ExpenseMan
 
 ---
 
+- **2026-12-04 — Migrasi Tabel Daftar Pengeluaran ke Yajra DataTables (`US-27`):**
+  - `ExpenseController@index` melayani respons JSON Yajra DataTables (`#guru-pengeluaran-table`) dengan parameter pencarian custom `q` dan pengiriman variabel view via `compact(...)`.
 - **2026-11-29 — Implementasi & Verifikasi (`Done`):**
   - Mengimplementasikan `ExpenseSubmittedNotification`, `ExpenseService` (simpan draft/submit, perhitungan ulang item & total di server, unggah & hapus bukti lama di disk `public`, guard status & tautan `donation_request`, serta `cancelExpense`), `ExpenseController`, dan 8 route `guru-pj.pengeluaran.*`.
   - Membangun view `resources/views/guru-pj/pengeluaran/{index,create,edit,show}.blade.php` serta `partials/form-fields.blade.php` dengan tabel rincian barang dinamis Vanilla JS dan panel saldo real-time, serta menautkan menu `Pengeluaran` di `components/navbar.blade.php`.

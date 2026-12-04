@@ -40,7 +40,7 @@ Membangun sistem autentikasi, otorisasi berbasis 4 peran, penggantian kata sandi
 - [x] Akun dengan `must_change_password = true` otomatis dicegat oleh middleware `isLoggedIn` dan diarahkan ke `/ganti-kata-sandi` sebelum dapat mengakses fitur atau URL lain (kecuali `/ganti-kata-sandi` dan `/logout`).
 - [x] Validasi kata sandi baru pada `/ganti-kata-sandi` menegakkan: minimal 8 karakter, konfirmasi cocok, wajib berbeda dari kata sandi saat ini, dan tidak boleh sama dengan NIS, NIP, atau Email pengguna sendiri. Setelah berhasil, `must_change_password` berubah menjadi `false` dan pengguna diarahkan ke dashboard perannya.
 - [x] Mengakses halaman milik peran lain menghasilkan respons **HTTP 403** yang merender halaman kustom `resources/views/errors/403.blade.php` bergaya `docs/design.md`.
-- [x] Pengguna dapat keluar (logout) melalui menu profil (`POST /logout`), sesi di-invalidate, CSRF token diregenerasi, dan diarahkan kembali ke `/login`.
+- [x] Pengguna dapat keluar (logout) melalui menu profil (`POST /logout`), sesi di-invalidate, CSRF token diregenerasi, dan diarahkan kembali ke beranda `/` (`route('home')`).
 - [x] Rute `POST /login` dilindungi rate limiter `throttle:5,1` untuk mencegah *brute-force*.
 - [x] Sesi berakhir otomatis setelah tidak aktif selama **2 jam** (`SESSION_LIFETIME=120`, tanpa fitur *Remember Me*).
 - [x] Seluruh tampilan (`/` landing page, `/login`, `/ganti-kata-sandi`, `errors/403.blade.php`, dan placeholder dashboard 4 peran) menggunakan logo resmi Pagi Berbagi (`public/images/logo-pagibagi.svg` via `<x-brand-logo />`) dan mengikuti visual mockup referensi & `docs/design.md`.
@@ -135,7 +135,7 @@ Membangun sistem autentikasi, otorisasi berbasis 4 peran, penggantian kata sandi
     - Tidak boleh sama persis (case-insensitive) dengan `$user->nis`, `$user->nip`, atau `$user->email` (jika terisi).
   - Simpan `$user->update(['password' => $validated['password'], 'must_change_password' => false])`, regenerasi sesi, redirect ke `route($user->dashboardRouteName())` dengan flash `success`.
 - **`logout(Request $request)`:**
-  - `Auth::logout()`, `$request->session()->invalidate()`, `$request->session()->regenerateToken()`, redirect ke `route('login')` dengan flash `success`.
+  - `Auth::logout()`, `$request->session()->invalidate()`, `$request->session()->regenerateToken()`, redirect ke `route('home')` (`/`) dengan flash `success`.
 
 ---
 
@@ -149,7 +149,7 @@ Seluruh halaman mengikuti **Design System `docs/design.md`** (*Warm Editorial & 
 | `resources/views/layouts/guest.blade.php` | — | Layout khusus halaman autentikasi & error: latar `#FAF5EB`, aksen halus langit pagi / ornamen organik, header ringkas berlogo kotak putih **Pagi Berbagi** + tautan *"← Kembali ke Beranda"*, konten terpusat (`max-w-md`), tanpa navbar/footer penuh. |
 | `resources/views/login.blade.php` | `layouts.guest` | Kartu buku catatan `#FFFFFF` ber-border `1.5px solid #2C343C` (`rounded-xl`, `shadow-[0_3px_0_#2C343C]`), eyebrow terracotta `PORTAL AKUN PAGI BERBAGI`, judul H2 *"Masuk ke Akun Anda"*, input `identifier` (`NIS / NIP / Email`) + `password` (dengan toggle tampilkan/sembunyikan sandi), tombol pill primary Terracotta `#E87B5A` (*"Masuk →"*), alert error soft coral (`#FCEAE3` border `#F2C2B0`), dan catatan bawah *"Lupa kata sandi? Hubungi Guru PJ untuk reset kata sandi."* |
 | `resources/views/auth/change-password.blade.php` | `layouts.guest` | Kartu buku catatan `#FFFFFF` border `#2C343C`, banner info soft sky blue (`#E7F1FC`) menjelaskan wajib ganti kata sandi awal sebelum melanjutkan, field `Kata Sandi Saat Ini`, `Kata Sandi Baru` (min. 8 karakter), `Konfirmasi Kata Sandi Baru`, tombol primary Terracotta *"Simpan Kata Sandi Baru"*, serta tombol sekunder/form `POST /logout` jika pengguna ingin keluar. |
-| `resources/views/errors/403.blade.php` | `layouts.guest` | Halaman kustom HTTP 403 bergaya `design.md`: kode `403` dengan font serif editorial (`Fraunces`), judul *"Akses Halaman Tidak Diizinkan"*, penjelasan ramah bahwa halaman tersebut khusus untuk peran lain, serta tombol kembali ke dashboard sesuai peran (jika login) atau ke beranda. |
+| `resources/views/errors/403.blade.php` *(beserta `401`, `404`, `419`, `429`, `500`, `503`)* | `layouts.guest` | Halaman kustom HTTP 403 (dan halaman error status lainnya) bergaya `design.md`: kode status dengan font serif editorial (`Fraunces`), judul *"Akses Halaman Tidak Diizinkan"*, penjelasan ramah bahwa halaman tersebut khusus untuk peran lain, serta tombol kembali ke dashboard sesuai peran (jika login) atau ke beranda. |
 | `resources/views/layouts/app.blade.php` | — | Master layout internal awal (latar `#FAF5EB`, header/navbar internal ringkas berlatar `#EFE8D8` atau `#FFFFFF` ber-border `#DDD5C7` menampilkan nama pengguna, badge peran, dan menu profil dengan tombol `POST /logout`). |
 | `resources/views/siswa/profil/index.blade.php`, `sekretaris/setoran/index.blade.php`, `guru-pj/verifikasi/index.blade.php`, `kepala-sekolah/persetujuan/index.blade.php` | `layouts.app` | Halaman placeholder bersih per peran dengan badge peran, sapaan pengguna, dan keterangan modul yang akan dibangun pada tiket fitur terkait (US-23, US-04, US-10, US-15/17). |
 
@@ -176,7 +176,7 @@ flowchart TD
     M --> N{"Akses halaman<br/>milik peran lain?"}
     N -- Ya --> O["Middleware role -> abort(403)<br/>Render errors/403.blade.php"]
     N -- Sesuai peran --> P["Tampilkan halaman peran"]
-    P --> Q["Klik Keluar -> POST /logout<br/>Invalidate session -> /login"]
+    P --> Q["Klik Keluar -> POST /logout<br/>Invalidate session -> / (home)"]
 ```
 
 ---
@@ -290,7 +290,7 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Auth/LoginTest.ph
 - [x] **Proteksi peran (HTTP 403):** Siswa membuka `/sekretaris/setoran`, `/guru-pj/verifikasi`, `/kepala-sekolah/persetujuan` → status 403 dan merender teks halaman kustom `errors/403.blade.php` (beserta seluruh kombinasi lintas 4 peran).
 - [x] **Guest redirect (`isGuest`):** User login yang membuka `GET /login` diarahkan ke dashboard perannya (atau `/ganti-kata-sandi` jika `must_change_password = true`).
 - [x] **Rate limiting (`throttle:5,1`):** Request `POST /login` ke-6 dalam 1 menit mengembalikan status 429.
-- [x] **Logout (`POST /logout`):** Sesi terhapus, user menjadi guest, redirect ke `/login`; `GET /logout` mengembalikan 405; `/register` mengembalikan 404.
+- [x] **Logout (`POST /logout`):** Sesi terhapus, user menjadi guest, redirect ke `/` (`route('home')`); `GET /logout` mengembalikan 405; `/register` mengembalikan 404.
 - [x] **Session lifetime & tanpa Remember Me:** Memastikan `remember_token` tetap `null` saat login dan `config('session.lifetime') === 120`.
 - [ ] **Manual Browser Visual Check:** Verifikasi visual langsung di browser untuk `/`, `/login`, `/ganti-kata-sandi`, `/errors/403`, dan 4 dashboard peran pada viewport desktop & mobile.
 
@@ -335,7 +335,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Auth/LoginTest.ph
     4. Login memakai 1 input serbaguna (`NIS / NIP / Email`) tanpa *Remember Me* agar idle timeout 2 jam selalu aktif.
     5. Layout auth khusus `layouts/guest.blade.php` bergaya *Tactile Notebook* (`docs/design.md`).
 
-- **2026-11-29 — Implementasi & Penyelesaian Tiket (`Done`):**
+- **2026-12-04 — Sinkronisasi Dokumentasi & Perilaku Logout:**
+  - Memastikan seluruh halaman error kustom (`401`, `403`, `404`, `419`, `429`, `500`, `503`) tercatat lengkap, memperbarui standar redirect pasca-logout ke beranda `/` (`route('home')`) pada `UserController@logout` beserta test terkait, dan menyeragamkan pengiriman data controller ke Blade dengan `compact(...)`.
   - Mengimplementasi middleware `IsGuest`, `IsLoggedIn`, dan `CheckRole` yang didaftarkan sebagai alias `isGuest`, `isLoggedIn`, dan `role` di `bootstrap/app.php`.
   - Mengimplementasi `UserController`, `DashboardController`, `HomeController`, method `User::dashboardRouteName()` & `User::roleLabel()`, View Components `Navbar` & `Footer`, serta seluruh route autentikasi & peran di `routes/web.php`.
   - Mengintegrasikan logo resmi Pagi Berbagi (`public/images/logo-pagibagi.svg` & `resources/views/components/brand-logo.blade.php`) dan menyelaraskan tampilan `home.blade.php` (landing page), `login.blade.php` (split layout langit pagi & form krem), `layouts/app.blade.php` + 4 dashboard placeholder peran (sky header + floating card), `auth/change-password.blade.php`, dan `errors/403.blade.php` dengan mockup referensi dan `docs/design.md`.

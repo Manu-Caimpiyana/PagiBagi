@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\DonationRequestForwardedNotification;
 use App\Services\Notifications\NotificationDispatcherService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -47,19 +48,19 @@ class DonationRequestReviewService
 
     /**
      * @param  array{status?: ?string, search?: ?string}  $filters
+     * @return Builder<DonationRequest>
      */
-    public function getFilteredRequests(array $filters): LengthAwarePaginator
+    public function getFilteredRequestsQuery(array $filters): Builder
     {
         $status = $filters['status'] ?? 'pending_guru';
         $search = trim((string) ($filters['search'] ?? ''));
 
         $query = DonationRequest::query()
-            ->with(['requester', 'reviewer', 'approver', 'fund']);
+            ->with(['requester', 'reviewer', 'approver', 'fund'])
+            ->select('donation_requests.*');
 
         if ($status !== 'all') {
-            $query->where('status', $status);
-        } else {
-            $query->orderByRaw("CASE status WHEN 'pending_guru' THEN 1 WHEN 'pending_kepsek' THEN 2 WHEN 'approved' THEN 3 WHEN 'disbursed' THEN 4 WHEN 'rejected' THEN 5 ELSE 6 END");
+            $query->where('donation_requests.status', $status);
         }
 
         if ($search !== '') {
@@ -68,6 +69,21 @@ class DonationRequestReviewService
                     ->orWhere('requester_name', 'like', "%{$search}%")
                     ->orWhere('title', 'like', "%{$search}%");
             });
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array{status?: ?string, search?: ?string}  $filters
+     */
+    public function getFilteredRequests(array $filters): LengthAwarePaginator
+    {
+        $status = $filters['status'] ?? 'pending_guru';
+        $query = $this->getFilteredRequestsQuery($filters);
+
+        if ($status === 'all') {
+            $query->orderByRaw("CASE status WHEN 'pending_guru' THEN 1 WHEN 'pending_kepsek' THEN 2 WHEN 'approved' THEN 3 WHEN 'disbursed' THEN 4 WHEN 'rejected' THEN 5 ELSE 6 END");
         }
 
         return $query

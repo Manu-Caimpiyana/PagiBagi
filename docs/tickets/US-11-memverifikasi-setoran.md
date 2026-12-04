@@ -16,9 +16,9 @@
 Membangun halaman detail pemeriksaan setoran serta alur keputusan **Verifikasi Sah (`verified`)** atau **Minta Revisi (`revision_requested`)** oleh **Guru PJ** agar hanya uang tunai yang benar-benar diterima dan dicocokkan dengan map fisik yang resmi masuk ke saldo dana sekolah.
 
 **Cakupan Utama:**
-- Menampilkan detail lengkap satu setoran: identitas rombel, tanggal Jumat, pengirim (`submitted_by`), waktu kirim (`submitted_at`), status penyerahan map fisik (`physical_form_handed_over`), rincian kontribusi per siswa (`contributions`), serta perbandingan `digital_amount`, `physical_amount`, dan rincian 8 pecahan uang (`cash_breakdown`) per dana.
+- Menampilkan detail lengkap satu setoran: identitas rombel, tanggal Jumat, pengirim (`submitted_by`), waktu kirim (`submitted_at`), status penyerahan map fisik (`physical_form_handed_over`), rincian kontribusi per siswa (`contributions`), total digital per dana, serta kartu **Smart Cash Counter Rombel** (`collection_submissions.physical_amount` dan rincian 8 pecahan `collection_submissions.cash_breakdown`).
 - Menampilkan **banner peringatan Soft Coral** apabila `physical_form_handed_over = false`, namun Guru PJ tetap dapat memverifikasi setelah menghitung uang fisik secara langsung.
-- Menyediakan form **Sahkan / Verifikasi Setoran**: input `verified_amount` per dana (awalnya terisi sama dengan `physical_amount`) dan `verification_note` (wajib diisi jika `verified_amount !== digital_amount` pada salah satu dana).
+- Menyediakan form **Sahkan / Verifikasi Setoran**: input `verified_amount` per dana (awalnya terisi sama dengan `digital_amount` masing-masing dana sejak penyatuan Smart Cash Counter `2026-12-01`) dan `verification_note` (wajib diisi jika `verified_amount !== digital_amount` pada salah satu dana).
 - Menyediakan form **Minta Revisi**: `verification_note` wajib diisi (alasan revisi jelas) untuk mengembalikan setoran ke status `revision_requested` agar diperbaiki oleh sekretaris (`US-09`).
 - Menyimpan notifikasi hasil verifikasi / permintaan revisi langsung ke tabel `notifications` untuk sekretaris (`submitted_by`), dan menandai notifikasi Guru PJ terkait setoran tersebut sebagai dibaca saat halaman detail dibuka.
 
@@ -32,10 +32,10 @@ Membangun halaman detail pemeriksaan setoran serta alur keputusan **Verifikasi S
 
 - [x] Hanya `guru_pj` yang dapat mengakses `/guru-pj/verifikasi/{submission}` (`show`, `verify`, `revision`); peran lain menerima **HTTP 403**.
 - [x] Saat halaman detail dibuka (`show`), seluruh notifikasi belum dibaca di tabel `notifications` milik Guru PJ yang merujuk pada `submission_id` tersebut otomatis ditandai dibaca (`read_at = now()`).
-- [x] Halaman detail menampilkan: tabel rincian nominal infak per siswa per dana, ringkasan per dana (`digital_amount`, `physical_amount`, dan rincian 8 pecahan `cash_breakdown`), serta status `physical_form_handed_over`.
+- [x] Halaman detail menampilkan: tabel rincian nominal infak per siswa per dana, total digital per dana, ringkasan gabungan rombel (`collection_submissions.physical_amount` dan rincian 8 pecahan `collection_submissions.cash_breakdown`), serta status `physical_form_handed_over`.
 - [x] Apabila `physical_form_handed_over = false`, tampil banner peringatan Soft Coral (*"Sekretaris belum menandai map fisik diserahkan. Pastikan uang fisik & map telah diterima sebelum mengesahkan."*), tanpa memblokir tombol verifikasi.
 - [x] Aksi **Verifikasi Sah** & **Minta Revisi** hanya diizinkan ketika `$submission->status === 'submitted'`. Setoran berstatus `verified` terkunci permanen (*immutable*), dan setoran `draft`/`revision_requested` ditolak (`422`).
-- [x] Pada form **Verifikasi Sah**, input `verified_amount` per dana (bilangan bulat `>= 0`) secara default terisi sama dengan `physical_amount` dana tersebut.
+- [x] Pada form **Verifikasi Sah**, input `verified_amount` per dana (bilangan bulat `>= 0`) secara default terisi sama dengan `digital_amount` dana tersebut.
 - [x] **Aturan Wajib Catatan:**
   - Pada **Verifikasi Sah**, apabila ada minimal 1 dana di mana `verified_amount !== digital_amount`, kolom `verification_note` **wajib diisi** (validasi server `422` jika kosong).
   - Pada **Minta Revisi**, kolom `verification_note` **wajib diisi** (minimal 5 karakter).
@@ -55,8 +55,8 @@ Membangun halaman detail pemeriksaan setoran serta alur keputusan **Verifikasi S
 
 | Tabel | Akses | Kolom yang Dibaca / Diubah di US-11 |
 | :--- | :--- | :--- |
-| `collection_submissions` | Baca & Tulis | Update `status` (`verified` / `revision_requested`), `verified_by`, `verified_at`, `verification_note` |
-| `submission_fund_totals` | Baca & Tulis | Baca `digital_amount`, `physical_amount`, `cash_breakdown`; isi `verified_amount` saat `verified` |
+| `collection_submissions` | Baca & Tulis | Baca `physical_amount`, `cash_breakdown`; update `status` (`verified` / `revision_requested`), `verified_by`, `verified_at`, `verification_note`, `status_history` |
+| `submission_fund_totals` | Baca & Tulis | Baca `digital_amount`; isi `verified_amount` saat `verified` |
 | `contributions` | Baca | Menampilkan rincian nominal infak per siswa per dana |
 | `users`, `rombels`, `funds` | Baca | Data siswa aktif, nama rombel, nama dana, pengirim (`submitter`), dan penyetuju (`verifier`) |
 | `notifications` | Baca & Tulis | Tandai `read_at` milik Guru PJ saat `show`; sisipkan notifikasi baru untuk sekretaris (`submitted_by`) |
@@ -114,7 +114,7 @@ flowchart TD
     C -- "submitted" --> D["Guru PJ terima uang & map, cek hitungan fisik"]
     D --> E{"Keputusan Guru PJ?"}
 
-    E -- "Sahkan Setoran" --> F1["Isi verified_amount per dana (default = physical_amount)"]
+    E -- "Sahkan Setoran" --> F1["Isi verified_amount per dana (default = digital_amount)"]
     F1 --> F2{"Ada verified_amount != digital_amount?"}
     F2 -- "Ya & catatan kosong" --> ERR1["Validasi tolak: catatan wajib diisi"]
     F2 -- "Valid" --> F3["DB::transaction: update verified_amount, status = verified, verified_by, verified_at"]

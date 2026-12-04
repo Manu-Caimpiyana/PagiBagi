@@ -18,9 +18,6 @@
 @endsection
 
 @section('hero_actions')
-    <a id="akun-btn-import" href="{{ route('guru-pj.akun.import.form') }}" class="inline-flex items-center gap-2 rounded-full border border-[#E5DEC9] bg-white px-5 py-2.5 text-sm font-bold text-[#1E252B] shadow-xs transition hover:bg-[#FAF5EB]">
-        <span>Impor Excel</span>
-    </a>
     <a id="akun-btn-create" href="{{ route('guru-pj.akun.create') }}" class="inline-flex items-center gap-2 rounded-full bg-[#E87B5A] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#D66A4A]">
         <span>+ Tambah Siswa</span>
     </a>
@@ -56,8 +53,8 @@
             </section>
         @endif
 
-        {{-- Kartu Kredensial Sekali Tampil (Satuan / Reset / Impor) --}}
-        @include('guru-pj.akun.partials.credential-banner', ['hasImportCredentials' => $hasImportCredentials])
+        {{-- Kartu Kredensial Sekali Tampil (Tambah Akun / Reset Kata Sandi) --}}
+        @include('guru-pj.akun.partials.credential-banner')
 
         {{-- Filter & Pencarian --}}
         <section id="akun-filter-section" class="pb-dashboard-card p-5 sm:p-6">
@@ -172,11 +169,11 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto px-6 py-4">
-                <table id="akun-table" class="w-full border-collapse text-left">
+            <div class="overflow-x-auto">
+                <table id="akun-table" class="w-full min-w-[820px] border-collapse text-left">
                     <thead id="akun-table-head">
-                        <tr id="akun-table-head-row" class="border-b border-[#DDD5C7] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
-                            <th class="w-10 py-3 pr-3">
+                        <tr id="akun-table-head-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
+                            <th class="w-10 py-3 pl-6 pr-3">
                                 <input type="checkbox" id="select-all-students" class="h-4 w-4 rounded border-[#DDD5C7] text-[#E87B5A] focus:ring-[#E87B5A]" aria-label="Pilih semua siswa">
                             </th>
                             <th class="py-3 pr-4">NIS</th>
@@ -184,130 +181,12 @@
                             <th class="py-3 pr-4">Rombel &amp; Rayon</th>
                             <th class="py-3 pr-4">Peran</th>
                             <th class="py-3 pr-4">Status</th>
-                            <th class="py-3 text-right">Aksi</th>
+                            <th class="py-3 pr-6 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="akun-table-body" class="divide-y divide-[#DDD5C7] text-sm">
-                        @forelse ($students as $student)
-                            <tr id="akun-row-{{ $student->id }}" class="align-top transition hover:bg-[#FAF5EB]/55">
-                                <td class="py-4 pr-3">
-                                    <input
-                                        id="akun-checkbox-{{ $student->id }}"
-                                        type="checkbox"
-                                        form="bulk-status-form"
-                                        name="user_ids[]"
-                                        value="{{ $student->id }}"
-                                        class="student-row-checkbox h-4 w-4 rounded border-[#DDD5C7] text-[#E87B5A] focus:ring-[#E87B5A]"
-                                        aria-label="Pilih {{ $student->name }}"
-                                    >
-                                </td>
-                                <td id="akun-nis-{{ $student->id }}" class="tabular-nums whitespace-nowrap py-4 pr-4 font-mono text-xs font-bold text-[#1E252B]">
-                                    {{ $student->nis ?? '-' }}
-                                </td>
-                                <td class="py-4 pr-4">
-                                    <p id="akun-name-{{ $student->id }}" class="font-bold text-[#1E252B]">{{ $student->name }}</p>
-                                    @if ($student->must_change_password)
-                                        <span id="akun-must-change-{{ $student->id }}" class="mt-1 inline-block text-[11px] font-medium text-[#4A80B0]">
-                                            Belum ganti sandi awal
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-4 pr-4 text-xs text-[#4E565E]">
-                                    <p id="akun-rombel-{{ $student->id }}" class="font-semibold text-[#1E252B]">
-                                        {{ $student->rombel ? "{$student->rombel->name} ({$student->rombel->academic_year})" : 'Belum ada rombel' }}
-                                    </p>
-                                    <p id="akun-rayon-{{ $student->id }}" class="mt-0.5 text-[#7C7A72]">
-                                        Rayon: {{ $student->rayon?->name ?? '-' }}
-                                    </p>
-                                </td>
-                                <td class="whitespace-nowrap py-4 pr-4">
-                                    @if ($student->role === 'sekretaris')
-                                        <span id="akun-role-badge-{{ $student->id }}" class="inline-flex items-center rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-0.5 text-[11px] font-bold text-[#346392]">
-                                            Sekretaris
-                                        </span>
-                                    @else
-                                        <span id="akun-role-badge-{{ $student->id }}" class="inline-flex items-center rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C584F]">
-                                            Siswa
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="whitespace-nowrap py-4 pr-4">
-                                    @if ($student->is_active)
-                                        <span id="akun-status-badge-{{ $student->id }}" class="inline-flex items-center rounded-full border border-[#C5D6B0] bg-[#EDF3E4] px-2.5 py-0.5 text-[11px] font-bold text-[#4E6330]">
-                                            Aktif
-                                        </span>
-                                    @else
-                                        <span id="akun-status-badge-{{ $student->id }}" class="inline-flex items-center rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C584F]">
-                                            Nonaktif
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-4 text-right">
-                                    <div class="flex flex-wrap justify-end gap-1.5 text-[11px] font-semibold">
-                                        <a id="akun-btn-edit-{{ $student->id }}" href="{{ route('guru-pj.akun.edit', $student) }}" class="rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#1E252B] transition hover:bg-[#FAF5EB]">
-                                            Edit
-                                        </a>
-
-                                        @if ($student->role === 'sekretaris')
-                                            <form id="akun-form-revoke-{{ $student->id }}" method="POST" action="{{ route('guru-pj.akun.revoke-secretary', $student) }}" class="inline">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button id="akun-btn-revoke-{{ $student->id }}" type="submit" class="cursor-pointer rounded-lg border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-1 text-[#5C584F] transition hover:bg-[#E5DEC9]">
-                                                    Cabut Sekretaris
-                                                </button>
-                                            </form>
-                                        @elseif ($student->is_active && $student->rombel_id)
-                                            <form id="akun-form-appoint-{{ $student->id }}" method="POST" action="{{ route('guru-pj.akun.appoint-secretary', $student) }}" class="inline">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button id="akun-btn-appoint-{{ $student->id }}" type="submit" class="cursor-pointer rounded-lg border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-1 text-[#346392] transition hover:bg-[#D5E6FA]">
-                                                    Jadikan Sekretaris
-                                                </button>
-                                            </form>
-                                        @endif
-
-                                        <form id="akun-form-reset-password-{{ $student->id }}" method="POST" action="{{ route('guru-pj.akun.reset-password', $student) }}" class="inline" onsubmit="return confirm('Reset kata sandi akun {{ addslashes($student->name) }}?');">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button id="akun-btn-reset-password-{{ $student->id }}" type="submit" class="cursor-pointer rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#4E565E] transition hover:bg-[#FAF5EB]">
-                                                Reset Sandi
-                                            </button>
-                                        </form>
-
-                                        <form id="akun-form-toggle-status-{{ $student->id }}" method="POST" action="{{ route('guru-pj.akun.toggle-status', $student) }}" class="inline">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button id="akun-btn-toggle-status-{{ $student->id }}" type="submit" class="cursor-pointer rounded-lg border px-2.5 py-1 transition {{ $student->is_active ? 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628] hover:bg-[#F8D7CA]' : 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330] hover:bg-[#DFECCF]' }}">
-                                                {{ $student->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                            </button>
-                                        </form>
-
-                                        <form id="akun-form-delete-{{ $student->id }}" method="POST" action="{{ route('guru-pj.akun.destroy', $student) }}" class="inline" onsubmit="return confirm('Hapus akun {{ addslashes($student->name) }}? Hanya berlaku untuk akun tanpa riwayat setoran/infak.');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button id="akun-btn-delete-{{ $student->id }}" type="submit" class="cursor-pointer rounded-lg border border-[#F2C2B0] bg-white px-2.5 py-1 text-[#A84628] transition hover:bg-[#FCEAE3]">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="akun-table-empty-row">
-                                <td colspan="7" class="py-12 text-center text-sm text-[#7C7A72]">
-                                    Tidak ada akun siswa atau sekretaris yang sesuai dengan filter saat ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="akun-table-body" class="divide-y divide-[#DDD5C7] text-sm"></tbody>
                 </table>
             </div>
-
-            @if ($students->hasPages())
-                <div id="akun-pagination" class="border-t border-[#EFE8D8] bg-[#FFFDF9] px-6 py-4">
-                    {{ $students->links() }}
-                </div>
-            @endif
         </section>
     </div>
 @endsection
@@ -332,32 +211,40 @@
     }
 
     const selectAll = document.getElementById('select-all-students');
-    const rowCheckboxes = Array.from(document.querySelectorAll('.student-row-checkbox'));
     const bulkToolbar = document.getElementById('bulk-toolbar');
     const bulkCount = document.getElementById('bulk-selected-count');
     const bulkForm = document.getElementById('bulk-status-form');
     const bulkActionInput = document.getElementById('bulk-action-input');
 
+    function getRowCheckboxes() {
+        return Array.from(document.querySelectorAll('.student-row-checkbox'));
+    }
+
     function syncBulkToolbar() {
+        const rowCheckboxes = getRowCheckboxes();
         const checked = rowCheckboxes.filter((cb) => cb.checked).length;
         if (bulkCount) bulkCount.textContent = String(checked);
         if (bulkToolbar) {
             bulkToolbar.classList.toggle('hidden', checked === 0);
             bulkToolbar.classList.toggle('flex', checked > 0);
         }
-        if (selectAll && rowCheckboxes.length > 0) {
-            selectAll.checked = checked === rowCheckboxes.length;
+        if (selectAll) {
+            selectAll.checked = rowCheckboxes.length > 0 && checked === rowCheckboxes.length;
         }
     }
 
     if (selectAll) {
         selectAll.addEventListener('change', () => {
-            rowCheckboxes.forEach((cb) => { cb.checked = selectAll.checked; });
+            getRowCheckboxes().forEach((cb) => { cb.checked = selectAll.checked; });
             syncBulkToolbar();
         });
     }
 
-    rowCheckboxes.forEach((cb) => cb.addEventListener('change', syncBulkToolbar));
+    document.addEventListener('change', (event) => {
+        if (event.target && event.target.classList.contains('student-row-checkbox')) {
+            syncBulkToolbar();
+        }
+    });
 
     document.querySelectorAll('[data-bulk-submit]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -365,6 +252,49 @@
             bulkActionInput.value = btn.dataset.bulkSubmit;
             bulkForm.submit();
         });
+    });
+
+    window.pbOnDtReady(function () {
+        const filterForm = document.getElementById('akun-filter-form');
+        const akunDt = window.initPagiBagiDataTable('#akun-table', {
+            ajax: {
+                url: @json(route('guru-pj.akun.index')),
+                data: function (d) {
+                    d.q = document.getElementById('q')?.value || '';
+                    d.rombel_id = document.getElementById('rombel_id')?.value || '';
+                    d.rayon_id = document.getElementById('rayon_id')?.value || '';
+                    d.role = document.getElementById('role')?.value || '';
+                    d.status = document.getElementById('status')?.value || '';
+                },
+            },
+            pageLength: 15,
+            order: [[2, 'asc']],
+            columns: [
+                { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, className: 'py-4 pl-6 pr-3' },
+                { data: 'nis', name: 'nis', className: 'py-4 pr-4 whitespace-nowrap' },
+                { data: 'name', name: 'name', className: 'py-4 pr-4' },
+                { data: 'rombel_rayon', name: 'rombel_rayon', orderable: false, className: 'py-4 pr-4 text-xs text-[#4E565E]' },
+                { data: 'role', name: 'role', className: 'whitespace-nowrap py-4 pr-4' },
+                { data: 'is_active', name: 'is_active', className: 'whitespace-nowrap py-4 pr-4' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'py-4 pr-6 text-right' },
+            ],
+            drawCallback: function () {
+                if (selectAll) selectAll.checked = false;
+                syncBulkToolbar();
+            },
+            language: {
+                emptyTable: 'Tidak ada akun siswa atau sekretaris yang sesuai dengan filter saat ini.',
+                zeroRecords: 'Tidak ada akun siswa atau sekretaris yang sesuai dengan filter saat ini.',
+                searchPlaceholder: 'Cari NIS, nama, rombel, atau rayon...',
+            },
+        });
+
+        if (filterForm && akunDt) {
+            filterForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                akunDt.ajax.reload();
+            });
+        }
     });
 </script>
 @endpush

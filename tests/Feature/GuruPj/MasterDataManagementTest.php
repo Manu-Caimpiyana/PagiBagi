@@ -67,12 +67,18 @@ class MasterDataManagementTest extends TestCase
 
         $this->assertDatabaseCount('rombels', 2);
 
-        // Filter by academic year
-        $response = $this->actingAs($guruPj)
-            ->get(route('guru-pj.rombel.index', ['academic_year' => '2027/2028']));
+        // Filter by academic year (HTML + Yajra DataTables AJAX)
+        $this->actingAs($guruPj)
+            ->get(route('guru-pj.rombel.index', ['academic_year' => '2027/2028']))
+            ->assertOk();
 
-        $response->assertOk();
-        $this->assertCount(1, $response->viewData('rombels'));
+        $ajaxResponse = $this->actingAs($guruPj)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('guru-pj.rombel.index', ['academic_year' => '2027/2028']))
+            ->assertOk();
+
+        $this->assertCount(1, $ajaxResponse->json('data'));
+        $this->assertStringContainsString('2027/2028', $ajaxResponse->json('data.0.academic_year'));
     }
 
     public function test_rombel_cannot_be_deactivated_while_it_has_active_students(): void

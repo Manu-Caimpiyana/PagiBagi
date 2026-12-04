@@ -10,6 +10,7 @@ use App\Notifications\ExpenseSubmittedNotification;
 use App\Services\Funds\FundBalanceService;
 use App\Services\Notifications\NotificationDispatcherService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -52,27 +53,29 @@ class ExpenseService
 
     /**
      * @param  array{fund_id?: ?int, status?: ?string, date_from?: ?string, date_to?: ?string, search?: ?string}  $filters
+     * @return Builder<Expense>
      */
-    public function getFilteredExpenses(array $filters): LengthAwarePaginator
+    public function getFilteredExpensesQuery(array $filters): Builder
     {
         $query = Expense::query()
-            ->with(['fund', 'donationRequest', 'creator', 'approver']);
+            ->with(['fund', 'donationRequest', 'creator', 'approver'])
+            ->select('expenses.*');
 
         if (! empty($filters['fund_id'])) {
-            $query->where('fund_id', (int) $filters['fund_id']);
+            $query->where('expenses.fund_id', (int) $filters['fund_id']);
         }
 
         $status = $filters['status'] ?? 'all';
         if ($status !== '' && $status !== 'all') {
-            $query->where('status', $status);
+            $query->where('expenses.status', $status);
         }
 
         if (! empty($filters['date_from'])) {
-            $query->whereDate('expense_date', '>=', $filters['date_from']);
+            $query->whereDate('expenses.expense_date', '>=', $filters['date_from']);
         }
 
         if (! empty($filters['date_to'])) {
-            $query->whereDate('expense_date', '<=', $filters['date_to']);
+            $query->whereDate('expenses.expense_date', '<=', $filters['date_to']);
         }
 
         $search = trim((string) ($filters['search'] ?? ''));
@@ -84,7 +87,15 @@ class ExpenseService
             });
         }
 
-        return $query
+        return $query;
+    }
+
+    /**
+     * @param  array{fund_id?: ?int, status?: ?string, date_from?: ?string, date_to?: ?string, search?: ?string}  $filters
+     */
+    public function getFilteredExpenses(array $filters): LengthAwarePaginator
+    {
+        return $this->getFilteredExpensesQuery($filters)
             ->orderByDesc('expense_date')
             ->orderByDesc('id')
             ->paginate(15)

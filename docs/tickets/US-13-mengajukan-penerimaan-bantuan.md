@@ -36,13 +36,13 @@ Membangun fitur **Pengajuan Penerimaan Bantuan** beserta **Pelacakan Status Tike
 - [x] Jika pengguna sedang login dengan peran `siswa` atau `sekretaris`, `requester_user_id` terisi `auth()->id()`, kolom `requester_name` otomatis terisi nama akun, dan `requester_type` diarahkan ke `siswa`.
 - [x] Dokumen pendukung (`document`) **wajib** diunggah saat pengajuan (format `pdf`, `jpg`, `jpeg`, `png`, maksimal `5120 KB`), disimpan pada disk private (`local` di `storage/app/private/donation-requests/`), bukan disk `public`.
 - [x] Sistem men-generate kode tiket acak unik berformat **`PB-TIKET-{YYYY}-{6-karakter-acak}`** (huruf kapital & angka aman tanpa `0/O/1/I/l`), menyimpan record dengan `status = 'pending_guru'`, dan mengirim notifikasi `DonationRequestCreatedNotification` (`event_key: donation_request.created:{id}`) ke seluruh `guru_pj` aktif via `NotificationDispatcherService::dispatchUnique()`.
-- [x] Setelah sukses mengirim, pengguna diarahkan ke halaman konfirmasi kode tiket (`/ajukan-bantuan/terkirim` via session flash) yang menyediakan tombol salin kode tiket (*Vanilla JS*) dan tautan langsung ke `/lacak-tiket`.
+- [x] Setelah sukses mengirim, pengguna diarahkan ke halaman konfirmasi kode tiket (`/ajukan-bantuan/terkirim` via session flash) yang menyediakan tombol salin kode tiket (*Vanilla JS* dengan fallback `execCommand('copy')`), **banner peringatan Soft Coral menonjol** (`US-28`) agar pemohon menyalin & menyimpan kode tiketnya, dan tautan langsung ke `/lacak-tiket`.
 - [x] Halaman publik `/lacak-tiket` (`GET /lacak-tiket?ticket_code=...`, dilindungi `throttle:30,1`):
   - Menampilkan **4-stage Vertical Status Stepper**: (1) Pengajuan Diterima Sistem, (2) Pemeriksaan Kelayakan oleh Guru PJ, (3) Keputusan Kepala Sekolah, (4) Dana Disalurkan & Nota Terbit.
-  - **Privasi publik:** menyembunyikan `requester_phone` & `document_path`, menyamarkan `requester_name` menjadi inisial (mis. `R*** F***`), menampilkan `title`, badge `status`, `amount_approved` bila `approved`/`disbursed`, serta `rejection_note` bila `rejected`.
+  - **Privasi publik:** menyembunyikan `requester_phone` & `document_path`, menyamarkan `requester_name` menjadi inisial (mis. `R*** F***`), menampilkan `title`, badge `status`, `amount_approved` bila `approved`/`disbursed`, nomor nota & tautan **Unduh Nota PDF** (`GET /lacak-tiket/{ticketCode}/nota-pdf`) bila `disbursed`, serta `rejection_note` bila `rejected`.
   - Menampilkan pesan ramah *"Tiket tidak ditemukan"* bila kode tiket tidak cocok.
-- [x] Siswa/sekretaris yang login dapat membuka `/siswa/pengajuan-bantuan` untuk melihat seluruh pengajuannya sendiri, mengunduh dokumen miliknya sendiri via rute terautentikasi (`bantuan.document` di `US-14`), dan menekan **Batalkan Pengajuan (`cancelled`)** hanya apabila `requester_user_id === auth()->id()` dan `status === 'pending_guru'`.
-- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu *Tactile Notebook* border `#2C343C`, badge status Soft Sky Blue / Soft Sage / Soft Coral / Warm Sand, `tabular-nums` untuk kode tiket & nominal, tanpa jQuery).
+- [x] Siswa/sekretaris yang login dapat membuka `/siswa/pengajuan-bantuan` (tabel server-side **Yajra DataTables** sejak `US-27`) untuk melihat seluruh pengajuannya sendiri, mengunduh dokumen miliknya sendiri via rute terautentikasi (`bantuan.document` di `US-14`), mengunduh Nota PDF jika `disbursed`, dan menekan **Batalkan Pengajuan (`cancelled`)** hanya apabila `requester_user_id === auth()->id()` dan `status === 'pending_guru'`.
+- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu *Tactile Notebook* border `#2C343C`, badge status Soft Sky Blue / Soft Sage / Soft Coral / Warm Sand, `tabular-nums` untuk kode tiket & nominal, Yajra DataTables `.pb-dt-wrapper` pada `/siswa/pengajuan-bantuan`).
 
 ---
 
@@ -64,7 +64,7 @@ Membangun fitur **Pengajuan Penerimaan Bantuan** beserta **Pelacakan Status Tike
 
 | Lapisan | Class | Tanggung Jawab |
 | :--- | :--- | :--- |
-| **Controller** | `App\Http\Controllers\DonationRequestController` | Menangani `create`, `store`, `submitted`, `track`, `studentIndex`, dan `cancel`. |
+| **Controller** | `App\Http\Controllers\DonationRequestController` | Menangani `create`, `store`, `submitted`, `track`, `downloadReceiptPdf`, `studentIndex` (termasuk JSON Yajra DataTables), dan `cancel`. |
 | **Service** | `App\Services\Donations\DonationRequestService` | Generate `ticket_code` unik, unggah dokumen ke disk `local`, simpan `DonationRequest`, kirim notifikasi `guru_pj`, `maskRequesterName()`, dan proses pembatalan aman (`DB::transaction`). |
 | **Notification** | `App\Notifications\DonationRequestCreatedNotification` | Extends `BaseAppNotification` (`via: ['database']`), `event_key: donation_request.created:{id}`, `target_url: /guru-pj/pengajuan-bantuan/{id}`. |
 
@@ -78,6 +78,7 @@ Membangun fitur **Pengajuan Penerimaan Bantuan** beserta **Pelacakan Status Tike
 | `POST` | `/ajukan-bantuan` | `throttle:3,10` | `bantuan.store` | `DonationRequestController@store` | Simpan pengajuan baru + anti-spam |
 | `GET` | `/ajukan-bantuan/terkirim` | `-` | `bantuan.submitted` | `DonationRequestController@submitted` | Halaman sukses menampilkan kode tiket (berbasis session flash) |
 | `GET` | `/lacak-tiket` | `throttle:30,1` | `bantuan.track` | `DonationRequestController@track` | Pelacakan status tiket publik 4 tahap |
+| `GET` | `/lacak-tiket/{ticketCode}/nota-pdf` | `throttle:30,1` | `bantuan.nota-pdf` | `DonationRequestController@downloadReceiptPdf` | Unduh / pratinjau Nota PDF resmi untuk tiket bantuan yang sudah `disbursed` |
 
 **B. Zona Siswa & Sekretaris (`middleware(['isLoggedIn', 'role:siswa,sekretaris'])`):**
 
@@ -103,10 +104,10 @@ Membangun fitur **Pengajuan Penerimaan Bantuan** beserta **Pelacakan Status Tike
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/bantuan/create.blade.php` | Menggunakan `layouts/public.blade.php` berlatar `#FAF5EB` dengan header langit `#74A8DA` + awan lembut.<br/>**Kartu Form *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`):**<br/>- Pilihan segmen jenis pemohon (`Siswa`, `Warga Sekolah`, `Warga Sekitar`), nama lengkap, nomor HP/WA aktif.<br/>- Judul permohonan, kebutuhan nominal (`tabular-nums`), dan uraian alasan permohonan.<br/>- Area unggah dokumen pendukung wajib (`PDF/JPG/PNG`, maks `5 MB`) dengan pratinjau nama & ukuran file.<br/>- Field honeypot tersembunyi (`aria-hidden="true"`, `tabindex="-1"`, `autocomplete="off"`).<br/>- Tombol pill Terracotta *"Kirim Pengajuan Bantuan →"*. |
-| `resources/views/bantuan/submitted.blade.php` | Kartu konfirmasi sukses dengan badge Soft Sage, kode tiket besar `PB-TIKET-...` (`tabular-nums`), tombol Vanilla JS *"Salin Kode Tiket"*, imbauan menyimpan kode, dan tombol pill *"Lacak Status Tiket →"*. |
-| `resources/views/bantuan/track.blade.php` | Bilah pencarian pill `PB-TIKET-2026-...` + tombol *"Lacak Tiket"* (terhubung dari Beranda `/` `docs/design.md` Bagian 5.7).<br/>**Kartu Hasil Pelacakan (*Tactile Notebook*):** kode tiket, nama pemohon tersamar inisial, judul, badge status, **Vertical Status Stepper 4 Tahap** (Diterima → Diperiksa Guru PJ → Keputusan Kepsek → Dana Disalurkan & Nota Terbit), rincian nominal disetujui (jika `approved`/`disbursed`), atau kotak Soft Coral berisi `rejection_note` (jika `rejected`). |
-| `resources/views/siswa/bantuan/index.blade.php` | Halaman internal siswa (`layouts/app.blade.php`) berisi daftar pengajuan milik `auth()->id()` (kode tiket, tanggal, judul, nominal diminta/disetujui, status), tautan dokumen pribadi via rute `bantuan.document`, dan tombol *"Batalkan"* dengan konfirmasi ketika status `pending_guru`. |
+| `resources/views/bantuan/create.blade.php` | Menggunakan `layouts/app.blade.php` (`@section('public_layout')`) berlatar `#FAF5EB` dengan header langit `#74A8DA` + awan lembut.<br/>**Banner Peringatan Salin Tiket (`US-28`, Soft Coral `#FCEAE3` border `#E87B5A`):** Mengingatkan pemohon bahwa kode tiket akan muncul sesaat setelah pengajuan dikirim dan wajib disalin/disimpan untuk melacak status.<br/>**Kartu Form *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`):**<br/>- Pilihan segmen jenis pemohon (`Siswa`, `Warga Sekolah`, `Warga Sekitar`), nama lengkap, nomor HP/WA aktif.<br/>- Judul permohonan, kebutuhan nominal (`tabular-nums`), dan uraian alasan permohonan.<br/>- Area unggah dokumen pendukung wajib (`PDF/JPG/PNG`, maks `5 MB`) dengan pratinjau nama & ukuran file.<br/>- Field honeypot tersembunyi (`aria-hidden="true"`, `tabindex="-1"`, `autocomplete="off"`).<br/>- Tombol pill Terracotta *"Kirim Pengajuan Bantuan →"*. |
+| `resources/views/bantuan/submitted.blade.php` | Kartu konfirmasi sukses dengan badge Soft Sage, kode tiket besar `PB-TIKET-...` (`tabular-nums`), tombol Vanilla JS *"Salin Kode Tiket"* (dengan fallback `execCommand('copy')`), **kotak peringatan Soft Coral menonjol (`US-28`)** agar pemohon tidak lupa menyalin/menyimpan kode tiket, dan tombol pill *"Lacak Status Tiket →"*. |
+| `resources/views/bantuan/track.blade.php` | Bilah pencarian pill `PB-TIKET-2026-...` + tombol *"Lacak Tiket"* (terhubung dari Beranda `/` `docs/design.md` Bagian 5.7).<br/>**Kartu Hasil Pelacakan (*Tactile Notebook*):** kode tiket, nama pemohon tersamar inisial, judul, badge status, **Vertical Status Stepper 4 Tahap** (Diterima → Diperiksa Guru PJ → Keputusan Kepsek → Dana Disalurkan & Nota Terbit), rincian nominal disetujui, nomor nota & tombol **Unduh Nota PDF** (`bantuan.nota-pdf`) jika `disbursed`, atau kotak Soft Coral berisi `rejection_note` (jika `rejected`). |
+| `resources/views/siswa/bantuan/index.blade.php` | Halaman internal siswa (`layouts/app.blade.php`) berisi tabel server-side **Yajra DataTables (`#siswa-bantuan-table`, `US-27`)** daftar pengajuan milik `auth()->id()` (kode tiket, tanggal, judul, nominal diminta/disetujui, status), tautan dokumen pribadi via rute `bantuan.document`, tautan **Unduh Nota PDF** bila `disbursed`, dan tombol *"Batalkan"* dengan konfirmasi ketika status `pending_guru`. |
 
 ---
 
@@ -232,6 +233,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/DonationRequestSu
 
 ## 11. Changelog & Catatan
 
+- **2026-12-04 — Sinkronisasi Nota PDF Publik, Peringatan Salin Tiket (`US-28`), & Yajra DataTables (`US-27`):**
+  - Menambahkan dokumentasi rute `GET /lacak-tiket/{ticketCode}/nota-pdf` (`bantuan.nota-pdf`), banner peringatan Soft Coral `US-28` di `bantuan/create.blade.php` & `bantuan/submitted.blade.php`, migrasi `#siswa-bantuan-table` ke Yajra DataTables (`US-27`), koreksi layout publik (`layouts/app.blade.php` dengan `@section('public_layout')`), serta penyeragaman `compact(...)` di `DonationRequestController`.
 - **2026-11-29 — Implementasi & Verifikasi Selesai (`Done`):**
   - Membangun `App\Notifications\DonationRequestCreatedNotification` (`event_key: donation_request.created:{id}`) dan `App\Services\Donations\DonationRequestService` (generator kode tiket `PB-TIKET-{YYYY}-{6-char}`, penyimpanan dokumen privat ke disk `local`, penyamaran nama `maskRequesterName()`, pencarian tiket, dan `cancelByRequester()`).
   - Membangun `App\Http\Controllers\DonationRequestController` beserta rute publik (`/ajukan-bantuan` dengan `throttle:3,10`, `/ajukan-bantuan/terkirim`, `/lacak-tiket` dengan `throttle:30,1`) dan rute siswa/sekretaris (`/siswa/pengajuan-bantuan`, `PATCH .../batalkan`).

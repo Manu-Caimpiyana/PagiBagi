@@ -259,97 +259,7 @@
                                     <th class="py-3.5 pl-3 pr-5 text-right sm:pr-6">Total Poin</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-[#DDD5C7] text-sm">
-                                @foreach ($rows as $index => $row)
-                                    @php
-                                        $rankNum = $index + 1;
-                                        $rankText = str_pad((string) $rankNum, 2, '0', STR_PAD_LEFT);
-                                        $isOwn = $dataset['ownId'] !== null && (int) $row['id'] === (int) $dataset['ownId'];
-                                        $hasAward = (bool) ($row[$dataset['badgeKey']] ?? false);
-                                        $pct = (int) $row['consistency_pct'];
-
-                                        $rankBadgeClass = match ($index) {
-                                            0 => 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]',
-                                            1 => 'border-[#B9D4F1] bg-[#E7F1FC] text-[#346392]',
-                                            2 => 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]',
-                                            default => 'border-[#DDD5C7] bg-[#FAF5EB] text-[#5C584F]',
-                                        };
-
-                                        $barColor = match (true) {
-                                            $pct >= 80 => 'bg-[#8FA36B]',
-                                            $pct >= 40 => 'bg-[#69A1D4]',
-                                            $pct > 0 => 'bg-[#E87B5A]',
-                                            default => 'bg-[#D6CFC0]',
-                                        };
-                                    @endphp
-                                    <tr
-                                        id="folder-leaderboard-{{ $tabKey }}-item-{{ $index }}"
-                                        data-lb-row="{{ $tabKey }}"
-                                        data-lb-name="{{ strtolower($row['name']) }}"
-                                        class="transition-colors {{ $isOwn ? 'bg-[#FAF5EB]/90' : 'hover:bg-[#FAF5EB]/55' }}"
-                                    >
-                                        <td class="py-3.5 pl-5 pr-3 sm:pl-6 {{ $isOwn ? 'border-l-[3px] border-l-[#69A1D4]' : '' }}">
-                                            <span
-                                                id="folder-leaderboard-{{ $tabKey }}-rank-{{ $index }}"
-                                                class="tabular-nums inline-flex h-8 w-8 items-center justify-center rounded-xl border text-xs font-extrabold {{ $rankBadgeClass }}"
-                                            >
-                                                {{ $rankText }}
-                                            </span>
-                                        </td>
-
-                                        <td class="px-3 py-3.5">
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <span id="folder-leaderboard-{{ $tabKey }}-name-{{ $index }}" class="font-bold text-[#1E252B]">
-                                                    {{ $row['name'] }}
-                                                </span>
-                                                @if ($isOwn)
-                                                    <span class="rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2 py-0.5 text-[10px] font-extrabold text-[#346392]">
-                                                        {{ $dataset['ownTag'] }}
-                                                    </span>
-                                                @endif
-                                                @if ($hasAward)
-                                                    <span
-                                                        id="folder-leaderboard-{{ $tabKey }}-badge-{{ $index }}"
-                                                        class="rounded-full border border-[#C5D6B0] bg-[#EDF3E4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#4E6330]"
-                                                    >
-                                                        {{ $dataset['badgeText'] }}
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        </td>
-
-                                        <td id="folder-leaderboard-{{ $tabKey }}-members-{{ $index }}" class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right text-xs font-semibold text-[#4E565E]">
-                                            {{ $row['member_count'] }} siswa
-                                        </td>
-
-                                        <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right text-xs font-semibold text-[#4E565E]">
-                                            {{ $row['verified_weeks'] ?? 0 }} Jumat
-                                        </td>
-
-                                        <td class="px-3 py-3.5">
-                                            <div class="flex items-center gap-3">
-                                                <div class="h-2 flex-1 overflow-hidden rounded-full bg-[#EFE8D8]">
-                                                    <div class="h-full rounded-full {{ $barColor }}" style="width: {{ $pct }}%"></div>
-                                                </div>
-                                                <span class="tabular-nums w-10 text-right text-xs font-extrabold text-[#1E252B]">
-                                                    {{ $pct }}%
-                                                </span>
-                                            </div>
-                                        </td>
-
-                                        <td id="folder-leaderboard-{{ $tabKey }}-score-{{ $index }}" class="tabular-nums whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6">
-                                            <span class="text-sm font-extrabold text-[#1E252B]">{{ number_format((float) $row['total_points'], 1) }}</span>
-                                            <span class="ml-0.5 text-[11px] font-semibold text-[#7C7A72]">pts</span>
-                                        </td>
-                                    </tr>
-                                @endforeach
-
-                                <tr data-search-empty="{{ $tabKey }}" class="hidden">
-                                    <td colspan="6" class="py-10 text-center text-xs font-medium text-[#7C7A72]">
-                                        Tidak ada {{ strtolower($dataset['entityLabel']) }} yang cocok dengan kata kunci pencarian.
-                                    </td>
-                                </tr>
-                            </tbody>
+                            <tbody class="divide-y divide-[#DDD5C7] text-sm"></tbody>
                         </table>
                     </div>
                 @else
@@ -367,40 +277,67 @@
 </section>
 
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    window.pbOnDtReady(function () {
+        const ajaxUrl = @json(route('gamifikasi.index'));
+
         document.querySelectorAll('[data-folder-root]').forEach((root) => {
             const tabs = Array.from(root.querySelectorAll('[data-folder-tab]'));
             const panels = Array.from(root.querySelectorAll('[data-folder-panel]'));
             const ownPills = Array.from(root.querySelectorAll('[data-own-pill]'));
             const searchInput = root.querySelector('[data-folder-search]');
             let activeTab = 'rombel';
+            const dtInstances = {};
+
+            ['rombel', 'rayon'].forEach((tabKey) => {
+                const tableEl = root.querySelector('#folder-leaderboard-' + tabKey + '-table');
+                if (!tableEl) return;
+
+                dtInstances[tabKey] = window.initPagiBagiDataTable(tableEl, {
+                    ajax: {
+                        url: ajaxUrl,
+                        data: function (d) {
+                            d.table = tabKey;
+                        },
+                    },
+                    layout: {
+                        topStart: 'pageLength',
+                        topEnd: null,
+                        bottomStart: 'info',
+                        bottomEnd: 'paging',
+                    },
+                    pageLength: 10,
+                    order: [[0, 'asc']],
+                    columns: [
+                        { data: 'rank_display', name: 'rank', className: 'py-3.5 pl-5 pr-3 sm:pl-6' },
+                        { data: 'name_display', name: 'name', className: 'px-3 py-3.5' },
+                        { data: 'member_count_display', name: 'member_count', searchable: false, className: 'whitespace-nowrap px-3 py-3.5 text-right' },
+                        { data: 'verified_weeks_display', name: 'verified_weeks', searchable: false, className: 'whitespace-nowrap px-3 py-3.5 text-right' },
+                        { data: 'consistency_display', name: 'consistency_pct', searchable: false, className: 'px-3 py-3.5' },
+                        { data: 'total_points_display', name: 'total_points', searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6' },
+                    ],
+                    drawCallback: function (settings) {
+                        const panel = root.querySelector(`[data-folder-panel="${tabKey}"]`);
+                        const countEl = panel?.querySelector(`[data-visible-count="${tabKey}"]`);
+                        if (countEl && settings.json) {
+                            countEl.textContent = String(settings.json.recordsFiltered ?? 0);
+                        }
+                    },
+                    language: {
+                        emptyTable: 'Belum ada data klasemen.',
+                        zeroRecords: 'Tidak ada data yang cocok dengan kata kunci pencarian.',
+                    },
+                });
+            });
 
             function applySearchFilter() {
-                const query = (searchInput?.value || '').trim().toLowerCase();
+                const query = (searchInput?.value || '').trim();
                 const activePanel = root.querySelector(`[data-folder-panel="${activeTab}"]`);
-                if (!activePanel) return;
-
-                const rows = Array.from(activePanel.querySelectorAll(`[data-lb-row="${activeTab}"]`));
-                const emptyRow = activePanel.querySelector(`[data-search-empty="${activeTab}"]`);
-                const countEl = activePanel.querySelector(`[data-visible-count="${activeTab}"]`);
-                const spotlight = activePanel.querySelector('[data-spotlight-strip]');
-
-                let visible = 0;
-                rows.forEach((row) => {
-                    const name = row.dataset.lbName || '';
-                    const matched = query === '' || name.includes(query);
-                    row.classList.toggle('hidden', !matched);
-                    if (matched) visible += 1;
-                });
-
-                if (countEl) {
-                    countEl.textContent = String(visible);
-                }
-                if (emptyRow) {
-                    emptyRow.classList.toggle('hidden', visible > 0 || rows.length === 0);
-                }
+                const spotlight = activePanel?.querySelector('[data-spotlight-strip]');
                 if (spotlight) {
                     spotlight.classList.toggle('hidden', query !== '');
+                }
+                if (dtInstances[activeTab]) {
+                    dtInstances[activeTab].search(query).draw();
                 }
             }
 
@@ -440,7 +377,11 @@
             });
 
             if (searchInput) {
-                searchInput.addEventListener('input', applySearchFilter);
+                let searchTimer = null;
+                searchInput.addEventListener('input', () => {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(applySearchFilter, 250);
+                });
             }
         });
     });

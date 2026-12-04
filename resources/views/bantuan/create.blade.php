@@ -112,6 +112,16 @@
                         <input id="document" type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required class="mt-1.5 block w-full cursor-pointer rounded-xl border border-dashed border-[#CFC6B4] bg-[#FAF5EB]/60 px-4 py-3 text-xs text-[#4E565E] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#232F3A] file:px-4 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-[#161F27]">
                     </div>
 
+                    <div id="bantuan-create-ticket-warning" role="alert" class="flex items-start gap-3 rounded-xl border border-[#F2C2B0] bg-[#FCEAE3] px-4 py-3.5 text-left text-xs text-[#A84628]">
+                        <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E87B5A] text-[11px] font-extrabold text-white">!</span>
+                        <div class="space-y-0.5">
+                            <p id="bantuan-create-ticket-warning-title" class="font-extrabold">Perhatian: Jangan Lupa Salin &amp; Simpan Kode Tiket Setelah Mengirim</p>
+                            <p id="bantuan-create-ticket-warning-desc" class="leading-relaxed">
+                                Setelah menekan tombol kirim, sistem akan menampilkan <strong>kode tiket unik satu kali</strong>. Segera salin (<em>copy</em>) dan simpan kode tersebut agar Anda dapat terus melacak perkembangan status pengajuan bantuan Anda.
+                            </p>
+                        </div>
+                    </div>
+
                     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE8D8] pt-5">
                         <a id="bantuan-create-btn-back" href="{{ route('home') }}" class="text-xs font-bold text-[#7C7A72] hover:text-[#1E252B]">
                             &larr; Kembali ke Beranda

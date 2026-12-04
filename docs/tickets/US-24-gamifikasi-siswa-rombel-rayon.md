@@ -13,16 +13,16 @@
 
 ## 1. Objective
 
-Membangun sistem **Gamifikasi Partisipasi Konsisten** untuk siswa, rombel, dan rayon — mencakup **poin partisipasi** (berdasarkan kekonsistenan berinfak, bukan besar nominal rupiah), **4 lencana otomatis**, **Kartu Cap Jumat**, serta **Papan Peringkat Konsistensi** (`Rombel`, `Rayon`, dan `Siswa`) beserta opsi privasi *opt-out* (`users.show_on_leaderboard`) untuk mendorong semangat berbagi setiap Jumat pagi tanpa membebani siswa.
+Membangun sistem **Gamifikasi Partisipasi Konsisten** untuk siswa, rombel, dan rayon — mencakup **poin partisipasi** (berdasarkan kekonsistenan berinfak, bukan besar nominal rupiah), **4 lencana otomatis**, **Kartu Cap Jumat** (ditampilkan pada `/siswa/profil`), serta **Papan Peringkat Konsistensi** (`Rombel` dan `Rayon`) beserta opsi privasi *opt-out* (`users.show_on_leaderboard`) untuk mendorong semangat berbagi setiap Jumat pagi tanpa membebani siswa.
 
 **Cakupan Utama:**
 - Menghitung **poin partisipasi dinamis** dari data infak terverifikasi (`contributions` + `collection_submissions.status = 'verified'`) melalui `GamificationService` (tanpa tabel database tambahan):
   - **10 poin** setiap tanggal Jumat `verified` di mana siswa berinfak `> 0` (dana apa pun; multi-dana di hari yang sama tetap 10 poin).
   - **+5 poin bonus** setiap kelipatan **4 Jumat berturut-turut** (*streak*).
 - Memberikan **4 lencana awal otomatis** saat syarat terpenuhi: **Infak Pertama** (siswa), **Konsisten 4 Minggu** (siswa), **Satu Kelas Kompak** (rombel), dan **Rayon Teraktif** (rayon).
-- Menyediakan halaman internal **`/gamifikasi`** (`GamificationController@index`, dapat diakses semua peran login) yang menampilkan **Kartu Cap Jumat (Grid 4×2)** + lencana pribadi (untuk `siswa`/`sekretaris`) dan **Folder Card Papan Peringkat 3 Tab (`Rombel`, `Rayon`, `Siswa`)**.
-- Menyediakan toggle privasi **`show_on_leaderboard`** bagi siswa/sekretaris agar dapat memilih tidak tampil di papan peringkat siswa.
-- Mengintegrasikan data riil peringkat **Rombel & Rayon saja** ke *Folder Card* pada **Beranda Publik (`/`)** (tab `Siswa` tidak ditampilkan di halaman publik demi privasi siswa).
+- Menyediakan halaman internal **`/gamifikasi`** (`GamificationController@index`, dapat diakses semua peran login) yang menampilkan **Papan Peringkat & Jejak Konsistensi 2 Tab (`Rombel` dan `Rayon`)** bergaya *Warm Editorial Honor Roll + Standings Ledger* (dengan tabel klasemen **Yajra DataTables** sejak `US-27`), sementara **Kartu Cap Jumat (Grid 4×2)** + lencana pribadi tampil pada `/siswa/profil` (dapat diakses melalui tombol cepat di hero `/gamifikasi`).
+- Menyediakan toggle privasi **`show_on_leaderboard`** bagi siswa/sekretaris pada `/siswa/profil`.
+- Mengintegrasikan data riil podium peringkat **Rombel & Rayon** pada **Beranda Publik (`/`)**.
 
 **Aturan Etika Data & Visual (Wajib):**
 - Papan peringkat dan seluruh elemen gamifikasi **dilarang keras** menampilkan atau mengurutkan berdasarkan nominal rupiah infak pribadi siswa. Peringkat rombel dan rayon memakai **rata-rata poin partisipasi per anggota aktif** & persentase konsistensi agar adil antar kelas/rayon.
@@ -42,9 +42,9 @@ Membangun sistem **Gamifikasi Partisipasi Konsisten** untuk siswa, rombel, dan r
 - [x] **Privasi & Opt-Out (`users.show_on_leaderboard`):**
   - Siswa/sekretaris dapat mengubah preferensi `show_on_leaderboard` via `PATCH /siswa/profil/privasi-peringkat` (tampil di `/siswa/profil` maupun `/gamifikasi`).
   - Siswa dengan `show_on_leaderboard = false` tetap mendapatkan poin, lencana, & Kartu Cap Jumat pribadi serta tetap dihitung dalam rata-rata rombel/rayonnya, tetapi **tidak ditampilkan** pada daftar peringkat tab `Siswa`.
-- [x] **Pemisahan Visibilitas Publik vs Internal:**
-  - **Beranda Publik (`/`):** *Folder Card* hanya menampilkan peringkat **Rombel** dan **Rayon** (tanpa tab `Siswa`).
-  - **Halaman Internal (`/gamifikasi`):** Menampilkan Kartu Cap Jumat pribadi (untuk `siswa`/`sekretaris`) serta *Folder Card* dengan lengkap **3 tab (`Rombel`, `Rayon`, `Siswa`)**.
+- [x] **Pemisahan Visibilitas Publik vs Internal (Pasca Redesign `2026-12-01`):**
+  - **Beranda Publik (`/`):** Podium horizontal 3 peringkat teratas (`2 | 1 | 3`) untuk **Rombel** dan **Rayon**.
+  - **Halaman Internal (`/gamifikasi`):** Menampilkan strip 3 besar *Honor Roll* dan tabel klasemen **Yajra DataTables (`US-27`)** untuk **2 tab (`Rombel` dan `Rayon`)** — tanpa tab peringkat individu `Siswa` agar fokus pada semangat kekompakan kolektif. **Kartu Cap Jumat 4×2** & lencana pribadi siswa ditampilkan di halaman `/siswa/profil`.
 - [x] Tidak ada satu pun tampilan gamifikasi atau response yang membandingkan atau menampilkan nominal rupiah antar siswa.
 - [x] Tampilan mengikuti 100% `docs/design.md` Bagian 5.6: judul serif `Fraunces` *"Kartu Cap Jumat & Jejak Konsistensi"*, Kartu Cap Jumat 4×2 pastel bergantian (`#EDF3E4`, `#E7F1FC`, `#FCEAE3`, dashed `#FAF7F0`), dan *Tabbed Notebook Folder Card* ber-border `1.5px solid #2C343C` dengan progress bar `#8FA36B`, `#E87B5A`, `#69A1D4`.
 
@@ -86,7 +86,7 @@ Membangun sistem **Gamifikasi Partisipasi Konsisten** untuk siswa, rombel, dan r
 | File Blade | Elemen & Panduan Visual (`docs/design.md` Bagian 5.6) |
 | :--- | :--- |
 | `resources/views/gamifikasi/partials/kartu-cap-jumat.blade.php` | Partial reusable (dipakai di `/gamifikasi`, `/siswa/profil`, dan pratinjau Beranda `/`):<br/>- Kartu *Tactile Notebook* (`#FFFFFF`, `border: 1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`).<br/>- Header kartu: Periode & total poin (`tabular-nums`) di kiri + badge pill Soft Sage (`"{N} Minggu Berturut"`).<br/>- **Grid 4×2 (8 Kotak Cap Jumat):** Kotak terisi memakai warna pastel bergantian Soft Sage (`#EDF3E4`), Soft Sky Blue (`#E7F1FC`), dan Soft Coral (`#FCEAE3`) dengan tanda cap `✓`; kotak kosong memakai krem pucat `border-dashed border-[#D6CFC0]`.<br/>- **Deretan Lencana:** 4 badge lencana (*Infak Pertama*, *Konsisten 4 Minggu*, *Satu Kelas Kompak*, *Rayon Teraktif*) dengan status aktif vs terkunci. |
-| `resources/views/gamifikasi/partials/folder-leaderboard.blade.php` | Komponen penuh papan peringkat bergaya **Warm Editorial Honor Roll + Standings Ledger** (dipakai di `/gamifikasi`):<br/>- **Toolbar Editorial:** Segmented pill switcher `Rombel` | `Rayon` (dengan jumlah entitas), chip posisi milik user (*"Kelas Anda / Rayon Anda · Peringkat #N"*), dan pencarian *client-side* (`input[data-folder-search]`).<br/>- **Strip 3 Besar (Honor Roll Cards):** 3 kartu horizontal beraksen pita atas Sage (`#8FA36B`), Morning Blue (`#69A1D4`), dan Terracotta (`#E87B5A`) menampilkan skor serif `Fraunces`, tingkat keaktifan, jumlah anggota aktif, serta Jumat terverifikasi.<br/>- **Tabel Klasemen Editorial Lengkap:** Tabel 6 kolom (`Peringkat`, `Rombel`/`Rayon`, `Anggota Aktif`, `Setoran Sah`, `Tingkat Keaktifan` + progress bar, `Total Poin`), menyorot baris kelas/rayon user yang login. |
+| `resources/views/gamifikasi/partials/folder-leaderboard.blade.php` | Komponen penuh papan peringkat bergaya **Warm Editorial Honor Roll + Standings Ledger** (dipakai di `/gamifikasi`):<br/>- **Toolbar Editorial:** Segmented pill switcher `Rombel` | `Rayon` (dengan jumlah entitas) dan chip posisi milik user (*"Kelas Anda / Rayon Anda · Peringkat #N"*).<br/>- **Strip 3 Besar (Honor Roll Cards):** 3 kartu horizontal beraksen pita atas Sage (`#8FA36B`), Morning Blue (`#69A1D4`), dan Terracotta (`#E87B5A`) menampilkan skor serif `Fraunces`, tingkat keaktifan, jumlah anggota aktif, serta Jumat terverifikasi.<br/>- **Tabel Klasemen Editorial Yajra DataTables (`#folder-leaderboard-rombel-table` & `#folder-leaderboard-rayon-table`, `US-27`):** Tabel 6 kolom (`Peringkat`, `Rombel`/`Rayon`, `Anggota Aktif`, `Setoran Sah`, `Tingkat Keaktifan` + progress bar, `Total Poin`) dengan pencarian & paginasi server-side, menyorot baris kelas/rayon user yang login. |
 | `resources/views/gamifikasi/index.blade.php` | Halaman internal lebar penuh tanpa kolom kiri Kartu Cap Jumat (Kartu Cap Jumat tetap diakses lewat `/siswa/profil` melalui tombol cepat di hero), menampilkan judul serif `Fraunces` *"Papan Peringkat & Jejak Konsistensi"* dan komponen papan peringkat penuh `folder-leaderboard`. |
 
 ---
@@ -100,8 +100,8 @@ flowchart TD
     C --> D["GamificationService hitung partisipasi Jumat verified (bukan nominal): 10 poin/Jumat + 5 poin/4 streak"]
     D --> E["Hitung rata-rata poin & % konsistensi Rombel & Rayon; evaluasi 4 lencana otomatis"]
     E --> F{"Konteks halaman?"}
-    F -- "Beranda Publik (/)" --> G["Tampilkan Folder Card Rombel & Rayon saja (tanpa tab Siswa & tanpa nominal)"]
-    F -- "Internal (/gamifikasi)" --> H["Tampilkan Kartu Cap Jumat + Lencana pribadi + 3 tab (Rombel, Rayon, Siswa dengan show_on_leaderboard = true)"]
+    F -- "Beranda Publik (/)" --> G["Tampilkan Podium 3 Besar Rombel & Rayon (tanpa nominal)"]
+    F -- "Internal (/gamifikasi)" --> H["Tampilkan Honor Roll 3 Besar + Tabel Yajra DataTables 2 tab (Rombel & Rayon); Kartu Cap Jumat diakses di /siswa/profil"]
     H --> I["Siswa ubah toggle privasi -> PATCH /siswa/profil/privasi-peringkat -> update show_on_leaderboard"]
 ```
 
@@ -194,7 +194,7 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Gamification/Gami
 - [x] **Rata-rata Rombel & Rayon:** Memastikan rombel kecil dengan partisipasi 100% mengungguli rombel besar dengan partisipasi 50%.
 - [x] **Opt-out `show_on_leaderboard`:** `PATCH /siswa/profil/privasi-peringkat` mengubah nilai DB dan menyembunyikan siswa dari daftar tab `Siswa`, tanpa memengaruhi poin pribadinya atau rata-rata rombelnya.
 - [x] **Larangan nominal rupiah:** Memastikan response `/gamifikasi` tidak memunculkan nominal rupiah infak antar siswa.
-- [ ] **Manual UI Check:** Verifikasi `Fraunces` heading, Kartu Cap Jumat 4×2 pastel, dan Folder Card 3 tab pada desktop & mobile sesuai `docs/design.md`.
+- [ ] **Manual UI Check:** Verifikasi `Fraunces` heading, Kartu Cap Jumat 4×2 pastel di `/siswa/profil`, dan Papan Peringkat 2 tab (`Rombel` & `Rayon`) berbasis Yajra DataTables pada desktop & mobile sesuai `docs/design.md`.
 
 ---
 
@@ -221,6 +221,9 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Gamification/Gami
 
 ---
 
+- **2026-12-04 — Migrasi Klasemen Gamifikasi ke Yajra DataTables (`US-27`) & Sinkronisasi Dokumentasi:**
+  - `GamificationController@index` melayani respons JSON Yajra DataTables (`#folder-leaderboard-rombel-table` & `#folder-leaderboard-rayon-table`) dan mengirim variabel view via `compact(...)`.
+  - Menyinkronkan Bagian 1, 2, 6, 9, dan 12 agar konsisten dengan redesign `2026-12-01` (2 tab `Rombel` & `Rayon` di `/gamifikasi`, Kartu Cap Jumat di `/siswa/profil`).
 - **2026-12-01 — Redesign Halaman `/gamifikasi` (Lebar Penuh, Hapus Kolom Kiri & Tabel Klasemen Baru):**
   - Menghapus kolom kiri Kartu Cap Jumat dari `resources/views/gamifikasi/index.blade.php` (Kartu Cap Jumat tetap tersedia pada `/siswa/profil` dan dapat diakses melalui tombol cepat di hero) sehingga halaman `/gamifikasi` tampil penuh dengan judul **"Papan Peringkat & Jejak Konsistensi"**.
   - Mendesain ulang `resources/views/gamifikasi/partials/folder-leaderboard.blade.php` mengikuti `docs/design.md` (*Warm Editorial & Pastoral School*): toolbar segmented pill switcher (`Rombel` | `Rayon`) + chip posisi kelas/rayon user + pencarian real-time, strip 3 besar **Editorial Honor Roll** (3 kartu horizontal beraksen Sage/Blue/Terracotta dengan angka `Fraunces`), dan **Tabel Klasemen Editorial Lengkap** 6 kolom (`Peringkat`, `Rombel`/`Rayon`, `Anggota Aktif`, `Setoran Sah`, `Tingkat Keaktifan`, `Total Poin`) dengan sorotan baris milik user.
@@ -238,5 +241,5 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Gamification/Gami
 - [x] Route `/gamifikasi` dan `/siswa/profil/privasi-peringkat` terdaftar di `routes/web.php`.
 - [x] View `gamifikasi/index.blade.php` beserta partial `kartu-cap-jumat.blade.php` & `folder-leaderboard.blade.php` selesai dibangun mengikuti 100% `docs/design.md` Bagian 5.6.
 - [x] Seluruh automated test pada `GamificationTest` lulus 100% (`php artisan test`).
-- [ ] Pengujian manual Kartu Cap Jumat 4×2, Folder Card 3 tab, 4 lencana, dan toggle opt-out lulus tanpa error.
+- [ ] Pengujian manual Kartu Cap Jumat 4×2 di `/siswa/profil`, Papan Peringkat 2 tab (`Rombel` & `Rayon`), 4 lencana, dan toggle opt-out lulus tanpa error.
 - [x] Dokumentasi tiket di Notion dan file lokal `docs/tickets/US-24-gamifikasi-siswa-rombel-rayon.md` diperbarui sesuai implementasi aktual dan status diubah menjadi `Done` (`Start value: 100`, `End value: 100`).

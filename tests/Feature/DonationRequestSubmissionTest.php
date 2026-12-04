@@ -26,6 +26,11 @@ class DonationRequestSubmissionTest extends TestCase
         $guruPj = User::factory()->guruPj()->create(['is_active' => true]);
         $inactiveGuru = User::factory()->guruPj()->inactive()->create();
 
+        // 0. Halaman form menampilkan peringatan untuk menyalin & menyimpan kode tiket setelah kirim
+        $this->get(route('bantuan.create'))
+            ->assertOk()
+            ->assertSee('Perhatian: Jangan Lupa Salin & Simpan Kode Tiket Setelah Mengirim');
+
         // 1. Tamu tanpa login
         $guestDoc = UploadedFile::fake()->create('surat-rt.pdf', 500, 'application/pdf');
         $response = $this->post(route('bantuan.store'), [
@@ -43,6 +48,17 @@ class DonationRequestSubmissionTest extends TestCase
             ->assertSessionHas('submitted_ticket_code');
 
         $guestRequest = DonationRequest::firstOrFail();
+
+        // Halaman konfirmasi menampilkan kode tiket & warning penting salin dan simpan tiket
+        $this->withSession([
+            'submitted_ticket_code' => $guestRequest->ticket_code,
+            'submitted_title' => $guestRequest->title,
+        ])
+            ->get(route('bantuan.submitted'))
+            ->assertOk()
+            ->assertSee($guestRequest->ticket_code)
+            ->assertSee('Peringatan Penting: Segera Salin & Simpan Kode Tiket Anda!')
+            ->assertSee('Salin Kode Tiket');
         $this->assertMatchesRegularExpression('/^PB-TIKET-\d{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/', $guestRequest->ticket_code);
         $this->assertSame('pending_guru', $guestRequest->status);
         $this->assertNull($guestRequest->requester_user_id);

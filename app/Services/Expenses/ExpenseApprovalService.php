@@ -10,6 +10,7 @@ use App\Notifications\ExpenseDecidedNotification;
 use App\Services\Funds\FundBalanceService;
 use App\Services\Notifications\NotificationDispatcherService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -47,20 +48,21 @@ class ExpenseApprovalService
 
     /**
      * @param  array{status?: ?string, search?: ?string}  $filters
+     * @return Builder<Expense>
      */
-    public function getFilteredExpenses(array $filters): LengthAwarePaginator
+    public function getFilteredExpensesQuery(array $filters): Builder
     {
         $status = $filters['status'] ?? 'pending_approval';
         $search = trim((string) ($filters['search'] ?? ''));
 
         $query = Expense::query()
-            ->with(['fund', 'donationRequest', 'creator', 'approver']);
+            ->with(['fund', 'donationRequest', 'creator', 'approver'])
+            ->select('expenses.*');
 
         if ($status === 'all') {
-            $query->whereIn('status', ['pending_approval', 'approved', 'rejected'])
-                ->orderByRaw("CASE status WHEN 'pending_approval' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END");
+            $query->whereIn('expenses.status', ['pending_approval', 'approved', 'rejected']);
         } else {
-            $query->where('status', $status);
+            $query->where('expenses.status', $status);
         }
 
         if ($search !== '') {
@@ -69,6 +71,21 @@ class ExpenseApprovalService
                     ->orWhere('beneficiary_name', 'like', "%{$search}%")
                     ->orWhere('receipt_number', 'like', "%{$search}%");
             });
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array{status?: ?string, search?: ?string}  $filters
+     */
+    public function getFilteredExpenses(array $filters): LengthAwarePaginator
+    {
+        $status = $filters['status'] ?? 'pending_approval';
+        $query = $this->getFilteredExpensesQuery($filters);
+
+        if ($status === 'all') {
+            $query->orderByRaw("CASE status WHEN 'pending_approval' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END");
         }
 
         return $query

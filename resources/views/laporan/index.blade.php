@@ -192,8 +192,113 @@
                 </div>
             </form>
 
-            {{-- Tabel Pratinjau Sesuai Tab Aktif --}}
+            {{-- Tabel Pratinjau Sesuai Tab Aktif (Yajra DataTables) --}}
             @include("laporan.partials.table-{$activeType}", ['report' => $report])
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        const activeType = @json($activeType);
+        const ajaxUrl = @json(route('laporan.index'));
+        const baseFilters = @json($filters);
+
+        const ajaxConfig = {
+            url: ajaxUrl,
+            data: function (d) {
+                d.type = activeType;
+                d.date_from = baseFilters.date_from || '';
+                d.date_to = baseFilters.date_to || '';
+                if (baseFilters.rombel_id) d.rombel_id = baseFilters.rombel_id;
+                if (baseFilters.rayon_id) d.rayon_id = baseFilters.rayon_id;
+                if (baseFilters.fund_id) d.fund_id = baseFilters.fund_id;
+                if (baseFilters.purpose_type) d.purpose_type = baseFilters.purpose_type;
+            },
+        };
+
+        if (activeType === 'setoran') {
+            window.initPagiBagiDataTable('#laporan-setoran-table', {
+                ajax: ajaxConfig,
+                pageLength: 15,
+                order: [[1, 'asc']],
+                columns: [
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, className: 'tabular-nums py-3 pl-5 pr-3 font-semibold text-[#7C7A72] sm:pl-6' },
+                    { data: 'collection_date_display', name: 'collection_date', className: 'px-3 py-3 whitespace-nowrap' },
+                    { data: 'rombel_display', name: 'rombel_name', className: 'px-3 py-3' },
+                    { data: 'verifier_name', name: 'verifier_name', className: 'px-3 py-3' },
+                    { data: 'breakdown_summary', name: 'breakdown_summary', orderable: false, className: 'px-3 py-3' },
+                    { data: 'digital_total_display', name: 'digital_total', className: 'px-3 py-3 text-right whitespace-nowrap' },
+                    { data: 'verified_total_display', name: 'verified_total', className: 'py-3 pl-3 pr-5 text-right whitespace-nowrap sm:pr-6' },
+                ],
+                language: {
+                    emptyTable: 'Tidak ada setoran terverifikasi pada periode dan filter ini.',
+                    zeroRecords: 'Tidak ada setoran terverifikasi pada periode dan filter ini.',
+                    searchPlaceholder: 'Cari rombel atau verifikator...',
+                },
+            });
+        } else if (activeType === 'siswa') {
+            window.initPagiBagiDataTable('#laporan-siswa-table', {
+                ajax: ajaxConfig,
+                pageLength: 25,
+                order: [[2, 'asc']],
+                columns: [
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, className: 'tabular-nums py-3 pl-5 pr-3 font-semibold text-[#7C7A72] sm:pl-6' },
+                    { data: 'nis', name: 'nis', className: 'px-3 py-3 whitespace-nowrap' },
+                    { data: 'name', name: 'name', className: 'px-3 py-3' },
+                    { data: 'rombel_rayon', name: 'rombel_name', className: 'px-3 py-3' },
+                    { data: 'account_status', name: 'account_status', className: 'px-3 py-3 whitespace-nowrap' },
+                    { data: 'submission_count_display', name: 'submission_count', className: 'px-3 py-3 text-right whitespace-nowrap' },
+                    { data: 'total_amount_display', name: 'total_amount', className: 'py-3 pl-3 pr-5 text-right whitespace-nowrap sm:pr-6' },
+                ],
+                language: {
+                    emptyTable: 'Tidak ada data siswa pada filter ini.',
+                    zeroRecords: 'Tidak ada data siswa pada filter ini.',
+                    searchPlaceholder: 'Cari NIS, nama siswa, rombel...',
+                },
+            });
+        } else if (activeType === 'pengeluaran') {
+            window.initPagiBagiDataTable('#laporan-pengeluaran-table', {
+                ajax: ajaxConfig,
+                pageLength: 15,
+                order: [[1, 'asc']],
+                columns: [
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, className: 'tabular-nums py-3 pl-5 pr-3 font-semibold text-[#7C7A72] sm:pl-6' },
+                    { data: 'expense_date_display', name: 'expense_date', className: 'px-3 py-3 whitespace-nowrap' },
+                    { data: 'receipt_number', name: 'receipt_number', className: 'px-3 py-3 whitespace-nowrap' },
+                    { data: 'title_purpose', name: 'title', className: 'px-3 py-3' },
+                    { data: 'fund_name', name: 'fund_name', className: 'px-3 py-3' },
+                    { data: 'beneficiary_name', name: 'beneficiary_name', className: 'px-3 py-3' },
+                    { data: 'total_amount_display', name: 'total_amount', className: 'py-3 pl-3 pr-5 text-right whitespace-nowrap sm:pr-6' },
+                ],
+                language: {
+                    emptyTable: 'Tidak ada pengeluaran disetujui pada periode dan filter ini.',
+                    zeroRecords: 'Tidak ada pengeluaran disetujui pada periode dan filter ini.',
+                    searchPlaceholder: 'Cari judul, nota, dana, penerima...',
+                },
+            });
+        } else {
+            window.initPagiBagiDataTable('#laporan-saldo-table', {
+                ajax: ajaxConfig,
+                pageLength: 10,
+                order: [[1, 'asc']],
+                columns: [
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, className: 'tabular-nums py-3 pl-5 pr-3 font-semibold text-[#7C7A72] sm:pl-6' },
+                    { data: 'fund_code', name: 'fund_code', className: 'px-3 py-3 whitespace-nowrap' },
+                    { data: 'fund_name', name: 'fund_name', className: 'px-3 py-3' },
+                    { data: 'opening_balance_display', name: 'opening_balance', className: 'px-3 py-3 text-right whitespace-nowrap' },
+                    { data: 'period_in_display', name: 'period_in', className: 'px-3 py-3 text-right whitespace-nowrap' },
+                    { data: 'period_out_display', name: 'period_out', className: 'px-3 py-3 text-right whitespace-nowrap' },
+                    { data: 'closing_balance_display', name: 'closing_balance', className: 'py-3 pl-3 pr-5 text-right whitespace-nowrap sm:pr-6' },
+                ],
+                language: {
+                    emptyTable: 'Tidak ada data dana.',
+                    zeroRecords: 'Tidak ada data dana.',
+                    searchPlaceholder: 'Cari kode atau nama dana...',
+                },
+            });
+        }
+    });
+</script>
+@endpush

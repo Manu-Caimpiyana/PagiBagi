@@ -213,12 +213,16 @@
                                     </p>
                                 </div>
 
+                                <p class="rounded-xl border border-[#C5D6B0] bg-[#EDF3E4]/70 px-3.5 py-2.5 text-[11px] leading-relaxed text-[#4E6330]">
+                                    Menyetujui pengajuan ini akan langsung mencatat pengeluaran resmi, mengurangi saldo dana sumber, dan menerbitkan <strong>Nota PDF otomatis</strong>.
+                                </p>
+
                                 <button
                                     id="kepsek-bantuan-show-btn-approve"
                                     type="submit"
                                     class="w-full cursor-pointer rounded-full bg-[#6E824C] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#5A6B3E]"
                                 >
-                                    Setujui Pengajuan
+                                    Setujui &amp; Terbitkan Nota
                                 </button>
                             </form>
 
@@ -281,6 +285,38 @@
                                             Rp {{ number_format($donationRequest->amount_approved, 0, ',', '.') }}
                                         </span>
                                     </div>
+                                @endif
+                                @if ($approvedExpense ?? null)
+                                    <div class="flex items-center justify-between gap-2 border-t border-[#DDD5C7] pt-3">
+                                        <span class="font-bold text-[#7C7A72]">Nomor Nota Resmi</span>
+                                        <span id="kepsek-bantuan-show-summary-receipt" class="tabular-nums font-mono font-extrabold text-[#1E252B]">
+                                            {{ $approvedExpense->receipt_number }}
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 pt-2">
+                                        <a
+                                            id="kepsek-bantuan-show-btn-download-nota"
+                                            href="{{ route('pengeluaran.nota-pdf', $approvedExpense) }}"
+                                            class="inline-flex flex-1 items-center justify-center rounded-full bg-[#E87B5A] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#D66A4A]"
+                                        >
+                                            Unduh Nota PDF
+                                        </a>
+                                        <a
+                                            id="kepsek-bantuan-show-btn-preview-nota"
+                                            href="{{ route('pengeluaran.nota-pdf', [$approvedExpense, 'mode' => 'preview']) }}"
+                                            target="_blank"
+                                            class="inline-flex items-center justify-center rounded-full border border-[#2C343C] bg-white px-4 py-2 text-xs font-bold text-[#1E252B] transition hover:bg-[#FAF5EB]"
+                                        >
+                                            Pratinjau
+                                        </a>
+                                    </div>
+                                    <a
+                                        id="kepsek-bantuan-show-link-expense"
+                                        href="{{ route('kepala-sekolah.persetujuan.pengeluaran.show', $approvedExpense) }}"
+                                        class="block pt-1 text-center text-[11px] font-bold text-[#346392] hover:underline"
+                                    >
+                                        Lihat Detail Laporan Pengeluaran &rarr;
+                                    </a>
                                 @endif
                                 @if ($donationRequest->rejection_note)
                                     <div class="border-t border-[#DDD5C7] pt-3">

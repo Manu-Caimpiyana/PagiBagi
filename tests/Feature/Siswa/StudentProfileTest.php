@@ -163,6 +163,11 @@ class StudentProfileTest extends TestCase
 
         $this->actingAs($data['siswa'])
             ->get(route('siswa.profil.index'))
+            ->assertOk();
+
+        $this->actingAs($data['siswa'])
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('siswa.profil.index'))
             ->assertOk()
             ->assertSee('Terverifikasi')
             ->assertSee('Menunggu Verifikasi')
@@ -255,6 +260,11 @@ class StudentProfileTest extends TestCase
 
         $this->actingAs($data['siswa'])
             ->get(route('siswa.profil.index', ['fund_id' => $data['masjid']->id, 'month' => '2026-11']))
+            ->assertOk();
+
+        $this->actingAs($data['siswa'])
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('siswa.profil.index', ['fund_id' => $data['masjid']->id, 'month' => '2026-11']))
             ->assertOk()
             ->assertSee('20 November 2026')
             ->assertDontSee('23 Oktober 2026');

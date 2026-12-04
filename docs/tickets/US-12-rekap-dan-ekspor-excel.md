@@ -45,7 +45,7 @@ Membangun halaman **Laporan & Rekap Resmi (`/laporan`)** serta fitur **Ekspor Fi
 - [x] Mendukung ekspor **1 sheet untuk tab laporan aktif** (`type=setoran|siswa|pengeluaran|saldo`) dan **Paket Lengkap 4 sheet dalam 1 file `.xlsx`** (`type=semua`: sheet *Saldo Dana*, *Rekap Setoran*, *Rekap per Siswa*, *Rekap Pengeluaran*).
 - [x] Nama file `.xlsx` memuat jenis laporan dan periode tanggal (contoh: `rekap-setoran-2026-11-01-sd-2026-11-30.xlsx` atau `rekap-lengkap-pagibagi-2026-11-01-sd-2026-11-30.xlsx`).
 - [x] Seluruh nominal uang di Excel ditulis sebagai angka numerik murni (`integer`) dengan number format Rupiah `#,##0` (bukan string teks `"Rp ..."` agar tetap bisa di-`SUM` di Excel), dilengkapi sanitasi anti *formula injection* untuk kolom teks.
-- [x] Tampilan halaman `/laporan` mematuhi `docs/design.md` (latar `#FAF5EB`, kartu ringkasan total *Tactile Notebook* border `#2C343C`, tab editorial bergaris `#1E252B`, tabel editorial bergaris `#DDD5C7`, angka `tabular-nums`, tombol Terracotta `#E87B5A` & Charcoal Navy `#232F3A`, tanpa jQuery).
+- [x] Tampilan halaman `/laporan` mematuhi `docs/design.md` (latar `#FAF5EB`, kartu ringkasan total *Tactile Notebook* border `#2C343C`, tab editorial bergaris `#1E252B`, tabel editorial Yajra DataTables `.pb-dt-wrapper` bergaris `#DDD5C7` sejak `US-27`, angka `tabular-nums`, tombol Terracotta `#E87B5A` & Charcoal Navy `#232F3A`).
 
 ---
 
@@ -56,7 +56,7 @@ Membangun halaman **Laporan & Rekap Resmi (`/laporan`)** serta fitur **Ekspor Fi
 | Tabel | Akses | Kolom Kunci & Aturan Filter Resmi |
 | :--- | :--- | :--- |
 | `collection_submissions` | Baca | `id`, `rombel_id`, `collection_date`, `submitted_by`, `verified_by`, `verified_at` — **Wajib `status = 'verified'`** |
-| `submission_fund_totals` | Baca | `submission_id`, `fund_id`, `digital_amount`, `physical_amount`, `verified_amount` — memakai `verified_amount` |
+| `submission_fund_totals` | Baca | `submission_id`, `fund_id`, `digital_amount`, `verified_amount` — memakai `verified_amount` |
 | `contributions` | Baca | `submission_id`, `user_id`, `fund_id`, `amount` — hanya dari submission `verified` |
 | `expenses` | Baca | `id`, `fund_id`, `title`, `purpose_type`, `beneficiary_name`, `expense_date`, `total_amount`, `receipt_number`, `approved_by` — **Wajib `status = 'approved'`** |
 | `funds` | Baca | `id`, `code`, `name`, `type`, `status` |
@@ -248,6 +248,9 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Reports/Financial
 
 ## 11. Changelog & Catatan
 
+- **2026-12-04 — Migrasi 4 Tabel Rekap ke Yajra DataTables (`US-27`) & Sinkronisasi Skema:**
+  - `ReportController@index` melayani respons JSON Yajra DataTables (`DataTables::of(...)`) untuk keempat tab laporan (`#laporan-setoran-table`, `#laporan-siswa-table`, `#laporan-pengeluaran-table`, `#laporan-saldo-table`) menggunakan data dari `FinancialReportService` agar total layar & Excel tetap 100% sinkron, serta mengirim variabel Blade via `compact(...)`.
+  - Menghapus rujukan `submission_fund_totals.physical_amount` yang sudah dipindahkan ke `collection_submissions`.
 - **2026-11-29 — Implementasi & Verifikasi Selesai (`Done`):**
   - Membangun `App\Services\Reports\FinancialReportService` sebagai *Single Source of Truth* untuk 4 jenis rekap resmi (`getSubmissionsReport`, `getStudentContributionsReport`, `getExpensesReport`, `getFundBalancesReport`) yang hanya menghitung setoran `verified` dan pengeluaran `approved`.
   - Membangun `App\Exports\FinancialReportWorkbookExport` berbasis `PhpOffice\PhpSpreadsheet` (1 sheet per tab aktif & paket lengkap 4 sheet `type=semua`, format angka `#,##0`, *freeze pane*, auto-size, dan sanitasi anti-*formula injection* `safeCellText()`).

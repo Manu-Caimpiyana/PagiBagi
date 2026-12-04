@@ -8,6 +8,7 @@ use App\Models\Fund;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class StudentContributionSummaryService
@@ -80,13 +81,14 @@ class StudentContributionSummaryService
 
     /**
      * @param  array{fund_id?: ?int, month?: ?string}  $filters
+     * @return Builder<Contribution>
      */
-    public function getContributionHistory(User $student, array $filters): LengthAwarePaginator
+    public function getContributionHistoryQuery(User $student, array $filters): Builder
     {
         $query = Contribution::query()
             ->with(['fund', 'submission'])
             ->join('collection_submissions', 'collection_submissions.id', '=', 'contributions.submission_id')
-            ->select('contributions.*')
+            ->select('contributions.*', 'collection_submissions.collection_date as submission_date', 'collection_submissions.status as submission_status')
             ->where('contributions.user_id', $student->id);
 
         if (! empty($filters['fund_id'])) {
@@ -99,7 +101,15 @@ class StudentContributionSummaryService
                 ->whereMonth('collection_submissions.collection_date', (int) $month);
         }
 
-        return $query
+        return $query;
+    }
+
+    /**
+     * @param  array{fund_id?: ?int, month?: ?string}  $filters
+     */
+    public function getContributionHistory(User $student, array $filters): LengthAwarePaginator
+    {
+        return $this->getContributionHistoryQuery($student, $filters)
             ->orderByDesc('collection_submissions.collection_date')
             ->orderByDesc('contributions.id')
             ->paginate(15)

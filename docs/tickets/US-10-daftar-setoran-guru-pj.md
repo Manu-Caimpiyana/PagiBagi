@@ -17,8 +17,8 @@ Membangun halaman utama **Dashboard Guru PJ** (`/guru-pj/verifikasi`) sebagai pu
 
 **Cakupan Utama:**
 - Menampilkan ringkasan metrik antrean verifikasi (jumlah setoran `submitted` menunggu verifikasi, `revision_requested`, `verified`) serta saldo dana terverifikasi terkini (`FundBalanceService`).
-- Menampilkan daftar setoran kelas (`collection_submissions`) dengan kolom: Rombel, Tanggal Jumat, Rincian Total Digital & Fisik per Dana (`Infak Masjid` dan `Dana Pagi Berbagi`), Waktu Kirim (`submitted_at`), Status, dan tautan ke halaman detail (`US-11`).
-- Menyediakan filter berdasarkan **Status** (default/prioritas tab `submitted` beserta `all`, `revision_requested`, `verified`, `draft`), **Tanggal / Rentang Tanggal Jumat**, dan **Rombel**, lengkap dengan pagination standar Laravel (`withQueryString()`).
+- Menampilkan daftar setoran kelas (`collection_submissions`) dengan kolom: Rombel, Tanggal Jumat, Rincian Total Digital per Dana (`Infak Masjid` & `Dana Pagi Berbagi`) + Total Fisik Rombel (`collection_submissions.physical_amount`), Waktu Kirim (`submitted_at`), Status, dan tautan ke halaman detail (`US-11`).
+- Menyediakan filter berdasarkan **Status** (default/prioritas tab `submitted` beserta `all`, `revision_requested`, `verified`, `draft`), **Tanggal / Rentang Tanggal Jumat**, dan **Rombel**, yang dirender via **Yajra DataTables server-side AJAX (`US-27`)**.
 - Menyertakan panel **"Rombel Belum Menyetor pada Jumat Terpilih"**: memilih tanggal Jumat target (default Jumat hari ini bila Jumat, atau Jumat terakhir sebelumnya) untuk menampilkan rombel yang memiliki siswa aktif namun belum berstatus `submitted`/`verified` pada tanggal tersebut (membedakan status *"Belum Membuka Setoran"*, *"Masih Draft"*, atau *"Perlu Revisi"* beserta nama sekretaris aktifnya).
 - Menandai notifikasi terkait di tabel `notifications` sebagai dibaca (`read_at = now()`) apabila halaman dibuka melalui tautan notifikasi (`?notification_id=...`).
 
@@ -32,11 +32,11 @@ Membangun halaman utama **Dashboard Guru PJ** (`/guru-pj/verifikasi`) sebagai pu
 
 - [x] Rute `GET /guru-pj/verifikasi` (`guru-pj.verifikasi.index`) menggantikan placeholder `DashboardController@guruPj`, hanya dapat diakses oleh `guru_pj` (`middleware(['isLoggedIn', 'role:guru_pj'])`), dan peran lain menerima **HTTP 403**.
 - [x] Halaman menampilkan ringkasan jumlah setoran berstatus `submitted` (*Menunggu Verifikasi*) dan daftar antrean setoran yang diprioritaskan tampil lebih dulu.
-- [x] Tabel daftar setoran menampilkan kolom: **Rombel** (nama + tahun ajaran), **Tanggal Jumat**, **Total per Dana** (`digital_amount` & `physical_amount` dalam `tabular-nums`), **Waktu Kirim** (`submitted_at`), **Status** (badge sesuai token `docs/design.md`), dan tombol **"Periksa & Verifikasi →"** menuju `guru-pj.verifikasi.show` (`US-11`).
-- [x] Filter **Tanggal Jumat**, **Rombel**, dan **Status** bekerja akurat dan tetap terjaga saat berpindah halaman pagination (`withQueryString()`).
-- [x] Panel **"Rombel Belum Menyetor pada Jumat Terpilih"** menampilkan daftar rombel yang memiliki minimal 1 siswa aktif (`role IN ('siswa', 'sekretaris')`, `is_active = true`, `deleted_at IS NULL`) tetapi pada `collection_date` terpilih belum memiliki setoran berstatus `submitted` atau `verified`, lengkap dengan keterangan status sementara (*Belum Membuka Setoran* / *Masih Draft* / *Perlu Revisi*) dan nama sekretaris rombelnya.
+- [x] Tabel daftar setoran (`#verifikasi-table`) menampilkan kolom: **Rombel** (nama + tahun ajaran), **Tanggal Jumat**, **Rincian Dana** (`digital_amount` per dana + `collection_submissions.physical_amount` dalam `tabular-nums`), **Waktu Kirim** (`submitted_at`), **Status** (badge sesuai token `docs/design.md`), dan tombol **"Periksa & Verifikasi →"** menuju `guru-pj.verifikasi.show` (`US-11`) melalui **Yajra DataTables** (`US-27`).
+- [x] Filter **Tanggal Jumat**, **Rombel**, dan **Status** bekerja akurat bersama pencarian, pengurutan, dan paginasi server-side Yajra DataTables.
+- [x] Panel **"Rombel Belum Menyetor pada Jumat Terpilih"** (`#verifikasi-monitor-table`, Yajra DataTables `US-27`) menampilkan daftar rombel yang memiliki minimal 1 siswa aktif (`role IN ('siswa', 'sekretaris')`, `is_active = true`, `deleted_at IS NULL`) tetapi pada `collection_date` terpilih belum memiliki setoran berstatus `submitted` atau `verified`, lengkap dengan keterangan status sementara (*Belum Membuka Setoran* / *Masih Draft* / *Perlu Revisi*) dan nama sekretaris rombelnya.
 - [x] Apabila halaman diakses dengan parameter `?notification_id={uuid}` milik user `guru_pj` yang login dan belum dibaca, kolom `notifications.read_at` otomatis diperbarui menjadi `now()` (hanya untuk notifikasi milik user itu sendiri).
-- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu ringkasan *Tactile Notebook* border `#2C343C`, tabel editorial bergaris `#DDD5C7`, badge status Soft Sky Blue / Soft Sage / Soft Coral / Warm Sand, angka `tabular-nums`, tanpa jQuery/Yajra DataTables).
+- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu ringkasan *Tactile Notebook* border `#2C343C`, tabel editorial Yajra DataTables `.pb-dt-wrapper` bergaris `#DDD5C7`, badge status Soft Sky Blue / Soft Sage / Soft Coral / Warm Sand, angka `tabular-nums`).
 
 ---
 
@@ -46,8 +46,8 @@ Membangun halaman utama **Dashboard Guru PJ** (`/guru-pj/verifikasi`) sebagai pu
 
 | Tabel | Akses | Kolom Utama yang Digunakan | Tujuan di US-10 |
 | :--- | :--- | :--- | :--- |
-| `collection_submissions` | Baca | `id`, `rombel_id`, `collection_date`, `submitted_by`, `status`, `physical_form_handed_over`, `submitted_at` | Daftar setoran masuk, filter status/tanggal/rombel, dan deteksi status setoran pada Jumat terpilih |
-| `submission_fund_totals` | Baca | `submission_id`, `fund_id`, `digital_amount`, `physical_amount`, `verified_amount` | Menampilkan total per dana di setiap baris setoran |
+| `collection_submissions` | Baca | `id`, `rombel_id`, `collection_date`, `submitted_by`, `status`, `physical_amount`, `physical_form_handed_over`, `submitted_at` | Daftar setoran masuk, total fisik gabungan rombel, filter status/tanggal/rombel, dan deteksi status setoran pada Jumat terpilih |
+| `submission_fund_totals` | Baca | `submission_id`, `fund_id`, `digital_amount`, `verified_amount` | Menampilkan total digital & terverifikasi per dana di setiap baris setoran |
 | `funds` | Baca | `id`, `code`, `name`, `type`, `status` | Nama dana pada ringkasan baris & kartu saldo |
 | `rombels` | Baca | `id`, `name`, `academic_year` | Filter rombel & daftar rombel yang dipantau pada panel *Rombel Belum Menyetor* |
 | `users` | Baca | `id`, `name`, `role`, `rombel_id`, `is_active`, `deleted_at` | Menentukan rombel yang punya siswa aktif dan menampilkan nama sekretaris aktif rombel terkait |
@@ -170,7 +170,7 @@ public function getUnsubmittedRombelsForDate(string $fridayDate): Collection
 | Rombel memiliki siswa aktif namun belum punya `sekretaris` yang ditunjuk | Tetap muncul di panel *Rombel Belum Menyetor* dengan label *"Belum ada sekretaris"* (membantu Guru PJ menindaklanjuti di `US-02`). |
 | Guru PJ mengirim `?notification_id={uuid_milik_user_lain}` di URL | Query membatasi `$request->user()->unreadNotifications()`, sehingga notifikasi milik pengguna lain tidak pernah diubah maupun bocor. |
 | Sekretaris mengirim setoran dengan `digital_amount != physical_amount` | Pada baris tabel `US-10`, selisih antara digital dan fisik diberi penanda kecil berwarna Soft Coral agar Guru PJ langsung waspada sebelum membuka detail (`US-11`). |
-| Terdapat ratusan data riwayat setoran lintas minggu | Query memakai pagination (`paginate(15)->withQueryString()`) dan eager loading relasi agar beban query tetap ringan. |
+| Terdapat ratusan data riwayat setoran lintas minggu | Query memakai Yajra DataTables server-side AJAX (`US-27`) dan eager loading relasi agar beban query tetap ringan. |
 
 ---
 
@@ -205,6 +205,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/GuruPj/Verificati
 
 ## 11. Changelog & Catatan
 
+- **2026-12-04 — Migrasi Daftar Setoran & Monitor Rombel ke Yajra DataTables (`US-27`):**
+  - `VerificationController@index` melayani respons JSON Yajra DataTables untuk tabel setoran (`#verifikasi-table`, `?table=submissions`) maupun panel rombel belum menyetor (`#verifikasi-monitor-table`, `?table=monitor`), serta menyeragamkan pengiriman view dengan `compact(...)`.
 - **2026-12-01 — Penyesuaian Kolom Rincian Dana & Fisik Gabungan Rombel:**
   - Memperbarui `resources/views/guru-pj/verifikasi/index.blade.php` dan `VerificationListTest.php` agar setiap baris menampilkan total digital per dana diikuti baris **Fisik Rombel** (`collection_submissions.physical_amount`) beserta penanda selisih terhadap total digital gabungan.
 

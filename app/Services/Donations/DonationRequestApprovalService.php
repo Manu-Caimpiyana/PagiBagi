@@ -3,12 +3,15 @@
 namespace App\Services\Donations;
 
 use App\Models\DonationRequest;
+use App\Models\Expense;
 use App\Models\Fund;
 use App\Models\User;
 use App\Notifications\DonationRequestDecidedNotification;
+use App\Services\Expenses\ReceiptNumberGeneratorService;
 use App\Services\Funds\FundBalanceService;
 use App\Services\Notifications\NotificationDispatcherService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,6 +19,7 @@ class DonationRequestApprovalService
 {
     public function __construct(
         private readonly FundBalanceService $fundBalanceService,
+        private readonly ReceiptNumberGeneratorService $receiptGenerator,
         private readonly NotificationDispatcherService $notificationDispatcher,
     ) {}
 
@@ -47,20 +51,21 @@ class DonationRequestApprovalService
 
     /**
      * @param  array{status?: ?string, search?: ?string}  $filters
+     * @return Builder<DonationRequest>
      */
-    public function getFilteredRequests(array $filters): LengthAwarePaginator
+    public function getFilteredRequestsQuery(array $filters): Builder
     {
         $status = $filters['status'] ?? 'pending_kepsek';
         $search = trim((string) ($filters['search'] ?? ''));
 
         $query = DonationRequest::query()
-            ->with(['requester', 'reviewer', 'approver', 'fund']);
+            ->with(['requester', 'reviewer', 'approver', 'fund'])
+            ->select('donation_requests.*');
 
         if ($status === 'all') {
-            $query->whereIn('status', ['pending_kepsek', 'approved', 'disbursed', 'rejected'])
-                ->orderByRaw("CASE status WHEN 'pending_kepsek' THEN 1 WHEN 'approved' THEN 2 WHEN 'disbursed' THEN 3 ELSE 4 END");
+            $query->whereIn('donation_requests.status', ['pending_kepsek', 'approved', 'disbursed', 'rejected']);
         } else {
-            $query->where('status', $status);
+            $query->where('donation_requests.status', $status);
         }
 
         if ($search !== '') {
@@ -69,6 +74,21 @@ class DonationRequestApprovalService
                     ->orWhere('requester_name', 'like', "%{$search}%")
                     ->orWhere('title', 'like', "%{$search}%");
             });
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array{status?: ?string, search?: ?string}  $filters
+     */
+    public function getFilteredRequests(array $filters): LengthAwarePaginator
+    {
+        $status = $filters['status'] ?? 'pending_kepsek';
+        $query = $this->getFilteredRequestsQuery($filters);
+
+        if ($status === 'all') {
+            $query->orderByRaw("CASE status WHEN 'pending_kepsek' THEN 1 WHEN 'approved' THEN 2 WHEN 'disbursed' THEN 3 ELSE 4 END");
         }
 
         return $query
@@ -123,16 +143,46 @@ class DonationRequestApprovalService
                 ]);
             }
 
+            $approvedAt = now();
+            $receiptNumber = $this->receiptGenerator->nextNumber((int) $approvedAt->format('Y'));
+            $purposeType = $locked->requester_type === 'siswa' ? 'bantuan_siswa' : 'bantuan_warga';
+
             $locked->update([
-                'status' => 'approved',
+                'status' => 'disbursed',
                 'fund_id' => $fundId,
                 'amount_approved' => $amountApproved,
                 'approved_by' => $kepalaSekolah->id,
-                'approved_at' => now(),
+                'approved_at' => $approvedAt,
                 'rejection_note' => null,
             ]);
 
-            $locked->load('fund');
+            $expense = Expense::query()->create([
+                'fund_id' => $fundId,
+                'donation_request_id' => $locked->id,
+                'title' => $locked->title,
+                'purpose_type' => $purposeType,
+                'description' => $locked->reason,
+                'beneficiary_name' => $locked->requester_name,
+                'expense_date' => $approvedAt->toDateString(),
+                'total_amount' => $amountApproved,
+                'status' => 'approved',
+                'is_public' => true,
+                'proof_path' => null,
+                'created_by' => $locked->reviewed_by ?? $kepalaSekolah->id,
+                'approved_by' => $kepalaSekolah->id,
+                'approved_at' => $approvedAt,
+                'rejection_note' => null,
+                'receipt_number' => $receiptNumber,
+            ]);
+
+            $expense->items()->create([
+                'name' => "Penyaluran Bantuan: {$locked->title} ({$locked->ticket_code})",
+                'quantity' => 1,
+                'unit_price' => $amountApproved,
+                'subtotal' => $amountApproved,
+            ]);
+
+            $locked->load(['fund', 'expenses']);
 
             $guruPjs = User::query()
                 ->where('role', 'guru_pj')
@@ -141,10 +191,10 @@ class DonationRequestApprovalService
 
             $this->notificationDispatcher->dispatchUnique(
                 $guruPjs,
-                new DonationRequestDecidedNotification($locked),
+                new DonationRequestDecidedNotification($locked, $expense),
             );
 
-            return $locked->fresh(['fund', 'approver', 'reviewer']);
+            return $locked->fresh(['fund', 'approver', 'reviewer', 'expenses']);
         });
     }
 

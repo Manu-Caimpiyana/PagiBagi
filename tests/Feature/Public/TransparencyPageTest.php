@@ -215,6 +215,10 @@ class TransparencyPageTest extends TestCase
         ]);
 
         $this->get(route('transparansi.index', ['fund_id' => $data['masjid']->id, 'month' => '2026-11']))
+            ->assertOk();
+
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('transparansi.index', ['fund_id' => $data['masjid']->id, 'month' => '2026-11']))
             ->assertOk()
             ->assertSee('Lampu Masjid November')
             ->assertDontSee('Santunan Oktober');
@@ -263,6 +267,12 @@ class TransparencyPageTest extends TestCase
             ->assertDontSee('12.500');
 
         $this->get(route('transparansi.index'))
+            ->assertOk()
+            ->assertDontSee('Siswa Rahasia')
+            ->assertDontSee('12.500');
+
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('transparansi.index'))
             ->assertOk()
             ->assertSee('A. F.')
             ->assertSee('Renovasi Masjid')

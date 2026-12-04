@@ -207,7 +207,7 @@
                 </div>
             </form>
 
-            {{-- Tabel Editorial Setoran Masuk --}}
+            {{-- Tabel Editorial Setoran Masuk (Yajra DataTables) --}}
             <div class="overflow-x-auto">
                 <table id="verifikasi-table" class="w-full min-w-[780px] border-collapse text-left">
                     <thead id="verifikasi-table-head">
@@ -220,95 +220,9 @@
                             <th class="py-3 pl-3 pr-5 text-right sm:pr-6">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="verifikasi-table-body" class="divide-y divide-[#DDD5C7] text-xs">
-                        @forelse ($submissions as $submission)
-                            @php
-                                $badge = $statusBadges[$submission->status] ?? $statusBadges['draft'];
-                            @endphp
-                            <tr id="verifikasi-row-{{ $submission->id }}" class="transition-colors hover:bg-[#FAF5EB]/45">
-                                <td class="py-3.5 pl-5 pr-3 sm:pl-6">
-                                    <p id="verifikasi-row-rombel-{{ $submission->id }}" class="font-extrabold text-[#1E252B]">{{ $submission->rombel?->name ?? '-' }}</p>
-                                    <p id="verifikasi-row-meta-{{ $submission->id }}" class="text-[11px] text-[#7C7A72]">
-                                        TA {{ $submission->rombel?->academic_year ?? '-' }}
-                                        @if ($submission->submitter)
-                                            &middot; {{ $submission->submitter->name }}
-                                        @endif
-                                    </p>
-                                </td>
-
-                                <td id="verifikasi-row-date-{{ $submission->id }}" class="tabular-nums whitespace-nowrap px-3 py-3.5 font-semibold text-[#1E252B]">
-                                    {{ $submission->collection_date?->translatedFormat('d M Y') ?? '-' }}
-                                </td>
-
-                                <td class="px-3 py-3.5">
-                                    @php
-                                        $totalDigitalRow = (int) $submission->fundTotals->sum('digital_amount');
-                                        $physicalRow = (int) $submission->physical_amount;
-                                        $hasDiff = $physicalRow !== $totalDigitalRow;
-                                    @endphp
-                                    <div id="verifikasi-row-funds-{{ $submission->id }}" class="space-y-1">
-                                        @foreach ($submission->fundTotals as $fundTotal)
-                                            <div id="verifikasi-row-{{ $submission->id }}-fund-{{ $fundTotal->id }}" class="tabular-nums flex items-center gap-2 text-[11px]">
-                                                <span class="font-bold text-[#4E565E]">{{ $fundTotal->fund?->name ?? 'Dana' }}:</span>
-                                                <span class="font-extrabold text-[#1E252B]">Rp {{ number_format($fundTotal->digital_amount, 0, ',', '.') }}</span>
-                                            </div>
-                                        @endforeach
-                                        <div id="verifikasi-row-{{ $submission->id }}-physical" class="tabular-nums flex flex-wrap items-center gap-2 border-t border-[#EFE8D8] pt-1 text-[11px]">
-                                            <span class="font-semibold text-[#7C7A72]">Fisik Rombel:</span>
-                                            <span class="font-extrabold text-[#1E252B]">Rp {{ number_format($physicalRow, 0, ',', '.') }}</span>
-                                            @if ($hasDiff)
-                                                <span id="verifikasi-row-{{ $submission->id }}-diff" class="rounded-full border border-[#F2C2B0] bg-[#FCEAE3] px-1.5 py-0.5 text-[10px] font-bold text-[#A84628]">
-                                                    Selisih
-                                                </span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </td>
-
-                                <td id="verifikasi-row-submitted-at-{{ $submission->id }}" class="tabular-nums whitespace-nowrap px-3 py-3.5 text-[#4E565E]">
-                                    @if ($submission->submitted_at)
-                                        {{ $submission->submitted_at->translatedFormat('d M Y, H:i') }}
-                                    @else
-                                        <span class="text-[#7C7A72]">Belum dikirim</span>
-                                    @endif
-                                </td>
-
-                                <td class="px-3 py-3.5">
-                                    <span id="verifikasi-row-status-{{ $submission->id }}" class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                        {{ $badge['label'] }}
-                                    </span>
-                                    @if ($submission->physical_form_handed_over)
-                                        <span id="verifikasi-row-handover-{{ $submission->id }}" class="mt-1 block text-[10px] font-semibold text-[#4E6330]">Map fisik diserahkan</span>
-                                    @endif
-                                </td>
-
-                                <td class="whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6">
-                                    <a
-                                        id="verifikasi-btn-show-{{ $submission->id }}"
-                                        href="{{ route('guru-pj.verifikasi.show', $submission) }}"
-                                        class="inline-flex items-center gap-1 rounded-full bg-[#E87B5A] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#D66A4A]"
-                                    >
-                                        <span>Periksa &amp; Verifikasi</span>
-                                        <span aria-hidden="true">&rarr;</span>
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="verifikasi-table-empty-row">
-                                <td colspan="6" class="py-10 text-center text-xs font-medium text-[#7C7A72]">
-                                    Tidak ada data setoran yang sesuai dengan filter saat ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="verifikasi-table-body" class="divide-y divide-[#DDD5C7] text-xs"></tbody>
                 </table>
             </div>
-
-            @if ($submissions->hasPages())
-                <div id="verifikasi-pagination" class="border-t border-[#EFE8D8] bg-[#FFFDF9] px-5 py-3.5 sm:px-6">
-                    {{ $submissions->links() }}
-                </div>
-            @endif
         </section>
 
         {{-- Panel Pemantauan Rombel Belum Menyetor pada Jumat Terpilih --}}
@@ -374,27 +288,7 @@
                                     <th class="py-2.5 pl-3 pr-4 text-right">Status Sementara</th>
                                 </tr>
                             </thead>
-                            <tbody id="verifikasi-monitor-table-body" class="divide-y divide-[#DDD5C7]">
-                                @foreach ($unsubmittedRombels as $item)
-                                    @php
-                                        $uBadge = $unsubmittedStatusLabels[$item['submission_status']] ?? $unsubmittedStatusLabels['not_started'];
-                                    @endphp
-                                    <tr id="verifikasi-monitor-row-{{ $item['rombel']->id }}">
-                                        <td class="py-3 pl-4 pr-3 font-bold text-[#1E252B]">
-                                            {{ $item['rombel']->name }}
-                                            <span class="ml-1 text-[11px] font-normal text-[#7C7A72]">({{ $item['rombel']->academic_year }})</span>
-                                        </td>
-                                        <td id="verifikasi-monitor-secretary-{{ $item['rombel']->id }}" class="px-3 py-3 text-[#4E565E]">
-                                            {{ $item['secretary_name'] }}
-                                        </td>
-                                        <td class="py-3 pl-3 pr-4 text-right">
-                                            <span id="verifikasi-monitor-status-{{ $item['rombel']->id }}" class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $uBadge['class'] }}">
-                                                {{ $uBadge['label'] }}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
+                            <tbody id="verifikasi-monitor-table-body" class="divide-y divide-[#DDD5C7]"></tbody>
                         </table>
                     </div>
                 @endif
@@ -402,3 +296,69 @@
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        const ajaxUrl = @json(route('guru-pj.verifikasi.index'));
+        const filterForm = document.getElementById('verifikasi-filter-form');
+
+        const submissionsDt = window.initPagiBagiDataTable('#verifikasi-table', {
+            ajax: {
+                url: ajaxUrl,
+                data: function (d) {
+                    d.table = 'submissions';
+                    d.status = document.getElementById('verifikasi-filter-status')?.value || @json($activeStatus);
+                    d.rombel_id = document.getElementById('filter-rombel')?.value || '';
+                    d.date_from = document.getElementById('filter-date-from')?.value || '';
+                    d.date_to = document.getElementById('filter-date-to')?.value || '';
+                },
+            },
+            order: [[1, 'desc']],
+            columns: [
+                { data: 'rombel_info', name: 'rombel_info', orderable: false, className: 'py-3.5 pl-5 pr-3 sm:pl-6' },
+                { data: 'collection_date', name: 'collection_date', className: 'px-3 py-3.5 whitespace-nowrap' },
+                { data: 'fund_breakdown', name: 'fund_breakdown', orderable: false, searchable: false, className: 'px-3 py-3.5' },
+                { data: 'submitted_at', name: 'submitted_at', className: 'px-3 py-3.5 whitespace-nowrap' },
+                { data: 'status', name: 'status', className: 'px-3 py-3.5' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6' },
+            ],
+            language: {
+                emptyTable: 'Tidak ada data setoran yang sesuai dengan filter saat ini.',
+                zeroRecords: 'Tidak ada data setoran yang sesuai dengan filter saat ini.',
+                searchPlaceholder: 'Cari rombel atau sekretaris...',
+            },
+        });
+
+        if (filterForm && submissionsDt) {
+            filterForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                submissionsDt.ajax.reload();
+            });
+        }
+
+        if (document.getElementById('verifikasi-monitor-table')) {
+            window.initPagiBagiDataTable('#verifikasi-monitor-table', {
+                ajax: {
+                    url: ajaxUrl,
+                    data: function (d) {
+                        d.table = 'monitor';
+                        d.monitor_date = document.getElementById('monitor-date')?.value || @json($monitorDate);
+                    },
+                },
+                pageLength: 10,
+                order: [[0, 'asc']],
+                columns: [
+                    { data: 'rombel_display', name: 'rombel_name', className: 'py-3 pl-4 pr-3' },
+                    { data: 'secretary_name', name: 'secretary_name', className: 'px-3 py-3 text-[#4E565E]' },
+                    { data: 'status_badge', name: 'status_badge', orderable: false, searchable: false, className: 'py-3 pl-3 pr-4 text-right' },
+                ],
+                language: {
+                    emptyTable: 'Seluruh rombel aktif telah mengirim atau memverifikasi setoran untuk tanggal ini.',
+                    searchPlaceholder: 'Cari rombel atau sekretaris...',
+                },
+            });
+        }
+    });
+</script>
+@endpush

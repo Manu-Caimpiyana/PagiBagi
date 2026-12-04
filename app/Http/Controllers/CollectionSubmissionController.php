@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class CollectionSubmissionController extends Controller
 {
@@ -20,9 +21,54 @@ class CollectionSubmissionController extends Controller
         private readonly NotificationDispatcherService $notificationDispatcher,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $user = $request->user()->load(['rombel', 'rayon']);
+
+        if ($request->ajax()) {
+            $statusBadges = [
+                'draft' => ['label' => 'Draft', 'class' => 'border-[#D6CFC0] bg-[#EFE8D8] text-[#5C584F]'],
+                'submitted' => ['label' => 'Menunggu Verifikasi', 'class' => 'border-[#B9D4F1] bg-[#E7F1FC] text-[#346392]'],
+                'revision_requested' => ['label' => 'Perlu Revisi', 'class' => 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628]'],
+                'verified' => ['label' => 'Terverifikasi', 'class' => 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330]'],
+            ];
+
+            $query = CollectionSubmission::query()
+                ->with(['fundTotals.fund', 'verifier'])
+                ->select('collection_submissions.*')
+                ->where('rombel_id', $user->rombel_id ?? 0);
+
+            return DataTables::eloquent($query)
+                ->setRowId(fn (CollectionSubmission $item): string => 'sekretaris-setoran-history-row-'.$item->id)
+                ->setRowClass('transition hover:bg-[#FAF5EB]/55')
+                ->editColumn('collection_date', fn (CollectionSubmission $item): string => '<span class="tabular-nums whitespace-nowrap font-bold text-[#1E252B]">'.e($item->collection_date?->translatedFormat('d M Y') ?? '-').'</span>')
+                ->editColumn('status', function (CollectionSubmission $item) use ($statusBadges): string {
+                    $badge = $statusBadges[$item->status] ?? $statusBadges['draft'];
+
+                    return '<span id="sekretaris-setoran-history-status-'.$item->id.'" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold '.$badge['class'].'">'.e($badge['label']).'</span>';
+                })
+                ->addColumn('digital_total', function (CollectionSubmission $item): string {
+                    $total = (int) $item->fundTotals->sum('digital_amount');
+
+                    return '<span class="tabular-nums whitespace-nowrap font-semibold text-[#1E252B]">Rp '.number_format($total, 0, ',', '.').'</span>';
+                })
+                ->editColumn('physical_amount', function (CollectionSubmission $item): string {
+                    return '<span class="tabular-nums whitespace-nowrap font-semibold text-[#4E565E]">Rp '.number_format((int) $item->physical_amount, 0, ',', '.').'</span>';
+                })
+                ->addColumn('verified_total', function (CollectionSubmission $item): string {
+                    $text = $item->status === 'verified'
+                        ? 'Rp '.number_format((int) $item->fundTotals->sum('verified_amount'), 0, ',', '.')
+                        : '-';
+
+                    return '<span class="tabular-nums whitespace-nowrap font-bold text-[#4E6330]">'.$text.'</span>';
+                })
+                ->addColumn('action', function (CollectionSubmission $item): string {
+                    return '<a id="sekretaris-setoran-history-link-'.$item->id.'" href="'.e(route('sekretaris.setoran.show', $item)).'" class="text-xs font-bold text-[#4A80B0] transition hover:text-[#1E252B]">Buka &rarr;</a>';
+                })
+                ->rawColumns(['collection_date', 'status', 'digital_total', 'physical_amount', 'verified_total', 'action'])
+                ->toJson();
+        }
+
         $today = Carbon::today();
         $isFriday = $today->isFriday();
         $isTestingBypass = ! $isFriday && $this->isNonFridayTestingEnabled();
@@ -31,7 +77,6 @@ class CollectionSubmissionController extends Controller
 
         $rombelStudentCount = 0;
         $todaySubmission = null;
-        $submissions = collect();
         $totalVerifiedAmount = 0;
 
         if ($user->rombel_id) {
@@ -47,12 +92,6 @@ class CollectionSubmissionController extends Controller
                     ->first();
             }
 
-            $submissions = CollectionSubmission::query()
-                ->with(['fundTotals.fund', 'verifier'])
-                ->where('rombel_id', $user->rombel_id)
-                ->orderByDesc('collection_date')
-                ->paginate(10);
-
             $totalVerifiedAmount = (int) CollectionSubmission::query()
                 ->where('rombel_id', $user->rombel_id)
                 ->where('status', 'verified')
@@ -63,19 +102,20 @@ class CollectionSubmissionController extends Controller
 
         $activeFunds = Fund::query()->where('status', 'active')->orderBy('id')->get();
 
-        return view('sekretaris.setoran.index', [
-            'user' => $user,
-            'isFriday' => $isFriday,
-            'canOpenToday' => $canOpenToday,
-            'isTestingBypass' => $isTestingBypass,
-            'todayDate' => $today,
-            'nextFridayDate' => $nextFridayDate,
-            'todaySubmission' => $todaySubmission,
-            'submissions' => $submissions,
-            'rombelStudentCount' => $rombelStudentCount,
-            'activeFunds' => $activeFunds,
-            'totalVerifiedAmount' => $totalVerifiedAmount,
-        ]);
+        $todayDate = $today;
+
+        return view('sekretaris.setoran.index', compact(
+            'user',
+            'isFriday',
+            'canOpenToday',
+            'isTestingBypass',
+            'todayDate',
+            'nextFridayDate',
+            'todaySubmission',
+            'rombelStudentCount',
+            'activeFunds',
+            'totalVerifiedAmount',
+        ));
     }
 
     public function start(Request $request): RedirectResponse
@@ -135,14 +175,14 @@ class CollectionSubmissionController extends Controller
         $contributionsMap = $this->collectionService->getContributionsMap($submission);
         $isEditable = $submission->status === 'draft';
 
-        return view('sekretaris.setoran.show', [
-            'user' => $user,
-            'submission' => $submission,
-            'displayFundTotals' => $displayFundTotals,
-            'students' => $students,
-            'contributionsMap' => $contributionsMap,
-            'isEditable' => $isEditable,
-        ]);
+        return view('sekretaris.setoran.show', compact(
+            'user',
+            'submission',
+            'displayFundTotals',
+            'students',
+            'contributionsMap',
+            'isEditable',
+        ));
     }
 
     public function upsertContribution(Request $request, CollectionSubmission $submission): JsonResponse

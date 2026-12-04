@@ -2,27 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\InitialCredentialsExport;
-use App\Exports\StudentImportTemplateExport;
 use App\Models\Rayon;
 use App\Models\Rombel;
 use App\Models\User;
 use App\Services\Accounts\PasswordGeneratorService;
-use App\Services\Accounts\StudentImportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Yajra\DataTables\Facades\DataTables;
 
 class StudentAccountController extends Controller
 {
-    private const IMPORT_PREVIEW_SESSION_KEY = 'student_import_preview';
-
-    private const IMPORT_CREDENTIALS_SESSION_KEY = 'student_import_credentials';
-
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $search = trim((string) $request->query('q', ''));
         $rombelId = $request->query('rombel_id');
@@ -30,24 +23,114 @@ class StudentAccountController extends Controller
         $role = $request->query('role');
         $status = $request->query('status');
 
-        $students = User::query()
+        $query = User::query()
             ->with(['rombel', 'rayon'])
+            ->select('users.*')
             ->whereIn('role', ['siswa', 'sekretaris'])
-            ->when($search !== '', function ($query) use ($search): void {
+            ->when($search !== '', function ($q) use ($search): void {
                 $like = '%'.$search.'%';
-                $query->where(function ($sub) use ($like): void {
+                $q->where(function ($sub) use ($like): void {
                     $sub->where('nis', 'like', $like)
                         ->orWhere('name', 'like', $like);
                 });
             })
-            ->when($rombelId !== null && $rombelId !== '', fn ($query) => $query->where('rombel_id', (int) $rombelId))
-            ->when($rayonId !== null && $rayonId !== '', fn ($query) => $query->where('rayon_id', (int) $rayonId))
-            ->when(in_array($role, ['siswa', 'sekretaris'], true), fn ($query) => $query->where('role', $role))
-            ->when($status === 'active', fn ($query) => $query->where('is_active', true))
-            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
-            ->orderBy('name')
-            ->paginate(15)
-            ->withQueryString();
+            ->when($rombelId !== null && $rombelId !== '', fn ($q) => $q->where('rombel_id', (int) $rombelId))
+            ->when($rayonId !== null && $rayonId !== '', fn ($q) => $q->where('rayon_id', (int) $rayonId))
+            ->when(in_array($role, ['siswa', 'sekretaris'], true), fn ($q) => $q->where('role', $role))
+            ->when($status === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($status === 'inactive', fn ($q) => $q->where('is_active', false));
+
+        if ($request->ajax()) {
+            $csrf = csrf_token();
+
+            return DataTables::eloquent($query)
+                ->setRowId(fn (User $student): string => 'akun-row-'.$student->id)
+                ->setRowClass('align-top transition hover:bg-[#FAF5EB]/55')
+                ->addColumn('checkbox', function (User $student): string {
+                    return '<input id="akun-checkbox-'.$student->id.'" type="checkbox" form="bulk-status-form" name="user_ids[]" value="'.$student->id.'" class="student-row-checkbox h-4 w-4 rounded border-[#DDD5C7] text-[#E87B5A] focus:ring-[#E87B5A]" aria-label="Pilih '.e($student->name).'">';
+                })
+                ->editColumn('nis', function (User $student): string {
+                    return '<span id="akun-nis-'.$student->id.'" class="tabular-nums whitespace-nowrap font-mono text-xs font-bold text-[#1E252B]">'.e($student->nis ?? '-').'</span>';
+                })
+                ->editColumn('name', function (User $student): string {
+                    $badge = $student->must_change_password
+                        ? '<span id="akun-must-change-'.$student->id.'" class="mt-1 inline-block text-[11px] font-medium text-[#4A80B0]">Belum ganti sandi awal</span>'
+                        : '';
+
+                    return '<p id="akun-name-'.$student->id.'" class="font-bold text-[#1E252B]">'.e($student->name).'</p>'.$badge;
+                })
+                ->addColumn('rombel_rayon', function (User $student): string {
+                    $rombelText = $student->rombel
+                        ? e("{$student->rombel->name} ({$student->rombel->academic_year})")
+                        : 'Belum ada rombel';
+                    $rayonText = e($student->rayon?->name ?? '-');
+
+                    return '<p id="akun-rombel-'.$student->id.'" class="font-semibold text-[#1E252B]">'.$rombelText.'</p>'
+                        .'<p id="akun-rayon-'.$student->id.'" class="mt-0.5 text-[#7C7A72]">Rayon: '.$rayonText.'</p>';
+                })
+                ->filterColumn('rombel_rayon', function ($q, $keyword): void {
+                    $like = '%'.$keyword.'%';
+                    $q->where(function ($sub) use ($like): void {
+                        $sub->whereHas('rombel', fn ($r) => $r->where('name', 'like', $like)->orWhere('academic_year', 'like', $like))
+                            ->orWhereHas('rayon', fn ($r) => $r->where('name', 'like', $like));
+                    });
+                })
+                ->editColumn('role', function (User $student): string {
+                    if ($student->role === 'sekretaris') {
+                        return '<span id="akun-role-badge-'.$student->id.'" class="inline-flex items-center rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-0.5 text-[11px] font-bold text-[#346392]">Sekretaris</span>';
+                    }
+
+                    return '<span id="akun-role-badge-'.$student->id.'" class="inline-flex items-center rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C584F]">Siswa</span>';
+                })
+                ->editColumn('is_active', function (User $student): string {
+                    if ($student->is_active) {
+                        return '<span id="akun-status-badge-'.$student->id.'" class="inline-flex items-center rounded-full border border-[#C5D6B0] bg-[#EDF3E4] px-2.5 py-0.5 text-[11px] font-bold text-[#4E6330]">Aktif</span>';
+                    }
+
+                    return '<span id="akun-status-badge-'.$student->id.'" class="inline-flex items-center rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C584F]">Nonaktif</span>';
+                })
+                ->addColumn('action', function (User $student) use ($csrf): string {
+                    $id = $student->id;
+                    $safeNameJs = e(addslashes($student->name));
+                    $csrfInput = '<input type="hidden" name="_token" value="'.e($csrf).'">';
+
+                    $html = '<div class="flex flex-wrap justify-end gap-1.5 text-[11px] font-semibold">';
+                    $html .= '<a id="akun-btn-edit-'.$id.'" href="'.e(route('guru-pj.akun.edit', $student)).'" class="rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#1E252B] transition hover:bg-[#FAF5EB]">Edit</a>';
+
+                    if ($student->role === 'sekretaris') {
+                        $html .= '<form id="akun-form-revoke-'.$id.'" method="POST" action="'.e(route('guru-pj.akun.revoke-secretary', $student)).'" class="inline">'
+                            .$csrfInput.'<input type="hidden" name="_method" value="PATCH">'
+                            .'<button id="akun-btn-revoke-'.$id.'" type="submit" class="cursor-pointer rounded-lg border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-1 text-[#5C584F] transition hover:bg-[#E5DEC9]">Cabut Sekretaris</button></form>';
+                    } elseif ($student->is_active && $student->rombel_id) {
+                        $html .= '<form id="akun-form-appoint-'.$id.'" method="POST" action="'.e(route('guru-pj.akun.appoint-secretary', $student)).'" class="inline">'
+                            .$csrfInput.'<input type="hidden" name="_method" value="PATCH">'
+                            .'<button id="akun-btn-appoint-'.$id.'" type="submit" class="cursor-pointer rounded-lg border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-1 text-[#346392] transition hover:bg-[#D5E6FA]">Jadikan Sekretaris</button></form>';
+                    }
+
+                    $html .= '<form id="akun-form-reset-password-'.$id.'" method="POST" action="'.e(route('guru-pj.akun.reset-password', $student)).'" class="inline" onsubmit="return confirm(\'Reset kata sandi akun '.$safeNameJs.'?\');">'
+                        .$csrfInput.'<input type="hidden" name="_method" value="PATCH">'
+                        .'<button id="akun-btn-reset-password-'.$id.'" type="submit" class="cursor-pointer rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#4E565E] transition hover:bg-[#FAF5EB]">Reset Sandi</button></form>';
+
+                    $toggleClass = $student->is_active
+                        ? 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628] hover:bg-[#F8D7CA]'
+                        : 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330] hover:bg-[#DFECCF]';
+                    $toggleLabel = $student->is_active ? 'Nonaktifkan' : 'Aktifkan';
+
+                    $html .= '<form id="akun-form-toggle-status-'.$id.'" method="POST" action="'.e(route('guru-pj.akun.toggle-status', $student)).'" class="inline">'
+                        .$csrfInput.'<input type="hidden" name="_method" value="PATCH">'
+                        .'<button id="akun-btn-toggle-status-'.$id.'" type="submit" class="cursor-pointer rounded-lg border px-2.5 py-1 transition '.$toggleClass.'">'.$toggleLabel.'</button></form>';
+
+                    $html .= '<form id="akun-form-delete-'.$id.'" method="POST" action="'.e(route('guru-pj.akun.destroy', $student)).'" class="inline" onsubmit="return confirm(\'Hapus akun '.$safeNameJs.'? Hanya berlaku untuk akun tanpa riwayat setoran/infak.\');">'
+                        .$csrfInput.'<input type="hidden" name="_method" value="DELETE">'
+                        .'<button id="akun-btn-delete-'.$id.'" type="submit" class="cursor-pointer rounded-lg border border-[#F2C2B0] bg-white px-2.5 py-1 text-[#A84628] transition hover:bg-[#FCEAE3]">Hapus</button></form>';
+
+                    $html .= '</div>';
+
+                    return $html;
+                })
+                ->rawColumns(['checkbox', 'nis', 'name', 'rombel_rayon', 'role', 'is_active', 'action'])
+                ->toJson();
+        }
 
         $rombelsWithoutSecretary = Rombel::query()
             ->whereHas('users', function ($query): void {
@@ -74,33 +157,35 @@ class StudentAccountController extends Controller
         $activeStudents = User::query()->whereIn('role', ['siswa', 'sekretaris'])->where('is_active', true)->count();
         $secretaryCount = User::query()->where('role', 'sekretaris')->where('is_active', true)->count();
 
-        return view('guru-pj.akun.index', [
-            'students' => $students,
-            'rombelsWithoutSecretary' => $rombelsWithoutSecretary,
-            'rombels' => $rombels,
-            'rayons' => $rayons,
-            'filters' => [
-                'q' => $search,
-                'rombel_id' => $rombelId,
-                'rayon_id' => $rayonId,
-                'role' => $role,
-                'status' => $status,
-            ],
-            'stats' => [
-                'total' => $totalStudents,
-                'active' => $activeStudents,
-                'secretaries' => $secretaryCount,
-            ],
-            'hasImportCredentials' => $request->session()->has(self::IMPORT_CREDENTIALS_SESSION_KEY),
-        ]);
+        $filters = [
+            'q' => $search,
+            'rombel_id' => $rombelId,
+            'rayon_id' => $rayonId,
+            'role' => $role,
+            'status' => $status,
+        ];
+
+        $stats = [
+            'total' => $totalStudents,
+            'active' => $activeStudents,
+            'secretaries' => $secretaryCount,
+        ];
+
+        return view('guru-pj.akun.index', compact(
+            'rombelsWithoutSecretary',
+            'rombels',
+            'rayons',
+            'filters',
+            'stats',
+        ));
     }
 
     public function create(): View
     {
-        return view('guru-pj.akun.create', [
-            'rombels' => Rombel::query()->orderByDesc('is_active')->orderByDesc('academic_year')->orderBy('name')->get(),
-            'rayons' => Rayon::query()->orderBy('name')->get(),
-        ]);
+        $rombels = Rombel::query()->orderByDesc('is_active')->orderByDesc('academic_year')->orderBy('name')->get();
+        $rayons = Rayon::query()->orderBy('name')->get();
+
+        return view('guru-pj.akun.create', compact('rombels', 'rayons'));
     }
 
     public function store(Request $request, PasswordGeneratorService $passwordGenerator): RedirectResponse
@@ -156,11 +241,11 @@ class StudentAccountController extends Controller
     {
         $this->ensureManageableStudent($user);
 
-        return view('guru-pj.akun.edit', [
-            'student' => $user->load(['rombel', 'rayon']),
-            'rombels' => Rombel::query()->orderByDesc('is_active')->orderByDesc('academic_year')->orderBy('name')->get(),
-            'rayons' => Rayon::query()->orderBy('name')->get(),
-        ]);
+        $student = $user->load(['rombel', 'rayon']);
+        $rombels = Rombel::query()->orderByDesc('is_active')->orderByDesc('academic_year')->orderBy('name')->get();
+        $rayons = Rayon::query()->orderBy('name')->get();
+
+        return view('guru-pj.akun.edit', compact('student', 'rombels', 'rayons'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -370,90 +455,6 @@ class StudentAccountController extends Controller
 
         return redirect()->route('guru-pj.akun.index')
             ->with('success', "Akun {$user->name} berhasil dihapus.");
-    }
-
-    public function showImportForm(): View
-    {
-        return view('guru-pj.akun.import');
-    }
-
-    public function downloadTemplate(StudentImportTemplateExport $export): StreamedResponse
-    {
-        return $export->download();
-    }
-
-    public function previewImport(Request $request, StudentImportService $importService): RedirectResponse
-    {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx', 'max:2048'],
-        ], [
-            'file.required' => 'Pilih file Excel (.xlsx) untuk diunggah.',
-            'file.mimes' => 'Format file harus .xlsx.',
-            'file.max' => 'Ukuran file maksimal 2 MB.',
-        ]);
-
-        $preview = $importService->parseAndValidate($request->file('file'));
-        $request->session()->put(self::IMPORT_PREVIEW_SESSION_KEY, $preview);
-
-        return redirect()->route('guru-pj.akun.import.preview.show');
-    }
-
-    public function showImportPreview(Request $request): View|RedirectResponse
-    {
-        $preview = $request->session()->get(self::IMPORT_PREVIEW_SESSION_KEY);
-
-        if (! is_array($preview) || empty($preview['rows'])) {
-            return redirect()->route('guru-pj.akun.import.form')
-                ->with('error', 'Data pratinjau impor tidak ditemukan. Silakan unggah file Excel terlebih dahulu.');
-        }
-
-        return view('guru-pj.akun.import-preview', [
-            'preview' => $preview,
-        ]);
-    }
-
-    public function confirmImport(Request $request, StudentImportService $importService): RedirectResponse
-    {
-        $preview = $request->session()->get(self::IMPORT_PREVIEW_SESSION_KEY);
-
-        if (! is_array($preview) || empty($preview['rows']) || ! ($preview['can_confirm'] ?? false)) {
-            return redirect()->route('guru-pj.akun.import.form')
-                ->with('error', 'Impor tidak dapat dikonfirmasi karena data pratinjau kosong atau masih terdapat baris gagal.');
-        }
-
-        try {
-            $credentials = $importService->confirm($preview['rows']);
-        } catch (ValidationException $e) {
-            $request->session()->forget(self::IMPORT_PREVIEW_SESSION_KEY);
-
-            return redirect()->route('guru-pj.akun.import.form')
-                ->withErrors($e->errors());
-        }
-
-        $request->session()->forget(self::IMPORT_PREVIEW_SESSION_KEY);
-        $request->session()->put(self::IMPORT_CREDENTIALS_SESSION_KEY, $credentials);
-
-        $count = count($credentials);
-
-        return redirect()->route('guru-pj.akun.index')
-            ->with('success', "{$count} akun siswa berhasil diimpor ke sistem.")
-            ->with('generated_credential', [
-                'mode' => 'import',
-                'title' => "{$count} Akun Siswa Berhasil Diimpor",
-                'count' => $count,
-            ]);
-    }
-
-    public function downloadImportCredentials(Request $request, InitialCredentialsExport $export): StreamedResponse|RedirectResponse
-    {
-        $credentials = $request->session()->pull(self::IMPORT_CREDENTIALS_SESSION_KEY);
-
-        if (! is_array($credentials) || count($credentials) === 0) {
-            return redirect()->route('guru-pj.akun.index')
-                ->with('error', 'Daftar kata sandi awal hasil impor sudah diunduh atau tidak tersedia lagi. Gunakan fitur Reset Kata Sandi bila diperlukan.');
-        }
-
-        return $export->download($credentials);
     }
 
     private function ensureManageableStudent(User $user): void

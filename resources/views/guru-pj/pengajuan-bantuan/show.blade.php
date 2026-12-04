@@ -188,10 +188,36 @@
                                     </div>
                                 @endif
 
-                                @if ($donationRequest->status === 'approved')
-                                    <p id="guru-bantuan-show-approved-info" class="text-[11px] text-[#7C7A72]">
-                                        Pengajuan disetujui sebesar <strong class="tabular-nums text-[#1E252B]">Rp {{ number_format((int) $donationRequest->amount_approved, 0, ',', '.') }}</strong> (tindak lanjut pencairan di US-16).
-                                    </p>
+                                @if (in_array($donationRequest->status, ['approved', 'disbursed'], true) && $donationRequest->amount_approved)
+                                    <div id="guru-bantuan-show-approved-info" class="space-y-2.5 rounded-xl border border-[#C5D6B0] bg-[#EDF3E4]/70 px-4 py-3 text-[#4E6330]">
+                                        <p>
+                                            Disetujui sebesar <strong class="tabular-nums text-[#1E252B]">Rp {{ number_format((int) $donationRequest->amount_approved, 0, ',', '.') }}</strong>
+                                            @if ($donationRequest->fund)
+                                                dari <strong>{{ $donationRequest->fund->name }}</strong>
+                                            @endif
+                                        </p>
+                                        @if ($approvedExpense ?? null)
+                                            <p class="text-[11px]">
+                                                No. Nota: <strong id="guru-bantuan-show-receipt-number" class="tabular-nums font-mono text-[#1E252B]">{{ $approvedExpense->receipt_number }}</strong>
+                                            </p>
+                                            <div class="flex flex-wrap gap-2 pt-1">
+                                                <a
+                                                    id="guru-bantuan-show-btn-download-nota"
+                                                    href="{{ route('pengeluaran.nota-pdf', $approvedExpense) }}"
+                                                    class="inline-flex items-center rounded-full bg-[#E87B5A] px-4 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#D66A4A]"
+                                                >
+                                                    Unduh Nota PDF
+                                                </a>
+                                                <a
+                                                    id="guru-bantuan-show-link-expense"
+                                                    href="{{ route('guru-pj.pengeluaran.show', $approvedExpense) }}"
+                                                    class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-4 py-1.5 text-[11px] font-bold text-[#1E252B] transition hover:bg-[#FAF5EB]"
+                                                >
+                                                    Lihat Pengeluaran &rarr;
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
                                 @endif
                             </div>
                         @endif

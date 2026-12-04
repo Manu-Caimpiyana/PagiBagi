@@ -3,11 +3,13 @@
 namespace App\Notifications;
 
 use App\Models\DonationRequest;
+use App\Models\Expense;
 
 class DonationRequestDecidedNotification extends BaseAppNotification
 {
     public function __construct(
         private readonly DonationRequest $donationRequest,
+        private readonly ?Expense $expense = null,
     ) {}
 
     public function eventKey(): string
@@ -19,9 +21,14 @@ class DonationRequestDecidedNotification extends BaseAppNotification
 
     public function toDatabase(object $notifiable): array
     {
-        $isApproved = $this->donationRequest->status === 'approved';
+        $isApproved = in_array($this->donationRequest->status, ['approved', 'disbursed'], true);
         $amountFormatted = number_format((int) $this->donationRequest->amount_approved, 0, ',', '.');
         $fundName = $this->donationRequest->fund?->name ?? 'Dana Sekolah';
+        $receiptNumber = $this->expense?->receipt_number;
+
+        $approvedMessage = $receiptNumber
+            ? "{$this->donationRequest->title} disetujui sebesar Rp {$amountFormatted} dari {$fundName}. Pengeluaran tercatat otomatis dengan No. Nota {$receiptNumber}."
+            : "{$this->donationRequest->title} disetujui sebesar Rp {$amountFormatted} dari {$fundName}. Silakan lanjutkan pencatatan pengeluaran.";
 
         return [
             'event_key' => $this->eventKey(),
@@ -31,7 +38,7 @@ class DonationRequestDecidedNotification extends BaseAppNotification
                 ? "Pengajuan Bantuan Disetujui ({$this->donationRequest->ticket_code})"
                 : "Pengajuan Bantuan Ditolak ({$this->donationRequest->ticket_code})",
             'message' => $isApproved
-                ? "{$this->donationRequest->title} disetujui sebesar Rp {$amountFormatted} dari {$fundName}. Silakan lanjutkan pencatatan pengeluaran."
+                ? $approvedMessage
                 : "{$this->donationRequest->title} ditolak Kepala Sekolah. Alasan: {$this->donationRequest->rejection_note}",
             'target_url' => "/guru-pj/pengajuan-bantuan/{$this->donationRequest->id}",
             'entity_type' => 'donation_request',

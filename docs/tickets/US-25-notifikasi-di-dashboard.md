@@ -39,7 +39,7 @@ Membangun pusat notifikasi dalam aplikasi (*in-app notifications*) di dashboard 
 - [x] Halaman `/notifikasi` (`notifikasi.index`) menampilkan daftar seluruh riwayat notifikasi dengan tab filter **Belum Dibaca** dan **Semua**, beserta pagination standar Laravel (`withQueryString()`).
 - [x] **Anti-duplikasi (`event_key`):** `NotificationDispatcherService::dispatchUnique()` memastikan satu kejadian (`event_key` yang sama untuk penerima yang sama) tidak membuat baris ganda di tabel `notifications`, sementara kejadian revisi/pengiriman ulang memiliki `event_key` baru (mis. memakai timestamp/versi `submitted_at` atau `updated_at`) sehingga tetap membuat notifikasi baru.
 - [x] Seluruh modul terkait (`US-08`, `US-09`, `US-11`, `US-13`, `US-14`, `US-15`, `US-16`, `US-17`) memakai struktur payload JSON `BaseAppNotification` dan `NotificationDispatcherService` yang seragam.
-- [x] Seluruh tampilan mematuhi `docs/design.md` (badge lonceng Terracotta `#E87B5A`, dropdown kartu *Tactile Notebook* `#FFFFFF` border `#2C343C` `shadow-[0_3px_0_#2C343C]`, highlight item belum dibaca Soft Sky Blue `#E7F1FC/60`, halaman `/notifikasi` berlatar `#FAF5EB` dan bergaris `#DDD5C7`, tanpa jQuery).
+- [x] Seluruh tampilan mematuhi `docs/design.md` (badge lonceng Terracotta `#E87B5A`, dropdown kartu *Tactile Notebook* `#FFFFFF` border `#2C343C` `shadow-[0_3px_0_#2C343C]`, highlight item belum dibaca Soft Sky Blue `#E7F1FC/60`, halaman `/notifikasi` berlatar `#FAF5EB` dan bergaris `#DDD5C7`, komponen lonceng & polling berbasis Vanilla JS).
 
 ---
 
@@ -65,7 +65,7 @@ Membangun pusat notifikasi dalam aplikasi (*in-app notifications*) di dashboard 
 | Setoran dikirim / dikirim ulang (`US-08`, `US-09`) | Semua `guru_pj` aktif | `/guru-pj/verifikasi/{submission}` | `submission.submitted:{id}:{submitted_at_ts}` |
 | Pengajuan bantuan masuk (`US-13`) | Semua `guru_pj` aktif | `/guru-pj/pengajuan-bantuan/{id}` | `donation_request.created:{id}` |
 | Pengajuan bantuan diteruskan Guru PJ (`US-14`) | Semua `kepala_sekolah` aktif | `/kepala-sekolah/persetujuan/bantuan/{id}` | `donation_request.forwarded:{id}:{reviewed_at_ts}` |
-| Keputusan Kepsek atas Pengajuan Bantuan (`US-15`) | Semua `guru_pj` aktif | `/guru-pj/pengeluaran/tambah?donation_request_id={id}` (disetujui) / `/guru-pj/pengajuan-bantuan/{id}` | `donation_request.decided:{id}:{status}:{approved_at_ts}` |
+| Keputusan Kepsek atas Pengajuan Bantuan (`US-15`) | Semua `guru_pj` aktif | `/guru-pj/pengajuan-bantuan/{id}` *(langsung mencantumkan nomor nota & tombol Nota PDF bila disetujui)* | `donation_request.decided:{id}:{status}:{approved_at_ts}` |
 | Laporan pengeluaran diajukan (`US-16`) | Semua `kepala_sekolah` aktif | `/kepala-sekolah/persetujuan/pengeluaran/{id}` | `expense.submitted:{id}:{updated_at_ts}` |
 | Keputusan Kepsek atas Pengeluaran (`US-17`) | Pembuat laporan (`created_by`) | `/guru-pj/pengeluaran/{id}` | `expense.decided:{id}:{status}:{ts}` |
 | Setoran diverifikasi / diminta revisi (`US-11`) | Pengirim setoran (`submitted_by`) | `/sekretaris/setoran/{id}` | `submission.decided:{id}:{status}:{ts}` |
@@ -275,6 +275,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Notifications/Not
 
 ---
 
+- **2026-12-04 — Sinkronisasi Target URL Notifikasi `US-15` & Konvensi Controller:**
+  - Memperbarui matriks `target_url` untuk `DonationRequestDecidedNotification` ke `/guru-pj/pengajuan-bantuan/{id}` (selaras dengan auto-expense & auto-nota `US-15`) serta penyeragaman `compact(...)` di `NotificationController`.
 - **2026-11-29 — Implementasi & Verifikasi (`Done`):**
   - Mengimplementasikan `NotificationController` (`index`, `summary`, `open` dengan guard kepemilikan `404` & pencegahan *open redirect*, serta `markAllAsRead`) dan 4 route `notifikasi.*` untuk `guru_pj`, `kepala_sekolah`, dan `sekretaris`.
   - Membangun komponen `resources/views/components/notification-bell.blade.php` (badge Terracotta, dropdown *Tactile Notebook* 10 item terbaru, Vanilla JS polling 30 detik yang jeda saat `document.hidden`), mengintegrasikannya ke `components/navbar.blade.php`, dan membangun halaman penuh `resources/views/notifikasi/index.blade.php`.

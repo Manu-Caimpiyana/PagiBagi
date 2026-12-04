@@ -203,49 +203,46 @@
                             <th class="py-3 pl-3 pr-6">Status</th>
                         </tr>
                     </thead>
-                    <tbody id="siswa-profil-history-tbody" class="divide-y divide-[#DDD5C7]">
-                        @forelse ($history as $item)
-                            @php
-                                $isVerified = $item->submission?->status === 'verified';
-                            @endphp
-                            <tr id="siswa-profil-history-row-{{ $item->id ?? $loop->index }}" class="transition hover:bg-[#FAF5EB]/55">
-                                <td class="tabular-nums whitespace-nowrap py-3.5 pl-6 pr-3 font-semibold text-[#1E252B]">
-                                    {{ $item->submission?->collection_date?->translatedFormat('d F Y') ?? '-' }}
-                                </td>
-                                <td class="px-3 py-3.5 font-semibold text-[#4E565E]">
-                                    {{ $item->fund?->name ?? '-' }}
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-extrabold text-[#1E252B]">
-                                    Rp {{ number_format((int) $item->amount, 0, ',', '.') }}
-                                </td>
-                                <td class="whitespace-nowrap py-3.5 pl-3 pr-6">
-                                    @if ($isVerified)
-                                        <span id="siswa-profil-status-badge-{{ $item->id ?? $loop->index }}" class="inline-flex rounded-full border border-[#C5D6B0] bg-[#EDF3E4] px-2.5 py-0.5 text-[11px] font-bold text-[#4E6330]">
-                                            Terverifikasi
-                                        </span>
-                                    @else
-                                        <span id="siswa-profil-status-badge-{{ $item->id ?? $loop->index }}" class="inline-flex rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-0.5 text-[11px] font-bold text-[#346392]">
-                                            Menunggu Verifikasi
-                                        </span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="siswa-profil-history-empty-row">
-                                <td colspan="4" class="px-6 py-10 text-center text-sm text-[#7C7A72]">
-                                    Belum ada riwayat infak yang tercatat pada filter ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="siswa-profil-history-tbody" class="divide-y divide-[#DDD5C7]"></tbody>
                 </table>
             </div>
-
-            @if ($history->hasPages())
-                <div id="siswa-profil-history-pagination" class="border-t border-[#EFE8D8] bg-white px-6 py-4">
-                    {{ $history->links() }}
-                </div>
-            @endif
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        const filterForm = document.getElementById('siswa-profil-form-filter');
+        const dt = window.initPagiBagiDataTable('#siswa-profil-history-table', {
+            ajax: {
+                url: @json(route('siswa.profil.index')),
+                data: function (d) {
+                    d.fund_id = document.getElementById('fund_id')?.value || '';
+                    d.month = document.getElementById('month')?.value || '';
+                },
+            },
+            pageLength: 15,
+            order: [[0, 'desc']],
+            columns: [
+                { data: 'collection_date_display', name: 'collection_date_display', searchable: false, className: 'py-3.5 pl-6 pr-3 whitespace-nowrap' },
+                { data: 'fund_name', name: 'fund_name', orderable: false, className: 'px-3 py-3.5' },
+                { data: 'amount', name: 'contributions.amount', className: 'whitespace-nowrap px-3 py-3.5 text-right' },
+                { data: 'status_badge', name: 'status_badge', searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-6' },
+            ],
+            language: {
+                emptyTable: 'Belum ada riwayat infak yang tercatat pada filter ini.',
+                zeroRecords: 'Belum ada riwayat infak yang tercatat pada filter ini.',
+                searchPlaceholder: 'Cari nama dana...',
+            },
+        });
+
+        if (filterForm && dt) {
+            filterForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                dt.ajax.reload();
+            });
+        }
+    });
+</script>
+@endpush

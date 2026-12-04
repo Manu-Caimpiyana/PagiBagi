@@ -117,54 +117,48 @@
                             <th class="py-3 pl-3 pr-5 text-right sm:pr-6">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="guru-bantuan-tbody" class="divide-y divide-[#DDD5C7]">
-                        @forelse ($requests as $item)
-                            @php
-                                $badge = $statusBadges[$item->status] ?? $statusBadges['pending_guru'];
-                            @endphp
-                            <tr id="guru-bantuan-row-{{ $item->id }}" class="hover:bg-[#FAF5EB]/45">
-                                <td class="tabular-nums whitespace-nowrap py-3.5 pl-5 pr-3 font-mono font-bold text-[#1E252B] sm:pl-6">
-                                    {{ $item->ticket_code }}
-                                </td>
-                                <td class="px-3 py-3.5">
-                                    <span id="guru-bantuan-requester-name-{{ $item->id }}" class="font-bold text-[#1E252B]">{{ $item->requester_name }}</span>
-                                    <span id="guru-bantuan-requester-type-{{ $item->id }}" class="block text-[11px] text-[#7C7A72]">{{ $typeLabels[$item->requester_type] ?? $item->requester_type }}</span>
-                                </td>
-                                <td class="px-3 py-3.5 font-semibold text-[#1E252B]">{{ $item->title }}</td>
-                                <td class="tabular-nums px-3 py-3.5 text-right font-extrabold text-[#1E252B]">
-                                    Rp {{ number_format($item->amount_requested, 0, ',', '.') }}
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-[#4E565E]">
-                                    {{ $item->created_at?->translatedFormat('d M Y') }}
-                                </td>
-                                <td class="px-3 py-3.5">
-                                    <span id="guru-bantuan-status-{{ $item->id }}" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                        {{ $badge['label'] }}
-                                    </span>
-                                </td>
-                                <td class="whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6">
-                                    <a id="guru-bantuan-btn-show-{{ $item->id }}" href="{{ route('guru-pj.pengajuan-bantuan.show', $item) }}" class="inline-flex items-center gap-1 rounded-full bg-[#E87B5A] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#D66A4A]">
-                                        <span>Periksa</span>
-                                        <span aria-hidden="true">&rarr;</span>
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="guru-bantuan-empty-row">
-                                <td colspan="7" class="py-10 text-center text-xs text-[#7C7A72]">
-                                    Tidak ada pengajuan bantuan pada filter ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="guru-bantuan-tbody" class="divide-y divide-[#DDD5C7]"></tbody>
                 </table>
             </div>
-
-            @if ($requests->hasPages())
-                <div id="guru-bantuan-pagination" class="border-t border-[#EFE8D8] px-6 py-4">
-                    {{ $requests->links() }}
-                </div>
-            @endif
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        const filterForm = document.getElementById('guru-bantuan-filter-form');
+        const dt = window.initPagiBagiDataTable('#guru-bantuan-table', {
+            ajax: {
+                url: @json(route('guru-pj.pengajuan-bantuan.index')),
+                data: function (d) {
+                    d.status = document.getElementById('guru-bantuan-input-status')?.value || @json($activeStatus);
+                    d.q = document.getElementById('guru-bantuan-input-search')?.value || '';
+                },
+            },
+            order: [[4, 'desc']],
+            columns: [
+                { data: 'ticket_code', name: 'ticket_code', className: 'whitespace-nowrap py-3.5 pl-5 pr-3 sm:pl-6' },
+                { data: 'requester_name', name: 'requester_name', className: 'px-3 py-3.5' },
+                { data: 'title', name: 'title', className: 'px-3 py-3.5' },
+                { data: 'amount_requested', name: 'amount_requested', className: 'px-3 py-3.5 text-right whitespace-nowrap' },
+                { data: 'created_at', name: 'created_at', className: 'px-3 py-3.5 whitespace-nowrap' },
+                { data: 'status', name: 'status', className: 'px-3 py-3.5' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-5 text-right sm:pr-6' },
+            ],
+            language: {
+                emptyTable: 'Tidak ada pengajuan bantuan pada filter ini.',
+                zeroRecords: 'Tidak ada pengajuan bantuan pada filter ini.',
+                searchPlaceholder: 'Cari tiket, pemohon, atau judul...',
+            },
+        });
+
+        if (filterForm && dt) {
+            filterForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                dt.ajax.reload();
+            });
+        }
+    });
+</script>
+@endpush

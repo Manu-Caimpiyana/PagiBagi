@@ -19,7 +19,7 @@ Membangun halaman **Profil & Rekap Infak Pribadi** (`/siswa/profil`, menggantika
 - Menggantikan placeholder `/siswa/profil` dengan halaman profil lengkap untuk peran **`siswa` dan `sekretaris`** (`role:siswa,sekretaris`).
 - Memastikan isolasi data mutlak: siswa/sekretaris **hanya melihat data infak milik dirinya sendiri** (`auth()->id()`).
 - Menampilkan ringkasan metrik pribadi: **Total Infak Terverifikasi per Dana** (`Infak Masjid` dan `Dana Pagi Berbagi`), **Jumlah Jumat Berpartisipasi (`verified`)**, dan **Rentetan Jumat Berturut-turut** (*current streak* & *best streak* terhadap jadwal setoran `verified` rombel).
-- Menampilkan daftar riwayat infak per Jumat (filter per **Dana** dan **Bulan**, plus pagination standar Laravel) dengan status jelas: **Terverifikasi** (`verified`) vs **Menunggu Verifikasi** (`draft`, `submitted`, `revision_requested`).
+- Menampilkan daftar riwayat infak per Jumat (filter per **Dana** dan **Bulan**, dengan tabel server-side **Yajra DataTables** sejak `US-27`) dengan status jelas: **Terverifikasi** (`verified`) vs **Menunggu Verifikasi** (`draft`, `submitted`, `revision_requested`).
 - Menyediakan fitur unggah/ganti & hapus foto profil siswa (`users.avatar_path`, JPG/PNG/WEBP maks. 2 MB) serta tautan menuju halaman ganti kata sandi (`/ganti-kata-sandi`).
 
 **Di Luar Cakupan US-23:**
@@ -36,7 +36,7 @@ Membangun halaman **Profil & Rekap Infak Pribadi** (`/siswa/profil`, menggantika
 - [x] Rentetan berturut-turut (*streak*) dihitung berdasarkan urutan `collection_date` setoran `verified` di rombel siswa: terus bertambah selama siswa memiliki kontribusi `amount > 0` (dana apa pun) pada tiap setoran `verified` berurutan, dan putus jika siswa bernilai `0` pada suatu setoran `verified` rombelnya.
 - [x] Siswa/sekretaris dapat mengunggah foto profil baru (`jpg`, `jpeg`, `png`, `webp`, maks. 2 MB) yang disimpan ke disk `public` (`avatars/`), otomatis menghapus foto lama jika diganti atau dihapus, dan kembali menampilkan avatar inisial jika foto dihapus.
 - [x] Halaman profil menampilkan tombol/tautan cepat menuju `/ganti-kata-sandi` (`password.change.edit`) agar siswa dapat mengganti kata sandinya kapan saja.
-- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu profil *Tactile Notebook* border `#2C343C`, tabel riwayat editorial bergaris `#DDD5C7`, badge status Soft Sage / Soft Sky Blue, angka rupiah & NIS `tabular-nums`, tanpa jQuery).
+- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu profil *Tactile Notebook* border `#2C343C`, tabel riwayat editorial Yajra DataTables `.pb-dt-wrapper` bergaris `#DDD5C7`, badge status Soft Sage / Soft Sky Blue, angka rupiah & NIS `tabular-nums`).
 
 ---
 
@@ -86,7 +86,7 @@ Di dalam grup `middleware(['isLoggedIn', 'role:siswa,sekretaris'])`:
 
 | File Blade | Elemen & Panduan Visual (`docs/design.md`) |
 | :--- | :--- |
-| `resources/views/siswa/profil/index.blade.php` | Header eyebrow Morning Blue `PROFIL & REKAP INFAK SAYA`, judul H2 *"Catatan Kebaikan Jumat Pagi"*.<br/>**Kartu Identitas Profil (*Tactile Notebook* `#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`):**<br/>- Foto profil (`avatar_path`) atau lingkaran avatar inisial berwarna pastel, nama siswa, `NIS` (`tabular-nums`), `Rombel`, `Rayon`, tombol form unggah/hapus foto profil, serta tautan **"Ganti Kata Sandi →"**.<br/>**Baris 3 Kartu Metrik Ringkasan (`tabular-nums`):** (1) Total Infak Terverifikasi (rincian per dana), (2) Jumlah Jumat Berpartisipasi, (3) Rentetan Berturut-turut (*Current Streak* & *Best Streak*).<br/>**Slot Gamifikasi (`US-24`):** Pratinjau Kartu Cap Jumat & lencana pribadi.<br/>**Filter & Tabel Editorial Riwayat Infak per Jumat** (garis `#DDD5C7`): filter `Dana` & `Bulan`, kolom `TANGGAL JUMAT`, `DANA`, `NOMINAL` (`tabular-nums`), dan `STATUS` (`Terverifikasi` Soft Sage `#EDF3E4` vs `Menunggu Verifikasi` Soft Sky Blue `#E7F1FC`), ditutup pagination Laravel. |
+| `resources/views/siswa/profil/index.blade.php` | Header eyebrow Morning Blue `PROFIL & REKAP INFAK SAYA`, judul H2 *"Catatan Kebaikan Jumat Pagi"*.<br/>**Kartu Identitas Profil (*Tactile Notebook* `#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`):**<br/>- Foto profil (`avatar_path`) atau lingkaran avatar inisial berwarna pastel, nama siswa, `NIS` (`tabular-nums`), `Rombel`, `Rayon`, tombol form unggah/hapus foto profil, serta tautan **"Ganti Kata Sandi →"**.<br/>**Baris 3 Kartu Metrik Ringkasan (`tabular-nums`):** (1) Total Infak Terverifikasi (rincian per dana), (2) Jumlah Jumat Berpartisipasi, (3) Rentetan Berturut-turut (*Current Streak* & *Best Streak*).<br/>**Slot Gamifikasi (`US-24`):** Pratinjau Kartu Cap Jumat & lencana pribadi.<br/>**Filter & Tabel Editorial Yajra DataTables Riwayat Infak per Jumat (`#siswa-profil-history-table`, `US-27`)** (garis `#DDD5C7`): filter `Dana` & `Bulan`, kolom `TANGGAL JUMAT`, `DANA`, `NOMINAL` (`tabular-nums`), dan `STATUS` (`Terverifikasi` Soft Sage `#EDF3E4` vs `Menunggu Verifikasi` Soft Sky Blue `#E7F1FC`). |
 
 ---
 
@@ -220,6 +220,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Siswa/StudentProf
 
 ---
 
+- **2026-12-04 — Migrasi Tabel Riwayat Infak Siswa ke Yajra DataTables (`US-27`):**
+  - `ProfileController@index` melayani respons JSON Yajra DataTables (`#siswa-profil-history-table`) dan mengirim variabel view via `compact(...)`.
 - **2026-11-29 — Implementasi & Verifikasi (`Done`):**
   - Mengimplementasikan `StudentContributionSummaryService` (total infak terverifikasi per dana, jumlah Jumat berpartisipasi, `current_streak` & `best_streak` terhadap jadwal `verified` rombel, serta riwayat terpaginasi dengan filter `fund_id` & `month`), `ProfileController` (`index`, `updateAvatar`, `removeAvatar` dengan penghapusan file lama di disk `public`), dan rute `siswa.profil.*` untuk `siswa` & `sekretaris`.
   - Membangun view `resources/views/siswa/profil/index.blade.php` sesuai `docs/design.md` serta menambahkan tautan `Profil Saya` untuk `sekretaris` di `components/navbar.blade.php`.

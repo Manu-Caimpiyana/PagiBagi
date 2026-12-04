@@ -47,8 +47,20 @@
                     </button>
                 </div>
 
+                <div id="bantuan-submitted-warning" role="alert" class="mt-5 flex items-start gap-3 rounded-xl border border-[#F2C2B0] bg-[#FCEAE3] px-4 py-3.5 text-left text-xs text-[#A84628]">
+                    <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E87B5A] text-[11px] font-extrabold text-white">!</span>
+                    <div class="space-y-1">
+                        <p id="bantuan-submitted-warning-title" class="font-extrabold">
+                            Peringatan Penting: Segera Salin &amp; Simpan Kode Tiket Anda!
+                        </p>
+                        <p id="bantuan-submitted-warning-desc" class="leading-relaxed">
+                            Kode tiket <strong class="tabular-nums font-mono">{{ $ticketCode }}</strong> hanya ditampilkan satu kali di halaman ini dan tidak dikirim otomatis melalui email atau WhatsApp. Pastikan Anda sudah menekan tombol <strong>Salin Kode Tiket</strong> dan menyimpannya sebelum menutup atau memuat ulang halaman ini agar Anda dapat terus melacak perkembangan status pengajuan Anda.
+                        </p>
+                    </div>
+                </div>
+
                 <p id="bantuan-submitted-note" class="mt-4 text-xs leading-relaxed text-[#4E565E]">
-                    Harap simpan atau catat kode tiket ini dengan baik. Guru PJ akan memeriksa kelengkapan dokumen Anda sebelum diteruskan ke Kepala Sekolah.
+                    Guru PJ akan memeriksa kelengkapan dokumen Anda sebelum meneruskan pengajuan ke Kepala Sekolah.
                 </p>
 
                 <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -72,11 +84,37 @@
 document.getElementById('copy-ticket-btn')?.addEventListener('click', async function () {
     const code = document.getElementById('ticket-code-text')?.textContent?.trim();
     if (!code) return;
-    try {
-        await navigator.clipboard.writeText(code);
-        this.textContent = 'Tersalin!';
-        setTimeout(() => { this.textContent = 'Salin Kode Tiket'; }, 2000);
-    } catch {
+
+    let copied = false;
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(code);
+            copied = true;
+        } catch (_) {
+            copied = false;
+        }
+    }
+
+    if (!copied) {
+        const helper = document.createElement('textarea');
+        helper.value = code;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+            copied = document.execCommand('copy');
+        } catch (_) {
+            copied = false;
+        }
+        document.body.removeChild(helper);
+    }
+
+    if (copied) {
+        this.textContent = 'Tersalin! Pastikan sudah disimpan';
+        setTimeout(() => { this.textContent = 'Salin Kode Tiket'; }, 2500);
+    } else {
         this.textContent = code;
     }
 });

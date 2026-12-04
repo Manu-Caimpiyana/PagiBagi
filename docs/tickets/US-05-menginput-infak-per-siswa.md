@@ -64,8 +64,7 @@ Membangun antarmuka tabel input nominal infak per siswa per dana beserta mekanis
 | :--- | :--- | :--- | :--- |
 | `submission_id` | `bigint unsigned` | `FK -> collection_submissions.id` (`CASCADE`) | ID setoran |
 | `fund_id` | `bigint unsigned` | `FK -> funds.id` (`RESTRICT`) | ID dana |
-| `digital_amount` | `bigint` | `DEFAULT 0` | Dihitung ulang otomatis dari `SUM(contributions.amount)` per `(submission_id, fund_id)` setiap kali autosave terjadi |
-| `physical_amount` | `bigint` | `DEFAULT 0` | Dibaca untuk mengembalikan nilai selisih kas terbaru ke UI (`physical_amount - digital_amount`) |
+| `digital_amount` | `bigint` | `DEFAULT 0` | Dihitung ulang otomatis dari `SUM(contributions.amount)` per `(submission_id, fund_id)` setiap kali autosave terjadi; lalu dijumlahkan bersama dana lain dan dibandingkan terhadap `collection_submissions.physical_amount` untuk selisih gabungan rombel |
 
 ---
 
@@ -111,10 +110,12 @@ Di dalam grup `Route::prefix('sekretaris')->name('sekretaris.')->middleware(['is
     "status": "saved",
     "saved_at": "2026-11-27T07:15:30+07:00",
     "fund_totals": {
-      "1": { "digital_amount": 125000, "physical_amount": 125000, "discrepancy": 0 },
-      "2": { "digital_amount": 70000, "physical_amount": 0, "discrepancy": -70000 }
+      "1": { "digital_amount": 125000 },
+      "2": { "digital_amount": 70000 }
     },
-    "grand_digital_total": 195000
+    "grand_digital_total": 195000,
+    "physical_amount": 195000,
+    "discrepancy": 0
   }
   ```
 
@@ -322,6 +323,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Sekretaris/Contri
 
 ## 11. Changelog & Catatan
 
+- **2026-12-04 — Sinkronisasi Skema Gabungan & Catatan Pengecualian DataTables:**
+  - Menyinkronkan dokumentasi `US-05` dengan pemindahan `physical_amount` ke `collection_submissions` (`2026-12-01`) dan menegaskan bahwa matriks pengisian infak per siswa (`contribution-table.blade.php`) sengaja **tidak** dimigrasikan ke Yajra DataTables (`US-27`) agar UX autosave tetap instan.
 - **2026-11-29 — Implementasi & Verifikasi Selesai (`Done`):**
   - Menambahkan endpoint `PATCH /sekretaris/setoran/{submission}/contributions` (`sekretaris.setoran.contributions.upsert`) beserta validasi kepemilikan rombel, status `draft`, siswa aktif rombel, dana `active`, dan nominal bulat `>= 0`.
   - Mengimplementasikan `upsertContributions()`, `recalculateDigitalTotal()`, dan `buildFundSummaryPayload()` pada `CollectionSubmissionService` dalam `DB::transaction` (menghapus baris jika `0`/kosong, `updateOrCreate` jika `> 0`, serta menghitung ulang `submission_fund_totals.digital_amount`).

@@ -192,68 +192,21 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto px-6 py-4">
-                <table id="sekretaris-setoran-history-table" class="w-full border-collapse text-left">
+            <div class="overflow-x-auto">
+                <table id="sekretaris-setoran-history-table" class="w-full min-w-[680px] border-collapse text-left">
                     <thead id="sekretaris-setoran-history-thead">
-                        <tr id="sekretaris-setoran-history-header-row" class="border-b border-[#DDD5C7] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
-                            <th class="py-3 pr-4">Tanggal Jumat</th>
+                        <tr id="sekretaris-setoran-history-header-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
+                            <th class="py-3 pl-6 pr-4">Tanggal Jumat</th>
                             <th class="py-3 pr-4">Status</th>
                             <th class="py-3 pr-4 text-right">Total Digital</th>
                             <th class="py-3 pr-4 text-right">Total Fisik</th>
                             <th class="py-3 pr-4 text-right">Terverifikasi</th>
-                            <th class="py-3 text-right">Aksi</th>
+                            <th class="py-3 pr-6 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="sekretaris-setoran-history-tbody" class="divide-y divide-[#DDD5C7] text-sm">
-                        @forelse ($submissions as $item)
-                            @php
-                                $badge = $statusBadges[$item->status] ?? $statusBadges['draft'];
-                                $digitalTotal = (int) $item->fundTotals->sum('digital_amount');
-                                $physicalTotal = (int) $item->fundTotals->sum('physical_amount');
-                                $verifiedTotal = $item->status === 'verified'
-                                    ? (int) $item->fundTotals->sum('verified_amount')
-                                    : null;
-                            @endphp
-                            <tr id="sekretaris-setoran-history-row-{{ $item->id }}" class="transition hover:bg-[#FAF5EB]/55">
-                                <td class="tabular-nums whitespace-nowrap py-4 pr-4 font-bold text-[#1E252B]">
-                                    {{ $item->collection_date->translatedFormat('d M Y') }}
-                                </td>
-                                <td class="whitespace-nowrap py-4 pr-4">
-                                    <span id="sekretaris-setoran-history-status-{{ $item->id }}" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                        {{ $badge['label'] }}
-                                    </span>
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap py-4 pr-4 text-right font-semibold text-[#1E252B]">
-                                    Rp {{ number_format($digitalTotal, 0, ',', '.') }}
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap py-4 pr-4 text-right font-semibold text-[#4E565E]">
-                                    Rp {{ number_format($physicalTotal, 0, ',', '.') }}
-                                </td>
-                                <td class="tabular-nums whitespace-nowrap py-4 pr-4 text-right font-bold text-[#4E6330]">
-                                    {{ $verifiedTotal !== null ? 'Rp ' . number_format($verifiedTotal, 0, ',', '.') : '-' }}
-                                </td>
-                                <td class="whitespace-nowrap py-4 text-right text-xs font-bold">
-                                    <a id="sekretaris-setoran-history-link-{{ $item->id }}" href="{{ route('sekretaris.setoran.show', $item) }}" class="text-[#4A80B0] transition hover:text-[#1E252B]">
-                                        Buka &rarr;
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="sekretaris-setoran-history-empty-row">
-                                <td colspan="6" class="py-10 text-center text-sm text-[#7C7A72]">
-                                    Belum ada riwayat setoran tersimpan untuk rombel ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="sekretaris-setoran-history-tbody" class="divide-y divide-[#DDD5C7] text-sm"></tbody>
                 </table>
             </div>
-
-            @if ($submissions instanceof \Illuminate\Pagination\LengthAwarePaginator && $submissions->hasPages())
-                <div id="sekretaris-setoran-history-pagination" class="border-t border-[#EFE8D8] px-6 py-4">
-                    {{ $submissions->links() }}
-                </div>
-            @endif
 
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE8D8] bg-[#FFFDF9] px-6 py-3.5 text-xs text-[#4E565E]">
                 <span id="sekretaris-setoran-total-verified" class="tabular-nums font-semibold text-[#1E252B]">
@@ -266,3 +219,30 @@
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        window.initPagiBagiDataTable('#sekretaris-setoran-history-table', {
+            ajax: {
+                url: @json(route('sekretaris.setoran.index')),
+            },
+            pageLength: 10,
+            order: [[0, 'desc']],
+            columns: [
+                { data: 'collection_date', name: 'collection_date', className: 'py-4 pl-6 pr-4 whitespace-nowrap' },
+                { data: 'status', name: 'status', className: 'whitespace-nowrap py-4 pr-4' },
+                { data: 'digital_total', name: 'digital_total', orderable: false, searchable: false, className: 'whitespace-nowrap py-4 pr-4 text-right' },
+                { data: 'physical_amount', name: 'physical_amount', searchable: false, className: 'whitespace-nowrap py-4 pr-4 text-right' },
+                { data: 'verified_total', name: 'verified_total', orderable: false, searchable: false, className: 'whitespace-nowrap py-4 pr-4 text-right' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-4 pr-6 text-right' },
+            ],
+            language: {
+                emptyTable: 'Belum ada riwayat setoran tersimpan untuk rombel ini.',
+                zeroRecords: 'Tidak ada riwayat setoran yang cocok.',
+                searchPlaceholder: 'Cari tanggal atau status...',
+            },
+        });
+    });
+</script>
+@endpush

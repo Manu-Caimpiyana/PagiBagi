@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\Fund;
 use App\Services\Funds\FundBalanceService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
@@ -42,25 +43,35 @@ class PublicTransparencyService
 
     /**
      * @param  array{fund_id?: ?int, month?: ?string}  $filters
+     * @return Builder<Expense>
      */
-    public function getPublicExpenses(array $filters): LengthAwarePaginator
+    public function getPublicExpensesQuery(array $filters): Builder
     {
         $query = Expense::query()
             ->with('fund')
-            ->where('status', 'approved')
-            ->where('is_public', true);
+            ->select('expenses.*')
+            ->where('expenses.status', 'approved')
+            ->where('expenses.is_public', true);
 
         if (! empty($filters['fund_id'])) {
-            $query->where('fund_id', (int) $filters['fund_id']);
+            $query->where('expenses.fund_id', (int) $filters['fund_id']);
         }
 
         if (! empty($filters['month'])) {
             [$year, $month] = explode('-', (string) $filters['month']);
-            $query->whereYear('expense_date', (int) $year)
-                ->whereMonth('expense_date', (int) $month);
+            $query->whereYear('expenses.expense_date', (int) $year)
+                ->whereMonth('expenses.expense_date', (int) $month);
         }
 
-        return $query
+        return $query;
+    }
+
+    /**
+     * @param  array{fund_id?: ?int, month?: ?string}  $filters
+     */
+    public function getPublicExpenses(array $filters): LengthAwarePaginator
+    {
+        return $this->getPublicExpensesQuery($filters)
             ->orderByDesc('expense_date')
             ->orderByDesc('id')
             ->paginate(15)

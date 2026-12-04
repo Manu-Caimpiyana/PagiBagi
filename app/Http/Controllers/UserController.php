@@ -63,9 +63,9 @@ class UserController extends Controller
 
     public function showChangePassword(Request $request): View
     {
-        return view('auth.change-password', [
-            'user' => $request->user(),
-        ]);
+        $user = $request->user();
+
+        return view('auth.change-password', compact('user'));
     }
 
     public function updatePassword(Request $request): RedirectResponse

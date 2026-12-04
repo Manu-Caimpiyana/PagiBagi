@@ -47,63 +47,35 @@
                         <th class="py-3.5 pl-3 pr-6 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody id="siswa-bantuan-tbody" class="divide-y divide-[#DDD5C7]">
-                    @forelse ($requests as $item)
-                        @php
-                            $badge = $statusBadges[$item->status] ?? $statusBadges['pending_guru'];
-                        @endphp
-                        <tr id="siswa-bantuan-row-{{ $item->id }}">
-                            <td class="tabular-nums whitespace-nowrap py-3.5 pl-6 pr-3 font-mono font-bold text-[#1E252B]">
-                                <a id="siswa-bantuan-link-ticket-{{ $item->id }}" href="{{ route('bantuan.track', ['ticket_code' => $item->ticket_code]) }}" class="text-[#4A80B0] hover:underline">
-                                    {{ $item->ticket_code }}
-                                </a>
-                            </td>
-                            <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-[#4E565E]">
-                                {{ $item->created_at?->translatedFormat('d M Y') }}
-                            </td>
-                            <td class="px-3 py-3.5 font-bold text-[#1E252B]">{{ $item->title }}</td>
-                            <td class="tabular-nums px-3 py-3.5 text-right font-bold text-[#1E252B]">
-                                Rp {{ number_format($item->amount_requested, 0, ',', '.') }}
-                            </td>
-                            <td class="px-3 py-3.5">
-                                <span id="siswa-bantuan-status-badge-{{ $item->id }}" class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badge['class'] }}">
-                                    {{ $badge['label'] }}
-                                </span>
-                            </td>
-                            <td class="whitespace-nowrap py-3.5 pl-3 pr-6 text-right">
-                                <a id="siswa-bantuan-link-document-{{ $item->id }}" href="{{ route('bantuan.document', $item) }}" target="_blank" class="mr-2 text-[11px] font-bold text-[#4E565E] hover:underline">
-                                    Dokumen
-                                </a>
-                                @if ($item->status === 'pending_guru')
-                                    <form id="siswa-bantuan-form-cancel-{{ $item->id }}" method="POST" action="{{ route('siswa.bantuan.cancel', $item) }}" onsubmit="return confirm('Batalkan pengajuan bantuan ini?');" class="inline">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button id="siswa-bantuan-btn-cancel-{{ $item->id }}" type="submit" class="cursor-pointer rounded-full border border-[#F2C2B0] bg-[#FCEAE3] px-3 py-1 text-[11px] font-bold text-[#A84628] hover:bg-[#F8D8CB]">
-                                            Batalkan
-                                        </button>
-                                    </form>
-                                @else
-                                    <a id="siswa-bantuan-link-track-{{ $item->id }}" href="{{ route('bantuan.track', ['ticket_code' => $item->ticket_code]) }}" class="text-[11px] font-bold text-[#4A80B0] hover:underline">
-                                        Lacak &rarr;
-                                    </a>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr id="siswa-bantuan-empty-row">
-                            <td colspan="6" class="py-10 text-center text-xs text-[#7C7A72]">
-                                Anda belum memiliki pengajuan bantuan.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
+                <tbody id="siswa-bantuan-tbody" class="divide-y divide-[#DDD5C7]"></tbody>
             </table>
         </div>
-
-        @if ($requests->hasPages())
-            <div id="siswa-bantuan-pagination" class="border-t border-[#EFE8D8] px-6 py-4">
-                {{ $requests->links() }}
-            </div>
-        @endif
     </section>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        window.initPagiBagiDataTable('#siswa-bantuan-table', {
+            ajax: {
+                url: @json(route('siswa.bantuan.index')),
+            },
+            pageLength: 10,
+            order: [[1, 'desc']],
+            columns: [
+                { data: 'ticket_code', name: 'ticket_code', className: 'whitespace-nowrap py-3.5 pl-6 pr-3' },
+                { data: 'created_at', name: 'created_at', className: 'whitespace-nowrap px-3 py-3.5' },
+                { data: 'title', name: 'title', className: 'px-3 py-3.5' },
+                { data: 'amount_requested', name: 'amount_requested', className: 'px-3 py-3.5 text-right whitespace-nowrap' },
+                { data: 'status', name: 'status', className: 'px-3 py-3.5' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-6 text-right' },
+            ],
+            language: {
+                emptyTable: 'Anda belum memiliki pengajuan bantuan.',
+                zeroRecords: 'Tidak ada pengajuan bantuan yang cocok.',
+                searchPlaceholder: 'Cari kode tiket atau judul...',
+            },
+        });
+    });
+</script>
+@endpush

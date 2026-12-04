@@ -24,12 +24,16 @@ class NotificationController extends Controller
             $query->whereNull('read_at');
         }
 
-        return view('notifikasi.index', [
-            'notifications' => $query->paginate(15)->withQueryString(),
-            'activeTab' => $activeTab,
-            'unreadCount' => $user->unreadNotifications()->count(),
-            'totalCount' => $user->notifications()->count(),
-        ]);
+        $notifications = $query->paginate(15)->withQueryString();
+        $unreadCount = $user->unreadNotifications()->count();
+        $totalCount = $user->notifications()->count();
+
+        return view('notifikasi.index', compact(
+            'notifications',
+            'activeTab',
+            'unreadCount',
+            'totalCount',
+        ));
     }
 
     public function summary(Request $request): JsonResponse

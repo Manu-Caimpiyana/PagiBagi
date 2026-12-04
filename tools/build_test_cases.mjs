@@ -18,10 +18,10 @@ const F = [
 ['Edge','Tinggi','Kirim 6 POST /login gagal dalam satu menit dan uji identifier dengan spasi/case berbeda.','Request ke-6 mendapat 429; identifier valid tetap dikenali setelah trim/case-insensitive.']]],
 ['US-02','Manajemen akun siswa dan sekretaris',[
 ['Positif','Kritis','Guru PJ membuat siswa dengan NIS, nama, rombel, rayon valid lalu menunjuknya sebagai sekretaris.','Akun siswa aktif dibuat dengan password awal sekali tampil; sekretaris rombel ditetapkan dan sekretaris lama diturunkan.'],
-['Negatif','Kritis','Kirim form dengan NIS duplikat/field wajib kosong atau impor XLSX yang berisi satu baris invalid.','Validasi menjelaskan error; impor all-or-nothing, tidak ada akun baru tersimpan.'],
+['Negatif','Kritis','Kirim form tambah/ubah siswa dengan NIS duplikat (aktif/nonaktif/soft-deleted) atau field wajib kosong.','Validasi menjelaskan error; tidak ada akun baru tersimpan.'],
 ['Negatif','Tinggi','Manipulasi ID akun guru_pj/kepala_sekolah pada edit, reset, status, atau hapus.','Ditolak 403/404; akun peran terlarang tidak bocor dari daftar.'],
 ['Edge','Tinggi','Pindahkan atau nonaktifkan sekretaris aktif; coba hapus siswa yang sudah punya contribution/submission.','Sekretaris otomatis menjadi siswa; penghapusan ber-riwayat ditolak dan diarahkan untuk nonaktifkan.'],
-['Edge','Sedang','Unduh daftar password impor lalu ulangi endpoint unduh.','File pertama tersedia sekali; unduhan kedua tidak tersedia dan plaintext tidak tersimpan di DB.']]],
+['Edge','Sedang','Lakukan reset kata sandi lalu reload halaman daftar akun.','Kata sandi awal baru tampil sekali di banner; plaintext tidak tersimpan di DB dan must_change_password aktif kembali.']]],
 ['US-03','Master rombel, rayon, dan tahun ajaran',[
 ['Positif','Tinggi','Buat rombel nama sama pada tahun ajaran berbeda dan lakukan bulk move ke rombel aktif.','Kedua rombel valid; siswa berpindah atomik dan sekretaris yang ikut pindah menjadi siswa.'],
 ['Negatif','Tinggi','Buat rombel duplikat pada tahun sama, rayon dengan kode duplikat, atau target pindah nonaktif.','Masing-masing ditolak 422/validasi.'],

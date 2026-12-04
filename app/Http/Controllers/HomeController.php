@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Expense;
-use App\Models\Fund;
 use App\Models\Rombel;
 use App\Models\SubmissionFundTotal;
 use App\Services\Gamification\GamificationService;
@@ -48,15 +47,17 @@ class HomeController extends Controller
         }
 
         $leaderboards = $this->gamificationService->getLeaderboards();
+        $rombelLeaderboard = array_slice($leaderboards['rombels'], 0, 3);
+        $rayonLeaderboard = array_slice($leaderboards['rayons'], 0, 3);
 
-        return view('home', [
-            'totalVerifiedIn' => $totalVerifiedIn,
-            'totalApprovedOut' => $totalApprovedOut,
-            'activeRombelCount' => $activeRombelCount,
-            'publicExpenses' => $publicExpenses,
-            'maskedBeneficiaries' => $maskedBeneficiaries,
-            'rombelLeaderboard' => array_slice($leaderboards['rombels'], 0, 3),
-            'rayonLeaderboard' => array_slice($leaderboards['rayons'], 0, 3),
-        ]);
+        return view('home', compact(
+            'totalVerifiedIn',
+            'totalApprovedOut',
+            'activeRombelCount',
+            'publicExpenses',
+            'maskedBeneficiaries',
+            'rombelLeaderboard',
+            'rayonLeaderboard',
+        ));
     }
 }

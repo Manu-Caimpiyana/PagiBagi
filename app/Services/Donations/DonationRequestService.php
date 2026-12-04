@@ -85,7 +85,7 @@ class DonationRequestService
         }
 
         return DonationRequest::query()
-            ->with('fund')
+            ->with(['fund', 'expenses'])
             ->where('ticket_code', $normalized)
             ->first();
     }

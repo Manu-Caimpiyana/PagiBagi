@@ -115,52 +115,49 @@
                                 <th class="py-3 pl-3 pr-6 text-right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="transparansi-expenses-tbody" class="divide-y divide-[#DDD5C7]">
-                            @forelse ($expenses as $expense)
-                                <tr id="transparansi-expense-row-{{ $expense->id }}" class="transition hover:bg-[#FAF5EB]/55">
-                                    <td class="tabular-nums whitespace-nowrap py-3.5 pl-6 pr-3 font-semibold text-[#4E565E]">
-                                        {{ $expense->expense_date?->translatedFormat('d M Y') }}
-                                    </td>
-                                    <td class="px-3 py-3.5">
-                                        <p id="transparansi-expense-title-{{ $expense->id }}" class="font-bold text-[#1E252B]">{{ $expense->title }}</p>
-                                        <p id="transparansi-expense-beneficiary-{{ $expense->id }}" class="text-[11px] text-[#7C7A72]">Penerima: {{ $maskedBeneficiaries[$expense->id] ?? $expense->beneficiary_name }}</p>
-                                    </td>
-                                    <td class="px-3 py-3.5 font-semibold text-[#4E565E]">
-                                        {{ $expense->fund?->name ?? '-' }}
-                                    </td>
-                                    <td class="tabular-nums whitespace-nowrap px-3 py-3.5 font-mono text-[11px] font-bold text-[#4E6330]">
-                                        {{ $expense->receipt_number ?? '-' }}
-                                    </td>
-                                    <td class="tabular-nums whitespace-nowrap px-3 py-3.5 text-right font-extrabold text-[#1E252B]">
-                                        Rp {{ number_format($expense->total_amount, 0, ',', '.') }}
-                                    </td>
-                                    <td class="whitespace-nowrap py-3.5 pl-3 pr-6 text-right">
-                                        <a
-                                            id="transparansi-expense-detail-{{ $expense->id }}"
-                                            href="{{ route('transparansi.show', $expense) }}"
-                                            class="inline-flex items-center rounded-full border border-[#2C343C] bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#1E252B] transition hover:bg-[#232F3A] hover:text-white"
-                                        >
-                                            Detail &rarr;
-                                        </a>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr id="transparansi-expense-empty-row">
-                                    <td colspan="6" class="px-6 py-10 text-center text-sm text-[#7C7A72]">
-                                        Belum ada pengeluaran publik pada filter bulan/dana ini.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
+                        <tbody id="transparansi-expenses-tbody" class="divide-y divide-[#DDD5C7]"></tbody>
                     </table>
                 </div>
-
-                @if ($expenses->hasPages())
-                    <div id="transparansi-pagination" class="border-t border-[#EFE8D8] bg-white px-6 py-4">
-                        {{ $expenses->links() }}
-                    </div>
-                @endif
             </section>
         </main>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    window.pbOnDtReady(function () {
+        const filterForm = document.getElementById('transparansi-filter-form');
+        const dt = window.initPagiBagiDataTable('#transparansi-expenses-table', {
+            ajax: {
+                url: @json(route('transparansi.index')),
+                data: function (d) {
+                    d.fund_id = document.getElementById('fund_id')?.value || '';
+                    d.month = document.getElementById('month')?.value || '';
+                },
+            },
+            pageLength: 15,
+            order: [[0, 'desc']],
+            columns: [
+                { data: 'expense_date', name: 'expense_date', className: 'whitespace-nowrap py-3.5 pl-6 pr-3' },
+                { data: 'title', name: 'title', className: 'px-3 py-3.5' },
+                { data: 'fund_name', name: 'fund_name', orderable: false, className: 'px-3 py-3.5' },
+                { data: 'receipt_number', name: 'receipt_number', className: 'whitespace-nowrap px-3 py-3.5' },
+                { data: 'total_amount', name: 'total_amount', className: 'whitespace-nowrap px-3 py-3.5 text-right' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'whitespace-nowrap py-3.5 pl-3 pr-6 text-right' },
+            ],
+            language: {
+                emptyTable: 'Belum ada pengeluaran publik pada filter bulan/dana ini.',
+                zeroRecords: 'Belum ada pengeluaran publik pada filter bulan/dana ini.',
+                searchPlaceholder: 'Cari uraian, dana, atau no. nota...',
+            },
+        });
+
+        if (filterForm && dt) {
+            filterForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                dt.ajax.reload();
+            });
+        }
+    });
+</script>
+@endpush

@@ -143,130 +143,60 @@
             </form>
         </section>
 
-        {{-- Tabel Editorial Daftar Rombel --}}
+        {{-- Panel Edit Rombel (Muncul saat tombol Edit diklik) --}}
+        <section id="rombel-edit-panel" class="pb-notebook-card hidden border-[#2C343C] bg-[#FAF5EB] p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#E87B5A]">UBAH DATA ROMBEL</p>
+                    <h2 id="rombel-edit-heading" class="mt-0.5 text-base font-extrabold text-[#1E252B]">Edit Rombel</h2>
+                </div>
+                <button id="rombel-edit-close" type="button" class="cursor-pointer rounded-full border border-[#DDD5C7] bg-white px-3 py-1 text-xs font-semibold text-[#4E565E] hover:border-[#2C343C]">
+                    Tutup
+                </button>
+            </div>
+
+            <form id="rombel-edit-form" method="POST" action="" class="mt-4 grid gap-3 md:grid-cols-12 md:items-end">
+                @csrf
+                @method('PUT')
+                <div class="md:col-span-4">
+                    <label for="rombel-edit-name" class="block text-[11px] font-bold text-[#1E252B]">Nama Rombel</label>
+                    <input id="rombel-edit-name" type="text" name="name" required maxlength="100" class="mt-1 w-full rounded-xl border border-[#DDD5C7] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E252B]">
+                </div>
+                <div class="md:col-span-3">
+                    <label for="rombel-edit-year" class="block text-[11px] font-bold text-[#1E252B]">Tahun Ajaran</label>
+                    <input id="rombel-edit-year" type="text" name="academic_year" required pattern="\d{4}/\d{4}" class="tabular-nums mt-1 w-full rounded-xl border border-[#DDD5C7] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E252B]">
+                </div>
+                <div class="md:col-span-2">
+                    <label for="rombel-edit-grade" class="block text-[11px] font-bold text-[#1E252B]">Tingkat</label>
+                    <select id="rombel-edit-grade" name="grade_level" required class="mt-1 w-full rounded-xl border border-[#DDD5C7] bg-white px-3 py-2 text-xs font-semibold text-[#1E252B]">
+                        <option value="10">Kelas 10</option>
+                        <option value="11">Kelas 11</option>
+                        <option value="12">Kelas 12</option>
+                    </select>
+                </div>
+                <div class="flex gap-2 md:col-span-3">
+                    <button id="rombel-edit-submit" type="submit" class="cursor-pointer rounded-full bg-[#E87B5A] px-4 py-2 text-xs font-bold text-white hover:bg-[#D66A4A]">Simpan</button>
+                    <button id="rombel-edit-cancel" type="button" class="cursor-pointer rounded-full border border-[#DDD5C7] bg-white px-4 py-2 text-xs font-semibold text-[#4E565E]">Batal</button>
+                </div>
+            </form>
+        </section>
+
+        {{-- Tabel Editorial Daftar Rombel (Yajra DataTables) --}}
         <section id="rombel-table-section" class="pb-dashboard-card overflow-hidden">
-            <div class="overflow-x-auto px-6 py-4">
-                <table id="rombel-table" class="w-full border-collapse text-left">
+            <div class="overflow-x-auto">
+                <table id="rombel-table" class="w-full min-w-[780px] border-collapse text-left">
                     <thead id="rombel-table-head">
-                        <tr id="rombel-table-head-row" class="border-b border-[#DDD5C7] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
-                            <th class="py-3 pr-4">Nama Rombel</th>
+                        <tr id="rombel-table-head-row" class="border-b border-[#DDD5C7] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7C7A72]">
+                            <th class="py-3 pl-6 pr-4">Nama Rombel</th>
                             <th class="py-3 pr-4">Tahun Ajaran</th>
                             <th class="py-3 pr-4">Tingkat</th>
                             <th class="py-3 pr-4">Siswa Aktif</th>
                             <th class="py-3 pr-4">Sekretaris</th>
                             <th class="py-3 pr-4">Status</th>
-                            <th class="py-3 text-right">Aksi</th>
+                            <th class="py-3 pr-6 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="rombel-table-body" class="divide-y divide-[#DDD5C7] text-sm">
-                        @forelse ($rombels as $rombel)
-                            @php
-                                $secretary = $rombel->users->first();
-                            @endphp
-                            <tr id="rombel-row-{{ $rombel->id }}" class="align-top transition hover:bg-[#FAF5EB]/55">
-                                <td id="rombel-name-{{ $rombel->id }}" class="py-4 pr-4 font-bold text-[#1E252B]">
-                                    {{ $rombel->name }}
-                                </td>
-                                <td id="rombel-year-{{ $rombel->id }}" class="tabular-nums whitespace-nowrap py-4 pr-4 text-xs font-semibold text-[#4E565E]">
-                                    {{ $rombel->academic_year }}
-                                </td>
-                                <td id="rombel-grade-{{ $rombel->id }}" class="tabular-nums whitespace-nowrap py-4 pr-4 text-xs text-[#4E565E]">
-                                    Kelas {{ $rombel->grade_level }}
-                                </td>
-                                <td id="rombel-students-count-{{ $rombel->id }}" class="tabular-nums whitespace-nowrap py-4 pr-4 text-xs font-bold text-[#1E252B]">
-                                    {{ $rombel->active_students_count }} siswa
-                                </td>
-                                <td class="py-4 pr-4 text-xs">
-                                    @if ($secretary)
-                                        <span id="rombel-secretary-{{ $rombel->id }}" class="inline-flex items-center rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-0.5 font-semibold text-[#346392]">
-                                            {{ $secretary->name }}
-                                        </span>
-                                    @elseif ($rombel->active_students_count > 0)
-                                        <span id="rombel-secretary-{{ $rombel->id }}" class="inline-flex items-center rounded-full border border-[#F2C2B0] bg-[#FCEAE3] px-2.5 py-0.5 font-semibold text-[#A84628]">
-                                            Belum ada
-                                        </span>
-                                    @else
-                                        <span id="rombel-secretary-{{ $rombel->id }}" class="text-[#7C7A72]">—</span>
-                                    @endif
-                                </td>
-                                <td class="whitespace-nowrap py-4 pr-4">
-                                    @if ($rombel->is_active)
-                                        <span id="rombel-status-{{ $rombel->id }}" class="inline-flex rounded-full border border-[#C5D6B0] bg-[#EDF3E4] px-2.5 py-0.5 text-[11px] font-bold text-[#4E6330]">
-                                            Aktif
-                                        </span>
-                                    @else
-                                        <span id="rombel-status-{{ $rombel->id }}" class="inline-flex rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C584F]">
-                                            Nonaktif
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-4 text-right">
-                                    <div class="flex flex-wrap justify-end gap-1.5 text-[11px] font-semibold">
-                                        <button
-                                            id="rombel-btn-edit-{{ $rombel->id }}"
-                                            type="button"
-                                            data-edit-rombel="{{ $rombel->id }}"
-                                            class="cursor-pointer rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#1E252B] transition hover:bg-[#FAF5EB]"
-                                        >
-                                            Edit
-                                        </button>
-
-                                        <form id="rombel-form-toggle-{{ $rombel->id }}" method="POST" action="{{ route('guru-pj.rombel.toggle-status', $rombel) }}" class="inline">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button id="rombel-btn-toggle-{{ $rombel->id }}" type="submit" class="cursor-pointer rounded-lg border px-2.5 py-1 transition {{ $rombel->is_active ? 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628] hover:bg-[#F8D7CA]' : 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330] hover:bg-[#DFECCF]' }}">
-                                                {{ $rombel->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                            </button>
-                                        </form>
-
-                                        <form id="rombel-form-delete-{{ $rombel->id }}" method="POST" action="{{ route('guru-pj.rombel.destroy', $rombel) }}" class="inline" onsubmit="return confirm('Hapus rombel {{ addslashes($rombel->name) }}? Hanya berhasil jika belum pernah dipakai siswa atau setoran.');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button id="rombel-btn-delete-{{ $rombel->id }}" type="submit" class="cursor-pointer rounded-lg border border-[#F2C2B0] bg-white px-2.5 py-1 text-[#A84628] transition hover:bg-[#FCEAE3]">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-
-                            {{-- Inline Edit Row --}}
-                            <tr id="edit-rombel-row-{{ $rombel->id }}" class="hidden bg-[#FAF5EB]">
-                                <td colspan="7" class="px-4 py-4">
-                                    <form id="rombel-edit-form-{{ $rombel->id }}" method="POST" action="{{ route('guru-pj.rombel.update', $rombel) }}" class="grid gap-3 md:grid-cols-12 md:items-end">
-                                        @csrf
-                                        @method('PUT')
-                                        <div class="md:col-span-4">
-                                            <label for="rombel-edit-name-{{ $rombel->id }}" class="block text-[11px] font-bold text-[#1E252B]">Nama Rombel</label>
-                                            <input id="rombel-edit-name-{{ $rombel->id }}" type="text" name="name" value="{{ $rombel->name }}" required maxlength="100" class="mt-1 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 py-2 text-xs">
-                                        </div>
-                                        <div class="md:col-span-3">
-                                            <label for="rombel-edit-year-{{ $rombel->id }}" class="block text-[11px] font-bold text-[#1E252B]">Tahun Ajaran</label>
-                                            <input id="rombel-edit-year-{{ $rombel->id }}" type="text" name="academic_year" value="{{ $rombel->academic_year }}" required pattern="\d{4}/\d{4}" class="tabular-nums mt-1 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 py-2 text-xs">
-                                        </div>
-                                        <div class="md:col-span-2">
-                                            <label for="rombel-edit-grade-{{ $rombel->id }}" class="block text-[11px] font-bold text-[#1E252B]">Tingkat</label>
-                                            <select id="rombel-edit-grade-{{ $rombel->id }}" name="grade_level" required class="mt-1 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 py-2 text-xs">
-                                                <option value="10" @selected($rombel->grade_level === 10)>Kelas 10</option>
-                                                <option value="11" @selected($rombel->grade_level === 11)>Kelas 11</option>
-                                                <option value="12" @selected($rombel->grade_level === 12)>Kelas 12</option>
-                                            </select>
-                                        </div>
-                                        <div class="flex gap-2 md:col-span-3">
-                                            <button id="rombel-edit-submit-{{ $rombel->id }}" type="submit" class="cursor-pointer rounded-full bg-[#E87B5A] px-4 py-2 text-xs font-bold text-white">Simpan</button>
-                                            <button id="rombel-edit-cancel-{{ $rombel->id }}" type="button" data-cancel-rombel="{{ $rombel->id }}" class="cursor-pointer rounded-full border border-[#DDD5C7] bg-white px-4 py-2 text-xs font-semibold text-[#4E565E]">Batal</button>
-                                        </div>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr id="rombel-table-empty-row">
-                                <td colspan="7" class="py-12 text-center text-sm text-[#7C7A72]">
-                                    Belum ada data rombel sesuai filter yang dipilih.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="rombel-table-body" class="divide-y divide-[#DDD5C7] text-sm"></tbody>
                 </table>
             </div>
         </section>
@@ -275,18 +205,66 @@
 
 @push('scripts')
 <script>
-    document.querySelectorAll('[data-edit-rombel]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const row = document.getElementById('edit-rombel-row-' + btn.dataset.editRombel);
-            if (row) row.classList.toggle('hidden');
-        });
+    const editPanel = document.getElementById('rombel-edit-panel');
+    const editForm = document.getElementById('rombel-edit-form');
+    const editName = document.getElementById('rombel-edit-name');
+    const editYear = document.getElementById('rombel-edit-year');
+    const editGrade = document.getElementById('rombel-edit-grade');
+    const editHeading = document.getElementById('rombel-edit-heading');
+
+    function closeEditPanel() {
+        if (editPanel) editPanel.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-edit-rombel]');
+        if (!btn || !editPanel || !editForm) return;
+        editForm.action = btn.dataset.updateUrl || '';
+        if (editName) editName.value = btn.dataset.name || '';
+        if (editYear) editYear.value = btn.dataset.academicYear || '';
+        if (editGrade) editGrade.value = btn.dataset.gradeLevel || '10';
+        if (editHeading) editHeading.textContent = 'Edit Rombel: ' + (btn.dataset.name || '');
+        editPanel.classList.remove('hidden');
+        editPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 
-    document.querySelectorAll('[data-cancel-rombel]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const row = document.getElementById('edit-rombel-row-' + btn.dataset.cancelRombel);
-            if (row) row.classList.add('hidden');
+    document.getElementById('rombel-edit-cancel')?.addEventListener('click', closeEditPanel);
+    document.getElementById('rombel-edit-close')?.addEventListener('click', closeEditPanel);
+
+    window.pbOnDtReady(function () {
+        const filterForm = document.getElementById('rombel-filter-form');
+        const rombelDt = window.initPagiBagiDataTable('#rombel-table', {
+            ajax: {
+                url: @json(route('guru-pj.rombel.index')),
+                data: function (d) {
+                    d.academic_year = document.getElementById('filter_academic_year')?.value || '';
+                    d.grade_level = document.getElementById('filter_grade_level')?.value || '';
+                    d.status = document.getElementById('filter_status')?.value || '';
+                },
+            },
+            order: [[5, 'desc'], [1, 'desc'], [0, 'asc']],
+            columns: [
+                { data: 'name', name: 'name', className: 'py-4 pl-6 pr-4' },
+                { data: 'academic_year', name: 'academic_year', className: 'py-4 pr-4 whitespace-nowrap' },
+                { data: 'grade_level', name: 'grade_level', className: 'py-4 pr-4 whitespace-nowrap' },
+                { data: 'active_students_count', name: 'active_students_count', searchable: false, className: 'py-4 pr-4 whitespace-nowrap' },
+                { data: 'secretary', name: 'secretary', orderable: false, searchable: false, className: 'py-4 pr-4' },
+                { data: 'is_active', name: 'is_active', className: 'whitespace-nowrap py-4 pr-4' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'py-4 pr-6 text-right' },
+            ],
+            language: {
+                emptyTable: 'Belum ada data rombel sesuai filter yang dipilih.',
+                zeroRecords: 'Belum ada data rombel sesuai filter yang dipilih.',
+                searchPlaceholder: 'Cari nama rombel atau tahun ajaran...',
+            },
         });
+
+        if (filterForm && rombelDt) {
+            filterForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                rombelDt.ajax.reload();
+            });
+        }
     });
 </script>
 @endpush

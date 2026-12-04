@@ -18,7 +18,7 @@ Membangun fitur pembuatan dan pengunduhan **Nota PDF Resmi Otomatis** menggunaka
 **Cakupan Utama:**
 - Menyediakan file konfigurasi terpusat `config/pagibagi.php` (terhubung dengan `.env`) untuk menyimpan **Kop Resmi SMK Wikrama Bogor** (logo resmi, identitas `WIKRAMA`, pita `YAYASAN PRAWITAMA`, jenjang, 3 bidang keahlian, alamat, kontak, warna primer `#002B9B`, dan garis pemisah ganda).
 - Membangun `ExpenseReceiptPdfService` berbasis `Dompdf\Dompdf` yang merender template cetak `resources/views/pdf/expense-receipt.blade.php` berukuran **A4 Portrait** dengan logo disematkan sebagai *data URI base64* (aman tanpa `isRemoteEnabled`).
-- Menyediakan endpoint lintas peran `GET /pengeluaran/{expense}/nota-pdf` (`role:guru_pj,kepala_sekolah`) yang mendukung mode unduh file (`.pdf`) maupun pratinjau/cetak inline (`?mode=preview`).
+- Menyediakan endpoint lintas peran `GET /pengeluaran/{expense}/nota-pdf` (`role:guru_pj,kepala_sekolah`) yang mendukung mode unduh file (`.pdf`) maupun pratinjau/cetak inline (`?mode=preview`), serta endpoint publik/pemohon `GET /lacak-tiket/{ticketCode}/nota-pdf` (`bantuan.nota-pdf`, `throttle:30,1`) khusus untuk pengajuan bantuan yang sudah `disbursed` (`US-13`/`US-15`).
 - Memastikan nota **hanya dapat dihasilkan untuk pengeluaran `approved`** (dengan `receipt_number` resmi) dan isi nota selalu 100% konsisten setiap kali diunduh ulang.
 
 ---
@@ -70,7 +70,8 @@ Rute lintas peran di dalam `middleware(['isLoggedIn', 'role:guru_pj,kepala_sekol
 
 | HTTP | URL | Named Route | Controller@Method | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/pengeluaran/{expense}/nota-pdf` | `pengeluaran.nota-pdf` | `ExpenseController@downloadReceiptPdf` | Unduh `.pdf` (`default`) atau tampilkan inline di browser (`?mode=preview`) |
+| `GET` | `/pengeluaran/{expense}/nota-pdf` | `pengeluaran.nota-pdf` | `ExpenseController@downloadReceiptPdf` | Unduh `.pdf` (`default`) atau tampilkan inline di browser (`?mode=preview`) untuk `guru_pj` & `kepala_sekolah` |
+| `GET` | `/lacak-tiket/{ticketCode}/nota-pdf` | `bantuan.nota-pdf` | `DonationRequestController@downloadReceiptPdf` | Unduh / pratinjau Nota PDF resmi (`throttle:30,1`) khusus tiket pengajuan bantuan berstatus `disbursed` yang memiliki pengeluaran `approved` + `receipt_number` |
 
 ### 4.3. Struktur `config/pagibagi.php` & `.env`
 
@@ -270,6 +271,8 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Expenses/ExpenseR
 
 ---
 
+- **2026-12-04 — Sinkronisasi Endpoint Unduh Nota PDF via Kode Tiket Bantuan (`bantuan.nota-pdf`):**
+  - Mendokumentasikan integrasi `ExpenseReceiptPdfService` pada endpoint publik/siswa `GET /lacak-tiket/{ticketCode}/nota-pdf` (`DonationRequestController@downloadReceiptPdf`) untuk tiket bantuan yang sudah `disbursed` pasca pembaruan auto-nota `US-15` (`2026-12-03`).
 - **2026-11-29 — Implementasi & Verifikasi (`Done`):**
   - Memasang paket `dompdf/dompdf` (`^3.1`) via Composer, membuat `config/pagibagi.php` (konfigurasi Kop Resmi SMK Wikrama Bogor), `ExpenseReceiptPdfService` (`A4 portrait`, `isRemoteEnabled = false`, embed logo via base64 data URI dengan fallback aman bila file logo belum tersedia), dan template `resources/views/pdf/expense-receipt.blade.php`.
   - Menambahkan `ExpenseController@downloadReceiptPdf`, route `pengeluaran.nota-pdf`, serta tombol **Unduh Nota PDF** & **Pratinjau / Cetak** pada detail pengeluaran Guru PJ dan Kepala Sekolah.

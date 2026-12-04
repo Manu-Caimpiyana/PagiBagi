@@ -199,17 +199,28 @@ class FinancialReportAndExportTest extends TestCase
         $this->actingAs($ctx['guruPj'])
             ->get(route('laporan.index', ['type' => 'siswa', ...$params]))
             ->assertOk()
+            ->assertSee('Rp 80.000');
+
+        $this->actingAs($ctx['guruPj'])
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('laporan.index', ['type' => 'siswa', ...$params]))
+            ->assertOk()
             ->assertSee('Siswa Zero')
             ->assertSee('=Siswa Arsip')
-            ->assertSee('Nonaktif/Arsip')
-            ->assertSee('Rp 80.000');
+            ->assertSee('Nonaktif\/Arsip');
 
         // 3. Rekap Pengeluaran: Rp 20.000 (pending Rp 500.000 diabaikan)
         $this->actingAs($ctx['guruPj'])
             ->get(route('laporan.index', ['type' => 'pengeluaran', ...$params]))
             ->assertOk()
-            ->assertSee('Bantuan November')
             ->assertSee('Rp 20.000')
+            ->assertDontSee('Pengeluaran Pending');
+
+        $this->actingAs($ctx['guruPj'])
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('laporan.index', ['type' => 'pengeluaran', ...$params]))
+            ->assertOk()
+            ->assertSee('Bantuan November')
             ->assertDontSee('Pengeluaran Pending');
 
         // 4. Saldo Dana: Saldo Awal 70.000, Masuk 80.000, Keluar 20.000, Saldo Akhir 130.000

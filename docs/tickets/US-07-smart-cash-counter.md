@@ -32,35 +32,33 @@ Membangun panel **Smart Cash Counter (Hitung Uang Fisik Rombel)** gabungan pada 
 
 ## 2. Acceptance Criteria
 
-- [x] Panel **Smart Cash Counter** pada lembar setoran (`show.blade.php`) memungkinkan sekretaris memilih dana aktif mana pun pada setoran tersebut (via tab dana).
-- [x] Setiap dana menampilkan tepat **8 pecahan uang** sesuai PRD (`100000`, `50000`, `20000`, `10000`, `5000`, `2000`, `1000`, `500`) dengan input jumlah lembar/keping berupa bilangan bulat `>= 0` (`inputmode="numeric"`, `tabular-nums`).
-- [x] Subtotal tiap pecahan (`pecahan × jumlah`) dan total fisik (`physical_amount`) dihitung otomatis di UI seketika saat angka diubah, dan dihitung ulang secara otoritatif di server saat disimpan (tidak mempercayai angka total kiriman klien).
-- [x] Indikator perbandingan **`physical_amount` vs `digital_amount`** tampil jelas dan berubah seketika baik saat hitungan pecahan diubah maupun saat input digital siswa (`US-05`) berubah:
-  - `physical_amount === digital_amount` → indikator **Hijau** (*Cocok*).
-  - `physical_amount > digital_amount` → indikator **Merah** (*Selisih Lebih +Rp ...*).
-  - `physical_amount < digital_amount` → indikator **Merah** (*Selisih Kurang -Rp ...*).
+- [x] Panel **Smart Cash Counter** pada lembar setoran (`show.blade.php`) berbentuk 1 panel gabungan rombel (tanpa tab kategori dana) untuk menghitung seluruh uang fisik kelas.
+- [x] Panel menampilkan tepat **8 pecahan uang** sesuai PRD (`100000`, `50000`, `20000`, `10000`, `5000`, `2000`, `1000`, `500`) dengan input jumlah lembar/keping berupa bilangan bulat `>= 0` (`inputmode="numeric"`, `tabular-nums`).
+- [x] Subtotal tiap pecahan (`pecahan × jumlah`) dan total fisik (`collection_submissions.physical_amount`) dihitung otomatis di UI seketika saat angka diubah, dan dihitung ulang secara otoritatif di server saat disimpan (tidak mempercayai angka total kiriman klien).
+- [x] Indikator perbandingan **`physical_amount` vs `grand_digital_total`** (`SUM(submission_fund_totals.digital_amount)`) tampil jelas dan berubah seketika baik saat hitungan pecahan diubah maupun saat input digital siswa (`US-05`) berubah:
+  - `physical_amount === grand_digital_total` → indikator **Hijau** (*Cocok*).
+  - `physical_amount > grand_digital_total` → indikator **Merah** (*Selisih Lebih +Rp ...*).
+  - `physical_amount < grand_digital_total` → indikator **Merah** (*Selisih Kurang -Rp ...*).
 - [x] Tidak ada kolom input catatan alasan selisih pada Smart Cash Counter (sesuai konfirmasi user).
-- [x] Saat disimpan (`PATCH /sekretaris/setoran/{submission}/cash-counter`, mendukung tombol *"Simpan Hitungan"* maupun autosave), server memvalidasi ke-8 kunci pecahan (`>= 0`), menyimpan JSON rincian ke `submission_fund_totals.cash_breakdown`, dan menyimpan total rupiah ke `submission_fund_totals.physical_amount` dalam `DB::transaction`.
+- [x] Saat disimpan (`PATCH /sekretaris/setoran/{submission}/cash-counter`, mendukung tombol *"Simpan Hitungan"* maupun autosave), server memvalidasi ke-8 kunci pecahan (`>= 0`), menyimpan JSON rincian ke `collection_submissions.cash_breakdown`, dan menyimpan total rupiah ke `collection_submissions.physical_amount` dalam `DB::transaction`.
 - [x] Data `cash_breakdown` yang sudah tersimpan langsung dimuat kembali ke masing-masing input pecahan saat halaman di-reload.
-- [x] Endpoint menolak modifikasi (`403` / `422`) apabila setoran bukan milik rombel sekretaris yang login, status setoran bukan `draft`, atau `fund_id` tidak termasuk dana `active`.
+- [x] Endpoint menolak modifikasi (`403` / `422`) apabila setoran bukan milik rombel sekretaris yang login atau status setoran bukan `draft`.
 - [x] Saat status setoran `submitted` atau `verified`, panel Smart Cash Counter tampil dalam mode *read-only* menampilkan rincian pecahan terakhir yang tercatat.
-- [x] Tampilan mengikuti `docs/design.md` Bagian 6.2: kartu *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`) dengan *Folder Tabs* per dana, indikator Hijau Soft Sage (`#EDF3E4`/`#4E6330`), indikator Merah Soft Coral (`#FCEAE3`/`#A84628`), dan seluruh nominal memakai `tabular-nums`.
+- [x] Tampilan mengikuti `docs/design.md` Bagian 6.2: kartu *Tactile Notebook* (`#FFFFFF`, border `1.5px solid #2C343C`, `rounded-xl`, `shadow-[0_3px_0_#2C343C]`), indikator Hijau Soft Sage (`#EDF3E4`/`#4E6330`), indikator Merah Soft Coral (`#FCEAE3`/`#A84628`), dan seluruh nominal memakai `tabular-nums`.
 
 ---
 
 ## 3. Table
 
-> **Catatan Dependensi:** Seluruh kolom sudah tersedia di tabel `submission_fund_totals` dari tiket [DB-01](DB-01-fondasi-database-erd-dan-seeder.md). Tiket `US-07` **tidak memerlukan migrasi atau perubahan skema tabel**.
+> **Catatan Skema (Pembaruan `2026-12-01`):** Melalui migrasi `2026_12_01_000002_move_cash_counter_to_collection_submissions_table.php`, kolom `physical_amount` dan `cash_breakdown` dipindahkan dari `submission_fund_totals` ke `collection_submissions` agar hitungan fisik menjadi 1 panel gabungan satu rombel.
 
-### 3.1. Tabel `submission_fund_totals` (Baca & Tulis Utama)
+### 3.1. Tabel `collection_submissions` (Tulis Utama) & `submission_fund_totals` (Baca Digital)
 
-| Kolom | Tipe Data | Constraint | Penggunaan di US-07 |
+| Tabel & Kolom | Tipe Data | Constraint | Penggunaan di US-07 |
 | :--- | :--- | :--- | :--- |
-| `submission_id` | `bigint unsigned` | `FK -> collection_submissions.id` (`CASCADE`) | ID setoran |
-| `fund_id` | `bigint unsigned` | `FK -> funds.id` (`RESTRICT`) | ID dana aktif yang sedang dihitung uang fisiknya |
-| `digital_amount` | `bigint` | `DEFAULT 0` | Dibaca untuk menghitung & menampilkan selisih terhadap `physical_amount` |
-| `physical_amount` | `bigint` | `DEFAULT 0` | Diisi hasil penjumlahan server `SUM(pecahan * jumlah)` |
-| `cash_breakdown` | `json` | `NULLABLE` | Menyimpan objek JSON jumlah lembar/keping untuk ke-8 pecahan tetap |
+| `collection_submissions.physical_amount` | `bigint` | `DEFAULT 0` | Diisi hasil penjumlahan server `SUM(pecahan * jumlah)` gabungan satu rombel |
+| `collection_submissions.cash_breakdown` | `json` | `NULLABLE` | Menyimpan objek JSON jumlah lembar/keping untuk ke-8 pecahan tetap |
+| `submission_fund_totals.digital_amount` | `bigint` | `DEFAULT 0` | Dijumlahkan lintas dana aktif (`grand_digital_total`) untuk menghitung selisih terhadap `physical_amount` |
 
 ### 3.2. Struktur Standar JSON `cash_breakdown`
 
@@ -98,10 +96,9 @@ Di dalam grup `Route::prefix('sekretaris')->name('sekretaris.')->middleware(['is
 
 ### 4.3. Aturan Validasi & Kontrak JSON (`updateCashCounter`)
 
-- **Request Payload:**
+- **Request Payload (gabungan rombel tanpa `fund_id`):**
   ```json
   {
-    "fund_id": 1,
     "breakdown": {
       "100000": 1,
       "50000": 2,
@@ -115,15 +112,13 @@ Di dalam grup `Route::prefix('sekretaris')->name('sekretaris.')->middleware(['is
   }
   ```
 - **Aturan Validasi:**
-  - `fund_id`: `required|integer` (diverifikasi berstatus `active`)
   - `breakdown`: `required|array`
-  - Untuk setiap pecahan dalam `[100000, 50000, 20000, 10000, 5000, 2000, 1000, 500]`: `nullable|integer|min:0|max:100000` (jika tidak dikirim/null, dinormalisasi menjadi `0`; kunci pecahan di luar daftar 8 pecahan resmi ditolak `422` atau diabaikan secara ketat).
+  - Untuk setiap pecahan dalam `[100000, 50000, 20000, 10000, 5000, 2000, 1000, 500]`: `nullable|integer|min:0|max:100000` (jika tidak dikirim/null, dinormalisasi menjadi `0`; kunci pecahan di luar daftar 8 pecahan resmi ditolak `422`).
 - **Response JSON (`200 OK`):**
   ```json
   {
     "status": "saved",
-    "fund_id": 1,
-    "digital_amount": 262000,
+    "grand_digital_total": 262000,
     "physical_amount": 262000,
     "discrepancy": 0,
     "cash_breakdown": {
@@ -162,7 +157,7 @@ flowchart TD
     F --> H["Kirim PATCH /cash-counter (autosave / klik Simpan)"]
     G --> H
     H --> I["Server validasi 8 pecahan & hitung ulang physical_amount dalam DB::transaction"]
-    I --> J["Simpan cash_breakdown & physical_amount ke submission_fund_totals"]
+    I --> J["Simpan cash_breakdown & physical_amount ke collection_submissions"]
     J --> K["Kembalikan JSON ringkasan terbaru & perbarui indikator simpan"]
 ```
 
@@ -301,7 +296,7 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/Sekretaris/SmartC
   - Sekretaris rombel lain mendapat `403` saat `PATCH /cash-counter`.
   - Setoran berstatus `submitted` atau `verified` menolak `PATCH /cash-counter` (`422`).
 - [x] **Perhitungan 8 pecahan & penyimpanan JSON:**
-  - Mengirim rincian ke-8 pecahan (`100000` s/d `500`) menyimpan JSON lengkap ke `submission_fund_totals.cash_breakdown` dan menghitung `physical_amount` tepat di server.
+  - Mengirim rincian ke-8 pecahan (`100000` s/d `500`) menyimpan JSON lengkap ke `collection_submissions.cash_breakdown` dan menghitung `collection_submissions.physical_amount` tepat di server.
   - Perbandingan `discrepancy` bernilai `0` jika cocok, positif jika lebih, dan negatif jika kurang dari `digital_amount`.
 - [x] **Validasi ketat pecahan:**
   - Menolak jumlah lembar negatif (`-1`), desimal/non-integer, pecahan di luar 8 pecahan PRD (mis. `200` atau `2500`), atau dana tidak aktif (`422`).

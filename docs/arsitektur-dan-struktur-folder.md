@@ -15,7 +15,8 @@ Projek ini menggunakan pola **Laravel MVC (Model–View–Controller)** yang dip
 | **Controllers** | `app/Http/Controllers/` | Menerima request, melakukan validasi, mengoordinasikan Model/Service/Export, lalu mengembalikan Response. |
 | **Models** | `app/Models/` | Representasi tabel MySQL (Eloquent ORM), definisi atribut (`#[Fillable]`, `#[Hidden]`), dan relasi antar tabel. |
 | **Services** | `app/Services/` | Memisahkan logika bisnis kompleks atau integrasi pihak ketiga (mis. payment gateway / API eksternal) dari Controller. |
-| **Exports** | `app/Exports/` | Menangani logika ekspor data (mis. ke Excel `.xlsx`) lengkap dengan format kolom dan styling. |
+| **Exports** | `app/Exports/` | Menangani logika ekspor data (mis. `FinancialReportWorkbookExport.php` ke Excel `.xlsx` berbasis `phpoffice/phpspreadsheet`). |
+| **Notifications** | `app/Notifications/` | Kelas notifikasi database dalam aplikasi (`BaseAppNotification` + 6 notifikasi domain PagiBagi). |
 | **View Components** | `app/View/Components/` | Logika PHP untuk komponen UI global yang dipakai berulang (mis. `Navbar`, `Footer`). |
 | **Views & Assets** | `resources/` | Template tampilan Blade (Layout, Components, Admin, User, Public) serta aset CSS/JS. |
 | **Database** | `database/` | Definisi skema tabel MySQL (`migrations/`), data awal (`seeders/`), dan data dummy/uji (`factories/`). |
@@ -30,28 +31,26 @@ Berikut adalah struktur direktori standar yang akan diterapkan pada projek **Pag
 ```text
 PagBagi/
 ├── app/
-│   ├── Exports/                       # Kelas ekspor data (mis. Excel per resource)
-│   │   └── <Resource>Export.php
+│   ├── Exports/                       # Kelas ekspor data Excel (.xlsx)
+│   │   └── FinancialReportWorkbookExport.php
 │   ├── Http/
-│   │   ├── Controllers/               # Pengendali alur request per domain/resource
+│   │   ├── Controllers/               # Pengendali alur request per domain/resource (mengirim data ke Blade memakai compact())
 │   │   │   ├── Controller.php         # Base controller
-│   │   │   ├── HomeController.php     # Halaman publik (beranda, pencarian, filter)
-│   │   │   ├── UserController.php     # Auth (login, logout, ganti kata sandi awal — tanpa daftar mandiri)
-│   │   │   └── <Resource>Controller.php
+│   │   │   ├── HomeController.php     # Halaman publik beranda
+│   │   │   ├── UserController.php     # Auth (login, logout ke beranda, ganti kata sandi awal — tanpa daftar mandiri)
+│   │   │   └── <Domain>Controller.php # Verification, StudentAccount, Rombel, Rayon, CollectionSubmission, Expense, Approval, Report, Profile, Gamification, Transparency, Notification, DonationRequest*
 │   │   └── Middleware/                # Filter akses kustom
 │   │       ├── CheckRole.php          # Otorisasi 4 peran (siswa, sekretaris, guru_pj, kepala_sekolah) -> abort(403)
 │   │       ├── IsGuest.php            # Hanya mengizinkan pengunjung yang belum login
 │   │       └── IsLoggedIn.php         # Cek sesi login, akun aktif (is_active), & paksa ganti sandi (must_change_password)
 │   ├── Models/                        # Eloquent Model (1 model = 1 tabel MySQL)
 │   │   ├── User.php
-│   │   └── <Entity>.php
+│   │   └── <Entity>.php               # Rayon, Rombel, Fund, CollectionSubmission, Contribution, SubmissionFundTotal, DonationRequest, Expense, ExpenseItem
+│   ├── Notifications/                 # Notifikasi database dalam aplikasi (BaseAppNotification + 6 event domain)
 │   ├── Providers/
 │   │   └── AppServiceProvider.php     # Registrasi service & konfigurasi boot aplikasi
-│   ├── Services/                      # Integrasi pihak ketiga / logika bisnis terpisah
-│   │   └── <VendorOrDomain>/          # Contoh di referensi: Midtrans/
-│   │       ├── <BaseService>.php      # Inisialisasi konfigurasi (dari config/*.php)
-│   │       ├── <ActionService>.php    # Pembuatan token / permintaan transaksi
-│   │       └── <CallbackService>.php  # Penanganan & verifikasi webhook/callback
+│   ├── Services/                      # Logika bisnis terpisah per domain
+│   │   └── <Domain>/                  # Accounts, Collections, Donations, Expenses, Funds, Gamification, MasterData, Notifications, Pdf, Reports, Students, Transparency
 │   └── View/
 │       └── Components/                # Class-based Blade Components
 │           ├── Navbar.php             # Mengambil data global navbar & render view
@@ -59,6 +58,9 @@ PagBagi/
 │
 ├── bootstrap/
 │   └── app.php                        # Pendaftaran alias middleware (isGuest, isLoggedIn, role)
+│
+├── config/
+│   └── pagibagi.php                   # Konfigurasi kop sekolah Nota PDF & Mode Testing non-Jumat (US-26)
 │
 ├── database/
 │   ├── factories/                     # Factory untuk generate data uji
@@ -80,33 +82,37 @@ PagBagi/
 │
 ├── resources/
 │   ├── css/
-│   │   └── app.css
+│   │   └── app.css                    # Tailwind CSS v4 + token warna design.md + tema editorial .pb-dt-wrapper (DataTables)
 │   ├── js/
-│   │   └── app.js
+│   │   ├── app.js                     # Entrypoint Vite
+│   │   ├── datatables-init.js         # Helper reusable window.initPagiBagiDataTable() (jquery + datatables.net)
+│   │   ├── sekretaris-contributions.js
+│   │   └── sekretaris-cash-counter.js
 │   └── views/
 │       ├── layouts/
-│       │   ├── app.blade.php          # Master layout publik & internal (<x-navbar />, @yield('content'), <x-footer />)
-│       │   └── guest.blade.php        # Layout khusus halaman autentikasi & error bergaya kartu buku catatan (design.md)
+│       │   ├── app.blade.php          # Master layout publik (@section('public_layout')) & internal (@yield('content'))
+│       │   └── guest.blade.php        # Layout khusus halaman autentikasi bergaya kartu buku catatan (design.md)
 │       ├── components/
+│       │   ├── brand-logo.blade.php
 │       │   ├── navbar.blade.php       # Template dari App\View\Components\Navbar
+│       │   ├── notification-bell.blade.php
 │       │   └── footer.blade.php       # Template dari App\View\Components\Footer
 │       ├── auth/
 │       │   └── change-password.blade.php # Halaman wajib ganti kata sandi awal (must_change_password)
 │       ├── errors/
-│       │   └── 403.blade.php          # Halaman error kustom HTTP 403 (akses peran tidak diizinkan)
-│       ├── siswa/                     # Halaman khusus peran siswa (/siswa/profil, dll.)
-│       │   └── profil/
-│       │       └── index.blade.php
-│       ├── sekretaris/                # Halaman khusus peran sekretaris (/sekretaris/setoran, dll.)
-│       │   └── setoran/
-│       │       └── index.blade.php
-│       ├── guru-pj/                   # Halaman khusus peran guru PJ (/guru-pj/verifikasi, akun, pengeluaran, dll.)
-│       │   └── verifikasi/
-│       │       └── index.blade.php
-│       ├── kepala-sekolah/            # Halaman khusus peran kepala sekolah (/kepala-sekolah/persetujuan, dll.)
-│       │   └── persetujuan/
-│       │       └── index.blade.php
-│       ├── home.blade.php             # Halaman publik & autentikasi di root views/
+│       │   ├── layout.blade.php       # Layout error kustom bergaya PagiBagi
+│       │   └── 401..503.blade.php     # Halaman error kustom (401, 403, 404, 405, 419, 429, 500, 503)
+│       ├── bantuan/                   # Halaman publik pengajuan bantuan (create, submitted, track)
+│       ├── transparansi/              # Halaman publik transparansi dana (index, show)
+│       ├── gamifikasi/                # Papan peringkat Rombel & Rayon + Kartu Cap Jumat
+│       ├── laporan/                   # Rekap Keuangan 4 tab + Ekspor Excel (Guru PJ & Kepala Sekolah)
+│       ├── notifikasi/                # Pusat notifikasi dalam aplikasi
+│       ├── pdf/                       # Template Nota PDF resmi DomPDF (expense-receipt.blade.php)
+│       ├── siswa/                     # Halaman khusus peran siswa (/siswa/profil, /siswa/pengajuan-bantuan)
+│       ├── sekretaris/                # Halaman khusus peran sekretaris (/sekretaris/setoran)
+│       ├── guru-pj/                   # Halaman khusus peran guru PJ (verifikasi, akun, rombel, rayon, pengajuan-bantuan, pengeluaran)
+│       ├── kepala-sekolah/            # Halaman khusus peran kepala sekolah (/kepala-sekolah/persetujuan)
+│       ├── home.blade.php             # Halaman beranda publik
 │       └── login.blade.php
 │
 └── routes/
@@ -197,36 +203,46 @@ Controller bertindak sebagai koordinator utama:
   - Menggunakan PHP 8 Attributes `#[Fillable([...])]` dan `#[Hidden([...])]` di atas deklarasi class.
   - Mendefinisikan relasi eksplisit dengan return type (`: BelongsTo`, `: HasMany`).
   - Memanfaatkan eager loading (`with(...)`) untuk mencegah N+1 query.
-- **Server-Side DataTables:** Pada halaman index admin maupun riwayat profil user, satu method Controller menangani dua jenis request:
-  - Jika `$request->ajax()` bernilai `true` → mengembalikan JSON dari `DataTables::eloquent($model)->...->toJson()`.
-  - Jika request biasa (non-AJAX) → mengembalikan view Blade (`return view(...)`).
-- **Upload File:** Disimpan ke `Storage::disk('public')->putFileAs('<folder>', $file, $namaFile)` dan path publiknya (`Storage::url(...)`) disimpan ke kolom database. Saat update, file lama dihapus terlebih dahulu dari disk `public`.
+- **Server-Side DataTables (`yajra/laravel-datatables-oracle` v13):** Seluruh **19 tabel rekapan informasi di seluruh dashboard** (`Guru PJ`, `Kepala Sekolah`, `Laporan /laporan`, `Sekretaris` khusus riwayat setoran, `Siswa`, `Gamifikasi`, dan `Transparansi`) memakai pola dual-response pada method index yang sama *(pengecualian eksplisit: matriks input pengisian setoran rombel oleh sekretaris di `sekretaris/setoran/show.blade.php` tidak menggunakan DataTables)*:
+  - Jika `$request->ajax()` bernilai `true` → mengembalikan JSON dari `DataTables::eloquent($query)->...->toJson()` atau `DataTables::collection($rows)->...->toJson()`.
+  - Jika request biasa (non-AJAX) → mengembalikan view Blade dengan `compact(...)` (`return view(..., compact(...))`).
+- **Pengiriman Data ke Blade:** Seluruh controller yang mengirim variabel ke view wajib menggunakan `compact(...)` agar penamaan variabel konsisten dan mudah dilacak.
+- **Upload File:**
+  - File publik (foto bukti pengeluaran & avatar profil siswa) disimpan pada disk `public` (`storage/app/public/...`) dan file lama dihapus saat diperbarui.
+  - Dokumen pendukung pengajuan bantuan bersifat sensitif sehingga disimpan pada disk **private (`local`)** (`storage/app/private/donation-requests/...`) dan hanya diakses lewat rute terautentikasi `bantuan.document` (`DonationRequestReviewController@document`).
 - **Database Transaction:** Untuk proses multi-tabel (seperti membuat transaksi + detail item + menghapus keranjang), wajib dibungkus `DB::beginTransaction()`, `DB::commit()`, dan `DB::rollBack()` di blok `catch` agar integritas data di MySQL tetap terjaga.
 
 ---
 
 ### 4.3. `app/Http/Controllers/` ↔ `app/Services/`
-Folder `app/Services/` digunakan ketika ada integrasi layanan eksternal atau logika bisnis yang cukup kompleks agar Controller tetap ramping dan fokus pada alur HTTP.
-
-Pola yang digunakan (mengikuti referensi `app/Services/Midtrans/`):
-1. **Base Service Class** (mis. `Midtrans.php`): Membaca credential/konfigurasi dari `config/<service>.php` (yang mengambil nilai dari `.env`) dan menginisialisasi SDK.
-2. **Action Service Class** (mis. `CreateSnapTokenService.php`): Mewarisi Base Service, menerima Model lewat constructor, menyusun payload, lalu memanggil API eksternal.
-3. **Callback/Webhook Service Class** (mis. `CallbackService.php`): Memverifikasi signature keamanan, membaca status notifikasi, dan mengembalikan Model terkait ke Controller agar status di database bisa diperbarui.
+Folder `app/Services/` memisahkan logika bisnis kompleks per domain agar Controller tetap ramping dan fokus pada alur HTTP (validasi, routing respons AJAX/Blade, redirect):
+- `Accounts/` (`PasswordGeneratorService`)
+- `Collections/` (`CollectionSubmissionService`, `VerificationService`)
+- `Donations/` (`DonationRequestService`, `DonationRequestReviewService`, `DonationRequestApprovalService`)
+- `Expenses/` (`ExpenseService`, `ExpenseApprovalService`, `ReceiptNumberGeneratorService`)
+- `Funds/` (`FundBalanceService`)
+- `Gamification/` (`GamificationService`)
+- `MasterData/` (`AcademicTransitionService`)
+- `Notifications/` (`NotificationDispatcherService`)
+- `Pdf/` (`ExpenseReceiptPdfService` berbasis `dompdf/dompdf`)
+- `Reports/` (`FinancialReportService` sebagai *Single Source of Truth* layar & Excel)
+- `Students/` (`StudentContributionSummaryService`)
+- `Transparency/` (`PublicTransparencyService`)
 
 ---
 
 ### 4.4. `app/Http/Controllers/` ↔ `app/Exports/`
-Setiap fitur ekspor data memiliki class terpisah di `app/Exports/` (contoh: `BooksExport.php`).
-- Controller cukup memiliki method `export()` yang memanggil `Excel::download(new <Resource>Export, '<nama-file>.xlsx')`.
-- Class Export mengimplementasikan concern `FromCollection`, `WithHeadings`, `WithMapping`, `WithStyles`, dan `ShouldAutoSize` untuk mengambil data lewat Model, memformat kolom (tanggal, mata uang, relasi), dan merapikan tampilan tabel Excel.
+Logika ekspor Excel `.xlsx` dipisahkan ke `app/Exports/FinancialReportWorkbookExport.php` berbasis `phpoffice/phpspreadsheet`:
+- `ReportController@export` memanggil `$this->workbookExport->download($type, $filters, $this->reportService)` untuk menghasilkan unduhan 1 sheet per tab aktif maupun paket lengkap 4 sheet (`type=semua`).
+- Dilengkapi format angka rupiah (`#,##0`), *freeze pane*, *auto-size* kolom, dan sanitasi anti *formula injection* (`safeCellText()`).
 
 ---
 
 ### 4.5. `app/Http/Controllers/` ↔ `resources/views/` ↔ `app/View/Components/`
 Tampilan dibangun dengan sistem pewarisan template Blade dan komponen berbasis class:
 - **Master Layout (`resources/views/layouts/app.blade.php`)**:
-  - Memuat aset CSS/JS global (Tabler, Tailwind, DataTables, Font Awesome, jQuery, dll.).
-  - Menyediakan slot `@stack('styles')`, `@yield('content')`, dan `@stack('scripts')`.
+  - Memuat aset CSS/JS global melalui Vite (`resources/css/app.css` dengan Tailwind CSS v4 + tema `.pb-dt-wrapper`, serta `resources/js/app.js` yang mem-bundle `jquery` + `datatables.net` secara lokal tanpa CDN).
+  - Menyediakan helper antrean `window.pbOnDtReady`, slot `@stack('styles')`, `@section('public_layout')` / `@yield('content')`, dan `@stack('scripts')`.
   - Memanggil komponen global `<x-navbar />` dan `<x-footer />`.
 - **Class-based View Components (`app/View/Components/`)**:
   - Ketika `<x-navbar />` dirender oleh layout, Laravel otomatis menjalankan `App\View\Components\Navbar::render()`.
@@ -268,20 +284,23 @@ Pada projek referensi sebelumnya, database lokal menggunakan SQLite (`database/d
 4. Guru PJ mengisi form di `create.blade.php` dan submit `POST /guru-pj/<resource>` → Controller memvalidasi input, menyimpan file (jika ada) ke `storage/app/public`, menyimpan record via Model ke MySQL, lalu redirect ke `index` dengan flash session `success`.
 5. Guru PJ klik tombol Export (`GET /guru-pj/<resource>/export`) → Controller memanggil `app/Exports/<Resource>Export.php` → data diambil dari Model, diformat, dan diunduh sebagai file `.xlsx`.
 
-### Skenario B: User Melakukan Transaksi dengan Layanan Eksternal
-1. User login submit `POST /checkouts` → melewati middleware `isLoggedIn`.
-2. `CheckoutController@store` memvalidasi item, membuka `DB::beginTransaction()`, menyimpan header & detail transaksi ke MySQL via Model, menghapus item keranjang, lalu `DB::commit()`.
-3. User diarahkan ke `GET /checkouts/{id}` → Controller memanggil `app/Services/.../CreateSnapTokenService` untuk meminta token pembayaran, menyimpan token ke MySQL, dan merender `resources/views/user/checkouts/show.blade.php`.
-4. Setelah pembayaran selesai, penyedia pembayaran mengirim webhook ke `POST /payments/...-notification` → `CheckoutController@receive` menggunakan `CallbackService` untuk verifikasi signature dan memperbarui status transaksi di MySQL.
+### Skenario B: Kepala Sekolah Menyetujui Pengajuan Bantuan & Penerbitan Nota PDF Otomatis
+1. Kepala Sekolah membuka `GET /kepala-sekolah/persetujuan` → middleware `isLoggedIn` & `role:kepala_sekolah` lolos → view Blade dirender via `compact(...)` dan tabel antrean dimuat via Yajra DataTables AJAX.
+2. Kepala Sekolah membuka detail pengajuan dan submit `POST /kepala-sekolah/persetujuan/bantuan/{donationRequest}/setujui`.
+3. `ApprovalController@approveDonationRequest` memvalidasi `fund_id` dan `amount_approved`, lalu memanggil `DonationRequestApprovalService::approve()` di dalam `DB::transaction` dengan `lockForUpdate()`.
+4. Service mengecek kecukupan saldo (`FundBalanceService`), mencatat `Expense` berstatus `approved` + 1 `ExpenseItem`, menerbitkan nomor nota `NOTA/PB/YYYY/NNN` (`ReceiptNumberGeneratorService`), mengubah status `DonationRequest` menjadi `disbursed`, dan mengirim notifikasi ke Guru PJ.
+5. Guru PJ, Kepala Sekolah (`/pengeluaran/{expense}/nota-pdf`), serta pemohon (`/lacak-tiket/{ticketCode}/nota-pdf`) dapat langsung mengunduh Nota PDF melalui `ExpenseReceiptPdfService`.
 
 ---
 
 ## 6. Standar & Konvensi Pengembangan PagBagi
 
 Agar seluruh kode di projek **PagBagi** tetap konsisten dengan arsitektur ini:
-1. **Penamaan URL & Folder View:** Gunakan `kebab-case` untuk prefix/segmen URL dan folder view resource (contoh: `admin/book-categories/index.blade.php`).
-2. **Penamaan Class & File PHP:** Gunakan `PascalCase` sesuai PSR-4 (`BookCategoryController`, `BookCategory`, `BookCategoriesExport`).
-3. **Penamaan Tabel & Kolom MySQL:** Gunakan `snake_case` plural untuk tabel (`book_categories`) dan `snake_case` singular untuk kolom (`book_category_id`).
-4. **Urutan Route:** Selalu letakkan rute statis/khusus (seperti `/export`) **sebelum** `Route::resource(...)`.
-5. **Pemisahan Tanggung Jawab:** Jangan menaruh logika API pihak ketiga atau format Excel langsung di dalam Controller—pisahkan ke `app/Services/` atau `app/Exports/`.
-6. **Keamanan:** Gunakan `#[Fillable]` pada setiap Model, lindungi rute login & ganti kata sandi dengan `throttle`, regenerasi session saat login/logout, nonaktifkan *Remember Me* agar batas sesi idle 2 jam (`SESSION_LIFETIME=120`) selalu berlaku, dan selalu validasi request sebelum menyentuh database.
+1. **Penamaan URL & Folder View:** Gunakan `kebab-case` untuk prefix/segmen URL dan folder view resource (contoh: `guru-pj/pengajuan-bantuan/index.blade.php`).
+2. **Penamaan Class & File PHP:** Gunakan `PascalCase` sesuai PSR-4 (`DonationRequestController`, `CollectionSubmission`, `FinancialReportWorkbookExport`).
+3. **Penamaan Tabel & Kolom MySQL:** Gunakan `snake_case` plural untuk tabel (`collection_submissions`) dan `snake_case` singular untuk kolom (`collection_date`).
+4. **Pengiriman Data Controller ke Blade:** Gunakan `compact(...)` pada seluruh pemanggilan `return view(..., compact(...))` di `app/Http/Controllers/`.
+5. **Tabel Rekapan Dashboard:** Gunakan Yajra DataTables server-side (`$request->ajax()`) dengan helper `window.initPagiBagiDataTable()` untuk seluruh tabel rekapan informasi dashboard (kecuali matriks pengisian setoran rombel sekretaris).
+6. **Urutan Route:** Selalu letakkan rute statis/khusus (seperti `/tambah`, `/pindah-massal`, `/ekspor`) **sebelum** rute berparameter `{id}` / `{model}`.
+7. **Pemisahan Tanggung Jawab:** Pisahkan logika bisnis, PDF, dan ekspor Excel ke `app/Services/` dan `app/Exports/`.
+8. **Keamanan:** Gunakan `#[Fillable]` pada setiap Model, lindungi rute login, ganti kata sandi, dan pengajuan publik dengan `throttle`, regenerasi session saat login/logout (logout mengarah ke beranda `/`), nonaktifkan *Remember Me* agar batas sesi idle 2 jam (`SESSION_LIFETIME=120`) selalu berlaku, escape seluruh string teks dengan `e(...)` pada `rawColumns` DataTables, dan selalu validasi request sebelum menyentuh database.

@@ -5,39 +5,84 @@ namespace App\Http\Controllers;
 use App\Models\Rombel;
 use App\Models\User;
 use App\Services\MasterData\AcademicTransitionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class RombelController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $academicYear = trim((string) $request->query('academic_year', ''));
         $gradeLevel = $request->query('grade_level');
         $status = $request->query('status');
 
-        $rombels = Rombel::query()
+        $query = Rombel::query()
+            ->select('rombels.*')
             ->withCount([
-                'users as active_students_count' => fn ($query) => $query
+                'users as active_students_count' => fn ($q) => $q
                     ->whereIn('role', ['siswa', 'sekretaris'])
                     ->where('is_active', true),
             ])
             ->with([
-                'users' => fn ($query) => $query
+                'users' => fn ($q) => $q
                     ->where('role', 'sekretaris')
                     ->where('is_active', true),
             ])
-            ->when($academicYear !== '', fn ($query) => $query->where('academic_year', $academicYear))
-            ->when(in_array((string) $gradeLevel, ['10', '11', '12'], true), fn ($query) => $query->where('grade_level', (int) $gradeLevel))
-            ->when($status === 'active', fn ($query) => $query->where('is_active', true))
-            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
-            ->orderByDesc('is_active')
-            ->orderByDesc('academic_year')
-            ->orderBy('grade_level')
-            ->orderBy('name')
-            ->get();
+            ->when($academicYear !== '', fn ($q) => $q->where('academic_year', $academicYear))
+            ->when(in_array((string) $gradeLevel, ['10', '11', '12'], true), fn ($q) => $q->where('grade_level', (int) $gradeLevel))
+            ->when($status === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($status === 'inactive', fn ($q) => $q->where('is_active', false));
+
+        if ($request->ajax()) {
+            $csrf = csrf_token();
+
+            return DataTables::eloquent($query)
+                ->setRowId(fn (Rombel $rombel): string => 'rombel-row-'.$rombel->id)
+                ->setRowClass('align-top transition hover:bg-[#FAF5EB]/55')
+                ->editColumn('name', fn (Rombel $rombel): string => '<span id="rombel-name-'.$rombel->id.'" class="font-bold text-[#1E252B]">'.e($rombel->name).'</span>')
+                ->editColumn('academic_year', fn (Rombel $rombel): string => '<span id="rombel-year-'.$rombel->id.'" class="tabular-nums whitespace-nowrap text-xs font-semibold text-[#4E565E]">'.e($rombel->academic_year).'</span>')
+                ->editColumn('grade_level', fn (Rombel $rombel): string => '<span id="rombel-grade-'.$rombel->id.'" class="tabular-nums whitespace-nowrap text-xs text-[#4E565E]">Kelas '.(int) $rombel->grade_level.'</span>')
+                ->editColumn('active_students_count', fn (Rombel $rombel): string => '<span id="rombel-students-count-'.$rombel->id.'" class="tabular-nums whitespace-nowrap text-xs font-bold text-[#1E252B]">'.(int) $rombel->active_students_count.' siswa</span>')
+                ->addColumn('secretary', function (Rombel $rombel): string {
+                    $secretary = $rombel->users->first();
+                    if ($secretary) {
+                        return '<span id="rombel-secretary-'.$rombel->id.'" class="inline-flex items-center rounded-full border border-[#B9D4F1] bg-[#E7F1FC] px-2.5 py-0.5 text-xs font-semibold text-[#346392]">'.e($secretary->name).'</span>';
+                    }
+                    if ($rombel->active_students_count > 0) {
+                        return '<span id="rombel-secretary-'.$rombel->id.'" class="inline-flex items-center rounded-full border border-[#F2C2B0] bg-[#FCEAE3] px-2.5 py-0.5 text-xs font-semibold text-[#A84628]">Belum ada</span>';
+                    }
+
+                    return '<span id="rombel-secretary-'.$rombel->id.'" class="text-xs text-[#7C7A72]">&mdash;</span>';
+                })
+                ->editColumn('is_active', function (Rombel $rombel): string {
+                    if ($rombel->is_active) {
+                        return '<span id="rombel-status-'.$rombel->id.'" class="inline-flex rounded-full border border-[#C5D6B0] bg-[#EDF3E4] px-2.5 py-0.5 text-[11px] font-bold text-[#4E6330]">Aktif</span>';
+                    }
+
+                    return '<span id="rombel-status-'.$rombel->id.'" class="inline-flex rounded-full border border-[#D6CFC0] bg-[#EFE8D8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C584F]">Nonaktif</span>';
+                })
+                ->addColumn('action', function (Rombel $rombel) use ($csrf): string {
+                    $id = $rombel->id;
+                    $csrfInput = '<input type="hidden" name="_token" value="'.e($csrf).'">';
+                    $safeNameJs = e(addslashes($rombel->name));
+                    $toggleClass = $rombel->is_active
+                        ? 'border-[#F2C2B0] bg-[#FCEAE3] text-[#A84628] hover:bg-[#F8D7CA]'
+                        : 'border-[#C5D6B0] bg-[#EDF3E4] text-[#4E6330] hover:bg-[#DFECCF]';
+                    $toggleLabel = $rombel->is_active ? 'Nonaktifkan' : 'Aktifkan';
+
+                    return '<div class="flex flex-wrap justify-end gap-1.5 text-[11px] font-semibold">'
+                        .'<button id="rombel-btn-edit-'.$id.'" type="button" data-edit-rombel="'.$id.'" data-update-url="'.e(route('guru-pj.rombel.update', $rombel)).'" data-name="'.e($rombel->name).'" data-academic-year="'.e($rombel->academic_year).'" data-grade-level="'.(int) $rombel->grade_level.'" class="cursor-pointer rounded-lg border border-[#DDD5C7] bg-white px-2.5 py-1 text-[#1E252B] transition hover:bg-[#FAF5EB]">Edit</button>'
+                        .'<form id="rombel-form-toggle-'.$id.'" method="POST" action="'.e(route('guru-pj.rombel.toggle-status', $rombel)).'" class="inline">'.$csrfInput.'<input type="hidden" name="_method" value="PATCH"><button id="rombel-btn-toggle-'.$id.'" type="submit" class="cursor-pointer rounded-lg border px-2.5 py-1 transition '.$toggleClass.'">'.$toggleLabel.'</button></form>'
+                        .'<form id="rombel-form-delete-'.$id.'" method="POST" action="'.e(route('guru-pj.rombel.destroy', $rombel)).'" class="inline" onsubmit="return confirm(\'Hapus rombel '.$safeNameJs.'? Hanya berhasil jika belum pernah dipakai siswa atau setoran.\');">'.$csrfInput.'<input type="hidden" name="_method" value="DELETE"><button id="rombel-btn-delete-'.$id.'" type="submit" class="cursor-pointer rounded-lg border border-[#F2C2B0] bg-white px-2.5 py-1 text-[#A84628] transition hover:bg-[#FCEAE3]">Hapus</button></form>'
+                        .'</div>';
+                })
+                ->rawColumns(['name', 'academic_year', 'grade_level', 'active_students_count', 'secretary', 'is_active', 'action'])
+                ->toJson();
+        }
 
         $academicYears = Rombel::query()
             ->select('academic_year')
@@ -45,15 +90,13 @@ class RombelController extends Controller
             ->orderByDesc('academic_year')
             ->pluck('academic_year');
 
-        return view('guru-pj.rombel.index', [
-            'rombels' => $rombels,
-            'academicYears' => $academicYears,
-            'filters' => [
-                'academic_year' => $academicYear,
-                'grade_level' => $gradeLevel,
-                'status' => $status,
-            ],
-        ]);
+        $filters = [
+            'academic_year' => $academicYear,
+            'grade_level' => $gradeLevel,
+            'status' => $status,
+        ];
+
+        return view('guru-pj.rombel.index', compact('academicYears', 'filters'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -187,12 +230,12 @@ class RombelController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('guru-pj.rombel.bulk-move', [
-            'allRombels' => $allRombels,
-            'activeTargetRombels' => $activeTargetRombels,
-            'students' => $students,
-            'sourceRombelId' => $sourceRombelId,
-        ]);
+        return view('guru-pj.rombel.bulk-move', compact(
+            'allRombels',
+            'activeTargetRombels',
+            'students',
+            'sourceRombelId',
+        ));
     }
 
     public function bulkMove(Request $request, AcademicTransitionService $transitionService): RedirectResponse

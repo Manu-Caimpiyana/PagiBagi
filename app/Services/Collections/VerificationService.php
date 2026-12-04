@@ -9,6 +9,7 @@ use App\Notifications\SubmissionStatusUpdatedNotification;
 use App\Services\Gamification\GamificationService;
 use App\Services\Notifications\NotificationDispatcherService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -46,30 +47,45 @@ class VerificationService
 
     /**
      * @param  array{status?: ?string, rombel_id?: ?int, date_from?: ?string, date_to?: ?string}  $filters
+     * @return Builder<CollectionSubmission>
      */
-    public function getFilteredSubmissions(array $filters): LengthAwarePaginator
+    public function getFilteredSubmissionsQuery(array $filters): Builder
     {
         $status = $filters['status'] ?? 'submitted';
 
         $query = CollectionSubmission::query()
-            ->with(['rombel', 'submitter', 'verifier', 'fundTotals.fund']);
+            ->with(['rombel', 'submitter', 'verifier', 'fundTotals.fund'])
+            ->select('collection_submissions.*');
 
         if ($status !== 'all') {
-            $query->where('status', $status);
-        } else {
-            $query->orderByRaw("CASE status WHEN 'submitted' THEN 1 WHEN 'revision_requested' THEN 2 WHEN 'draft' THEN 3 WHEN 'verified' THEN 4 ELSE 5 END");
+            $query->where('collection_submissions.status', $status);
         }
 
         if (! empty($filters['rombel_id'])) {
-            $query->where('rombel_id', (int) $filters['rombel_id']);
+            $query->where('collection_submissions.rombel_id', (int) $filters['rombel_id']);
         }
 
         if (! empty($filters['date_from'])) {
-            $query->whereDate('collection_date', '>=', $filters['date_from']);
+            $query->whereDate('collection_submissions.collection_date', '>=', $filters['date_from']);
         }
 
         if (! empty($filters['date_to'])) {
-            $query->whereDate('collection_date', '<=', $filters['date_to']);
+            $query->whereDate('collection_submissions.collection_date', '<=', $filters['date_to']);
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array{status?: ?string, rombel_id?: ?int, date_from?: ?string, date_to?: ?string}  $filters
+     */
+    public function getFilteredSubmissions(array $filters): LengthAwarePaginator
+    {
+        $status = $filters['status'] ?? 'submitted';
+        $query = $this->getFilteredSubmissionsQuery($filters);
+
+        if ($status === 'all') {
+            $query->orderByRaw("CASE status WHEN 'submitted' THEN 1 WHEN 'revision_requested' THEN 2 WHEN 'draft' THEN 3 WHEN 'verified' THEN 4 ELSE 5 END");
         }
 
         return $query
@@ -178,7 +194,7 @@ class VerificationService
                 );
             }
 
-            app(\App\Services\Gamification\GamificationService::class)->invalidateCache();
+            app(GamificationService::class)->invalidateCache();
 
             return $locked->fresh(['fundTotals.fund', 'verifier', 'submitter', 'rombel']);
         });

@@ -16,11 +16,11 @@
 Membangun halaman pusat **Dashboard Kepala Sekolah** (`/kepala-sekolah/persetujuan`, menggantikan placeholder `DashboardController@kepalaSekolah` dari `US-01`) sekaligus fitur keputusan **Persetujuan Pengajuan Bantuan** agar Kepala Sekolah dapat meninjau pengajuan yang sudah diperiksa Guru PJ (`pending_kepsek`), menetapkan nominal yang disetujui serta dana sumbernya, atau menolaknya disertai alasan sehingga penyaluran dana selalu sesuai kebijakan sekolah.
 
 **Cakupan Utama:**
-- Menyediakan halaman utama `/kepala-sekolah/persetujuan` yang menampilkan ringkasan **saldo tersedia per dana** (`Infak Masjid` dan `Dana Pagi Berbagi` via `FundBalanceService`), jumlah antrean persetujuan (Pengajuan Bantuan dan Pengeluaran), serta tab daftar **Pengajuan Bantuan** (`pending_kepsek`, `approved`, `rejected`, `disbursed`, `all`).
+- Menyediakan halaman utama `/kepala-sekolah/persetujuan` yang menampilkan ringkasan **saldo tersedia per dana** (`Infak Masjid` dan `Dana Pagi Berbagi` via `FundBalanceService`), jumlah antrean persetujuan (Pengajuan Bantuan dan Pengeluaran), serta tab daftar **Pengajuan Bantuan** (`pending_kepsek`, `approved`, `rejected`, `disbursed`, `all`) via **Yajra DataTables (`US-27`)**.
 - Menampilkan detail pengajuan bantuan: kode tiket (`ticket_code`), identitas pengaju (`requester_name`, `requester_type`, `requester_phone`), judul & alasan permohonan, nominal diminta (`amount_requested`), dokumen pendukung (`document_path`), serta hasil pemeriksaan Guru PJ (`reviewer.name`, `reviewed_at`, dan `review_note`).
-- Menyediakan aksi **Setujui Pengajuan (`approved`)**: menetapkan `fund_id` (dana sumber aktif) dan `amount_approved` (`1 <= amount_approved <= amount_requested`), dengan **penolakan keras** apabila `amount_approved > saldo dana sumber saat ini`.
+- Menyediakan aksi **Setujui Pengajuan (otomatis `disbursed` + Nota PDF)**: menetapkan `fund_id` (dana sumber aktif) dan `amount_approved` (`1 <= amount_approved <= amount_requested`), dengan **penolakan keras** apabila `amount_approved > saldo dana sumber saat ini`. Saat disetujui, sistem otomatis membuat pengeluaran resmi (`expenses.status = 'approved'`) + 1 baris `expense_items`, menerbitkan nomor nota `NOTA/PB/YYYY/NNN`, langsung mengurangi saldo dana, dan mengubah status pengajuan menjadi `disbursed`.
 - Menyediakan aksi **Tolak Pengajuan (`rejected`)** dengan alasan penolakan (`rejection_note`) yang wajib diisi.
-- Mengirim notifikasi database ke seluruh akun `guru_pj` aktif setelah keputusan diambil (agar Guru PJ dapat menyiapkan laporan pengeluaran pada `US-16` jika disetujui) dan menandai notifikasi Kepala Sekolah terkait pengajuan tersebut sebagai dibaca saat halaman detail dibuka.
+- Mengirim notifikasi database (`DonationRequestDecidedNotification`) ke seluruh akun `guru_pj` aktif setelah keputusan diambil (termasuk nomor nota jika disetujui) dan menandai notifikasi Kepala Sekolah terkait pengajuan tersebut sebagai dibaca saat halaman detail dibuka.
 
 **Di Luar Cakupan US-15:**
 - Formulir pengajuan oleh warga/siswa (`US-13`) dan pemeriksaan awal oleh Guru PJ (`US-14`).
@@ -32,7 +32,7 @@ Membangun halaman pusat **Dashboard Kepala Sekolah** (`/kepala-sekolah/persetuju
 
 - [x] Rute `GET /kepala-sekolah/persetujuan` (`kepala-sekolah.persetujuan.index`) menggantikan placeholder `DashboardController@kepalaSekolah`, hanya dapat diakses oleh `kepala_sekolah` (`middleware(['isLoggedIn', 'role:kepala_sekolah'])`), dan peran lain menerima **HTTP 403**.
 - [x] Halaman pusat `/kepala-sekolah/persetujuan` menampilkan kartu ringkasan **Saldo Dana Terverifikasi** (`FundBalanceService`) dan badge jumlah antrean menunggu persetujuan pada masing-masing tab (Pengajuan Bantuan sebagai tab pertama, diikuti tab Laporan Pengeluaran `US-17`).
-- [x] Daftar Pengajuan Bantuan mendukung filter status (`pending_kepsek` sebagai prioritas utama, `approved`, `rejected`, `disbursed`, `all`) dan pagination standar Laravel (`withQueryString()`).
+- [x] Daftar Pengajuan Bantuan (`#kepsek-persetujuan-bantuan-table`) mendukung filter status (`pending_kepsek` sebagai prioritas utama, `approved`, `rejected`, `disbursed`, `all`) dan **Yajra DataTables server-side AJAX (`US-27`)**.
 - [x] Halaman detail (`/kepala-sekolah/persetujuan/bantuan/{donationRequest}`) menampilkan seluruh data pengajuan termasuk dokumen pendukung (`document_path`) dan hasil pemeriksaan Guru PJ (`reviewer.name`, `reviewed_at`, `review_note`), serta otomatis menandai notifikasi Kepala Sekolah terkait `donation_request_id` sebagai dibaca (`read_at = now()`).
 - [x] Aksi **Setujui** dan **Tolak** hanya diizinkan ketika `$donationRequest->status === 'pending_kepsek'`. Pengajuan yang sudah diputuskan (`approved`, `rejected`, `disbursed`, `cancelled`) bersifat **immutable** dan menolak perubahan (`422`).
 - [x] Validasi saat **Setujui:**
@@ -40,8 +40,8 @@ Membangun halaman pusat **Dashboard Kepala Sekolah** (`/kepala-sekolah/persetuju
   - `amount_approved` wajib bilangan bulat dengan batas **`1 <= amount_approved <= amount_requested`**.
   - Sistem mengecek saldo dana terpilih di dalam `DB::transaction` (`lockForUpdate()`); apabila **`amount_approved > saldo dana tersedia`**, pengesahan **ditolak keras** dengan pesan error yang jelas.
 - [x] Validasi saat **Tolak:** kolom `rejection_note` wajib diisi (minimal 5 karakter).
-- [x] Saat keputusan berhasil disimpan (`approved` atau `rejected`), kolom `approved_by = auth()->id()` dan `approved_at = now()` tercatat, serta notifikasi database (`DonationRequestDecidedNotification`) terkirim ke seluruh akun `guru_pj` aktif.
-- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu ringkasan & keputusan *Tactile Notebook* border `#2C343C`, tabel editorial bergaris `#DDD5C7`, badge status Soft Sky Blue / Soft Sage / Soft Coral / Warm Sand, angka rupiah `tabular-nums`, tanpa jQuery).
+- [x] *(Pembaruan 2026-12-03)* Saat Kepala Sekolah menyetujui pengajuan bantuan, sistem otomatis mencatat pengeluaran resmi (`expenses.status = 'approved'`) beserta 1 rincian `expense_items`, menerbitkan `receipt_number` (`NOTA/PB/YYYY/NNN`), mengubah status pengajuan menjadi `disbursed`, langsung mengurangi saldo dana sumber, dan menampilkan tombol **Unduh Nota PDF** di halaman detail Kepsek, Guru PJ, serta nomor nota di halaman Lacak Tiket.
+- [x] Seluruh tampilan mematuhi `docs/design.md` (latar `#FAF5EB`, kartu ringkasan & keputusan *Tactile Notebook* border `#2C343C`, tabel editorial Yajra DataTables `.pb-dt-wrapper` bergaris `#DDD5C7`, badge status Soft Sky Blue / Soft Sage / Soft Coral / Warm Sand, angka rupiah `tabular-nums`).
 
 ---
 
@@ -51,9 +51,9 @@ Membangun halaman pusat **Dashboard Kepala Sekolah** (`/kepala-sekolah/persetuju
 
 | Tabel | Akses | Kolom yang Dibaca / Diubah di US-15 |
 | :--- | :--- | :--- |
-| `donation_requests` | Baca & Tulis | Baca semua detail + `reviewed_by`, `reviewed_at`, `review_note`; update `status` (`approved`/`rejected`), `amount_approved`, `fund_id`, `approved_by`, `approved_at`, `rejection_note` |
+| `donation_requests` | Baca & Tulis | Baca semua detail + `reviewed_by`, `reviewed_at`, `review_note`; update `status` (`disbursed` saat disetujui / `rejected` saat ditolak), `amount_approved`, `fund_id`, `approved_by`, `approved_at`, `rejection_note` |
 | `funds` | Baca | Daftar dana `status = 'active'` sebagai pilihan dana sumber |
-| `submission_fund_totals` & `expenses` | Baca | Menghitung saldo dana terverifikasi melalui `FundBalanceService` |
+| `submission_fund_totals`, `expenses`, & `expense_items` | Baca & Tulis | Menghitung saldo dana via `FundBalanceService`; otomatis membuat `Expense` (`approved`, `receipt_number`) & 1 `ExpenseItem` saat pengajuan bantuan disetujui |
 | `users` | Baca | Nama `reviewer` (Guru PJ), `requester`, `approver`, dan daftar `guru_pj` aktif penerima notifikasi |
 | `notifications` | Baca & Tulis | Tandai `read_at` milik Kepala Sekolah saat `show`; kirim notifikasi hasil keputusan ke `guru_pj` |
 
@@ -115,8 +115,8 @@ flowchart TD
     F -- "Setujui" --> G1["Pilih dana sumber aktif & isi amount_approved (1 s/d amount_requested)"]
     G1 --> G2{"amount_approved <= saldo dana?"}
     G2 -- "Tidak" --> ERR1["Tolak keras: saldo dana sumber tidak mencukupi"]
-    G2 -- "Ya" --> G3["DB::transaction: status = approved, simpan amount_approved, fund_id, approved_by, approved_at"]
-    G3 --> G4["Kirim notifikasi database ke seluruh Guru PJ aktif"]
+    G2 -- "Ya" --> G3["DB::transaction: status = disbursed, buat Expense approved + 1 ExpenseItem + terbitkan NOTA/PB/YYYY/NNN"]
+    G3 --> G4["Kirim notifikasi database (termasuk nomor nota) ke seluruh Guru PJ aktif"]
 
     F -- "Tolak" --> H1{"rejection_note terisi?"}
     H1 -- "Kosong" --> ERR2["Validasi tolak: alasan wajib diisi"]
@@ -202,7 +202,7 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/KepalaSekolah/Don
 - [x] **Otorisasi peran:** Hanya `kepala_sekolah` yang dapat mengakses `/kepala-sekolah/persetujuan*`; peran `siswa`, `sekretaris`, dan `guru_pj` menerima `403`.
 - [x] **Tampilan halaman pusat & detail:** Menampilkan saldo dana terverifikasi akurat dan memuat `review_note` dari Guru PJ.
 - [x] **Setujui pengajuan bantuan:**
-  - Berhasil jika `1 <= amount_approved <= amount_requested` dan `amount_approved <= saldo dana`: status menjadi `approved`, `amount_approved`, `fund_id`, `approved_by`, `approved_at` tercatat, dan notifikasi masuk ke seluruh `guru_pj` aktif.
+  - Berhasil jika `1 <= amount_approved <= amount_requested` dan `amount_approved <= saldo dana`: status menjadi `disbursed`, `amount_approved`, `fund_id`, `approved_by`, `approved_at` tercatat, `Expense` (`approved` + `receipt_number`) & `ExpenseItem` terbuat otomatis, saldo dana langsung berkurang, dan notifikasi masuk ke seluruh `guru_pj` aktif.
   - Ditolak keras jika `amount_approved > saldo dana` atau `amount_approved > amount_requested` atau `amount_approved <= 0`.
 - [x] **Tolak pengajuan bantuan:** Ditolak jika `rejection_note` kosong; berhasil jika diisi: status menjadi `rejected`, `rejection_note` tersimpan, dan notifikasi terkirim ke `guru_pj`.
 - [x] **Immutability & status guard:** Pengajuan `pending_guru`, `approved`, `rejected`, `disbursed`, dan `cancelled` menolak `approve` dan `reject`.
@@ -237,6 +237,13 @@ Pengujian otomatis ditulis menggunakan PHPUnit (`tests/Feature/KepalaSekolah/Don
   - Menambahkan `FundBalanceService::getAvailableBalance(int $fundId)` serta mengimplementasikan `DonationRequestDecidedNotification`, `DonationRequestApprovalService` (`getStatusCounts()`, `getFilteredRequests()`, `approve()`, `reject()`), `ApprovalController`, dan 4 route `kepala-sekolah.persetujuan.*`.
   - Membangun view `resources/views/kepala-sekolah/persetujuan/index.blade.php` dan `bantuan-show.blade.php` sesuai `docs/design.md`.
   - Menambahkan 6 feature test pada `tests/Feature/KepalaSekolah/DonationRequestApprovalTest.php`; hasil `php artisan test`: `110 passed (977 assertions)`, `vendor/bin/pint` passed, dan `npm run build` berhasil.
+- **2026-12-04 — Migrasi Tabel Antrean ke Yajra DataTables (`US-27`) & Sinkronisasi Dokumentasi:**
+  - `ApprovalController@index` melayani respons JSON Yajra DataTables (`#kepsek-persetujuan-bantuan-table` & `#kepsek-persetujuan-pengeluaran-table`) dengan parameter pencarian custom `q` dan pengiriman variabel view via `compact(...)`.
+  - Menyinkronkan Bagian 1, 3, 6, dan 9 dengan alur `2026-12-03` (auto-expense + auto-nota + status `disbursed` langsung saat disetujui Kepsek).
+- **2026-12-03 — Pengeluaran & Nota PDF Otomatis Saat Persetujuan Bantuan:**
+  - Memperbarui `DonationRequestApprovalService::approve()` untuk otomatis membuat record `Expense` (`status = 'approved'`, `is_public = true`), 1 baris `ExpenseItem`, menerbitkan `receipt_number` via `ReceiptNumberGeneratorService`, dan langsung menyetel status `donation_requests` ke `disbursed` dalam satu `DB::transaction` sehingga saldo dana langsung berkurang dan Nota PDF langsung siap diunduh.
+  - Memperbarui `DonationRequestDecidedNotification`, `ApprovalController`, `DonationRequestReviewController`, `DonationRequestService::findByTicketCode()`, serta view `bantuan-show.blade.php`, `guru-pj/pengajuan-bantuan/show.blade.php`, dan `bantuan/track.blade.php` untuk menampilkan nomor nota & tombol unduh/pratinjau Nota PDF.
+  - Memperbarui `DonationRequestApprovalTest` dan meluluskan 7 test suite terkait (**38 passed, 407 assertions**) serta `npm run build`.
 
 ## 12. Definition of Done
 

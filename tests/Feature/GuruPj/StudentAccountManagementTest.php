@@ -10,6 +10,7 @@ use App\Models\Rombel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class StudentAccountManagementTest extends TestCase
@@ -68,9 +69,14 @@ class StudentAccountManagementTest extends TestCase
         ]);
         $trashed->delete();
 
-        // List excludes guru_pj, kepala_sekolah, and soft-deleted
-        $response = $this->actingAs($guruPj)
+        // List excludes guru_pj, kepala_sekolah, and soft-deleted (HTML + Yajra DataTables AJAX)
+        $this->actingAs($guruPj)
             ->get(route('guru-pj.akun.index'))
+            ->assertOk();
+
+        $ajaxResponse = $this->actingAs($guruPj)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('guru-pj.akun.index'))
             ->assertOk()
             ->assertSee('Ahmad Siswa')
             ->assertSee('Budi Sekretaris')
@@ -78,15 +84,16 @@ class StudentAccountManagementTest extends TestCase
             ->assertDontSee('Bu Kepsek')
             ->assertDontSee('Citra Terhapus');
 
-        $listedIds = $response->viewData('students')->pluck('id')->all();
+        $listedIds = collect($ajaxResponse->json('data'))->pluck('id')->all();
         $this->assertEqualsCanonicalizing([$match->id, $secretary->id], $listedIds);
         $this->assertNotContains($guruPj->id, $listedIds);
         $this->assertNotContains($otherGuru->id, $listedIds);
         $this->assertNotContains($kepsek->id, $listedIds);
 
-        // Filter by search, rombel, rayon, role, status
+        // Filter by search, rombel, rayon, role, status via Yajra DataTables AJAX
         $this->actingAs($guruPj)
-            ->get(route('guru-pj.akun.index', [
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('guru-pj.akun.index', [
                 'q' => $match->nis,
                 'rombel_id' => $rombelA->id,
                 'rayon_id' => $rayonA->id,
@@ -284,5 +291,32 @@ class StudentAccountManagementTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('error');
         $this->assertNotSoftDeleted('users', ['id' => $sekretaris->id]);
+    }
+
+    public function test_student_import_routes_and_button_are_removed(): void
+    {
+        $guruPj = User::factory()->guruPj()->create(['must_change_password' => false]);
+
+        $this->actingAs($guruPj)
+            ->get(route('guru-pj.akun.index'))
+            ->assertOk()
+            ->assertDontSee('Impor Excel')
+            ->assertDontSee('akun-btn-import');
+
+        foreach ([
+            'guru-pj.akun.import.form',
+            'guru-pj.akun.import.template',
+            'guru-pj.akun.import.preview',
+            'guru-pj.akun.import.preview.show',
+            'guru-pj.akun.import.confirm',
+            'guru-pj.akun.import.credentials',
+        ] as $removedRoute) {
+            $this->assertFalse(Route::has($removedRoute), "Route {$removedRoute} seharusnya sudah dihapus.");
+        }
+
+        $this->actingAs($guruPj)->get('/guru-pj/akun/impor/template')->assertNotFound();
+        $this->actingAs($guruPj)->post('/guru-pj/akun/impor/pratinjau')->assertNotFound();
+        $this->actingAs($guruPj)->post('/guru-pj/akun/impor/konfirmasi')->assertNotFound();
+        $this->actingAs($guruPj)->get('/guru-pj/akun/impor/unduh-kredensial')->assertNotFound();
     }
 }
